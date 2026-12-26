@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Dört Oyun</title>
+<meta name="claude:search" content="Dört Oyun mobil oyun uygulaması. Ana menüde Mayın Tarlası, Tavla, Batak ve 101 Okey bulunur. Mayın Tarlası oynanır: üç seviye, bayrak düğmesi, süre ve rekorlar; tahtalar tahminsiz çözülür. Tavla bilgisayara karşı 5 puanlık maç olarak oynanır. Batak ve 101 Okey henüz yoktur. Turkish classic games menu: minesweeper, backgammon, spades, okey.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Mayın Tarlası, Tavla, Batak ve 101 Okey. Tek oyunculu, internetsiz.">
+<meta name="theme-color" content="#9e1b22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dört Oyun">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="menu" class="screen">
+  <header>
+    <h1 tabindex="-1">Dört Oyun</h1>
+    <p>Bir oyun seç</p>
+  </header>
+  <nav aria-label="Oyunlar">
+    <a class="game mayin" href="#mayin-tarlasi"><span><b>Mayın Tarlası</b><small>Tek kişilik</small></span></a>
+    <a class="game tavla" href="#tavla"><span><b>Tavla</b><small>Bilgisayara karşı</small></span></a>
+    <a class="game batak" href="#batak"><span><b>Batak</b><small>3 rakibe karşı</small></span></a>
+    <a class="game okey" href="#okey-101"><span><b>101 Okey</b><small>3 rakibe karşı</small></span></a>
+  </nav>
+</main>
+
+<main id="game" class="screen" hidden>
+  <header>
+    <button id="back" type="button">
+      <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Ana menü
+    </button>
+  </header>
+  <section id="stage">
+    <div id="art"></div>
+    <div>
+      <h2 id="name" tabindex="-1"></h2>
+      <p id="info"></p>
+      <p>Bu oyun henüz hazır değil. Sırası gelince burada açılacak.</p>
+    </div>
+  </section>
+  <section id="mayin" aria-label="Mayın Tarlası" hidden></section>
+  <section id="tv" aria-label="Tavla" hidden></section>
+</main>
+<script src="js/art.js"></script>
+<script src="js/mayin.js"></script>
+<script src="js/tavla-kural.js"></script>
+<script src="js/tavla.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
