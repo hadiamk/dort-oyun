@@ -332,7 +332,7 @@ const Tavla = (() => {
       return m;
     });
     tool = document.createElement('button');
-    tool.type = 'button'; tool.id = 'tv-tool'; tool.textContent = 'Yeni maç';
+    tool.type = 'button'; tool.className = 'arac'; tool.textContent = 'Yeni maç';
     tool.addEventListener('click', () => { run++; busy = false; S = load() || S; setup = true; draw(); });
     $('tv-keys').addEventListener('click', tap);
     $('tv-main').addEventListener('click', () => {

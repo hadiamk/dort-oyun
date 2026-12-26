@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dört Oyun</title>
-<meta name="claude:search" content="Dört Oyun mobil oyun uygulaması. Ana menüde Mayın Tarlası, Tavla, Batak ve 101 Okey bulunur. Mayın Tarlası oynanır: üç seviye, bayrak düğmesi, süre ve rekorlar; tahtalar tahminsiz çözülür. Tavla bilgisayara karşı 5 puanlık maç olarak oynanır. Batak ve 101 Okey henüz yoktur. Turkish classic games menu: minesweeper, backgammon, spades, okey.">
+<meta name="claude:search" content="Dört Oyun mobil oyun uygulaması. Ana menüde Mayın Tarlası, Tavla, Batak ve 101 Okey bulunur. Mayın Tarlası oynanır: üç seviye, bayrak düğmesi, süre ve rekorlar; tahtalar tahminsiz çözülür. Tavla bilgisayara karşı 5 puanlık maç olarak oynanır. Batak ihaleli ya da gömmeli, 101 Okey katlamalı ya da katlamasız olarak üç bilgisayar rakibe karşı oynanır. Turkish classic games menu: minesweeper, backgammon, spades, okey.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Mayın Tarlası, Tavla, Batak ve 101 Okey. Tek oyunculu, internetsiz.">
 <meta name="theme-color" content="#9e1b22">
@@ -38,21 +38,19 @@
       Ana menü
     </button>
   </header>
-  <section id="stage">
-    <div id="art"></div>
-    <div>
-      <h2 id="name" tabindex="-1"></h2>
-      <p id="info"></p>
-      <p>Bu oyun henüz hazır değil. Sırası gelince burada açılacak.</p>
-    </div>
-  </section>
   <section id="mayin" aria-label="Mayın Tarlası" hidden></section>
   <section id="tv" aria-label="Tavla" hidden></section>
+  <section id="bt" aria-label="Batak" hidden></section>
+  <section id="ok" aria-label="101 Okey" hidden></section>
 </main>
 <script src="js/art.js"></script>
 <script src="js/mayin.js"></script>
 <script src="js/tavla-kural.js"></script>
 <script src="js/tavla.js"></script>
+<script src="js/batak-kural.js"></script>
+<script src="js/batak.js"></script>
+<script src="js/okey-kural.js"></script>
+<script src="js/okey.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

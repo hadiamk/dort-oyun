@@ -47,12 +47,6 @@ nav{flex:1;display:grid;grid-template-rows:repeat(4,minmax(112px,1fr))}
 #back svg{width:12px;height:20px}
 #back:active{background:#0003}
 #back:focus-visible{outline:3px solid #ffd84a}
-#stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:32px;padding:0 var(--r) calc(var(--b) + 24px) 0}
-#art{display:flex;justify-content:center}
-#art svg{width:min(100%,560px);max-height:56vh}
-#stage>div:last-child{width:min(100%,560px);margin-inline:auto;padding:0 20px 0 var(--l)}
-h2{font-size:40px;line-height:1.05;font-weight:700}
-#info{margin:6px 0 14px;font-size:19px}
 
 /* Yan çevrilmiş telefon ve geniş ekran */
 @media (orientation:landscape) and (min-width:560px){
@@ -62,9 +56,6 @@ h2{font-size:40px;line-height:1.05;font-weight:700}
   .game:nth-child(3){padding-bottom:var(--b)}
   .game:nth-child(3) svg{height:calc(100% - var(--b))}
   .game b{font-size:26px}
-  #stage{flex-direction:row;align-items:center;justify-content:flex-start}
-  #art{flex:0 1 50%}
-  #stage>div:last-child{flex:1;margin:0}
 }
 
 /* Mayın Tarlası */
@@ -99,9 +90,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #mayin #m-board .n1{color:#00f}#mayin #m-board .n2{color:#007b00}#mayin #m-board .n3{color:#f00}#mayin #m-board .n4{color:#00007b}
 #mayin #m-board .n5{color:#7b0000}#mayin #m-board .n6{color:#006d6d}#mayin #m-board .n7{color:#000}#mayin #m-board .n8{color:#5a5a5a}
 
-/* Tavla */
-#game header{display:flex;justify-content:space-between;align-items:center}
-#tv-tool{min-height:44px;margin:-6px -8px -6px 0;padding:0 10px;border:0;border-radius:6px;background:none;color:#fff;font:700 17px/1 Zilla,Rockwell,Georgia,serif;cursor:pointer}
+/* Oyun ekranlarının ortak parçaları */
+#game header{position:relative;z-index:6;display:flex;justify-content:space-between;align-items:center}
+.arac{min-height:44px;margin:-6px -8px -6px 0;padding:0 10px;border:0;border-radius:6px;background:none;color:#fff;font:700 17px/1 Zilla,Rockwell,Georgia,serif;cursor:pointer}
 #tv{flex:1;display:flex;flex-direction:column;align-items:center;background:#40200f;padding:0 var(--r) calc(var(--b) + 6px) env(safe-area-inset-left,0px)}
 #tv-board{position:relative;flex:none;overflow:hidden}
 #tv-wood{position:absolute;inset:0;width:100%;height:100%}
@@ -125,7 +116,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #tv-men{isolation:isolate}
 #tv-keys{position:absolute;inset:0}
 #tv-keys button{position:absolute;padding:0;border:0;background:none;cursor:pointer}
-#tv button:focus-visible,#tv-tool:focus-visible{outline:3px solid #ffd84a;outline-offset:-3px}
+#tv button:focus-visible,.arac:focus-visible{outline:3px solid #ffd84a;outline-offset:-3px}
 #tv-dialog{position:absolute;inset:0;display:grid;place-items:center;background:#0008;padding:16px}
 #tv-dialog>div{width:min(100%,310px);padding:20px;background:#f6ecd8;color:#22120a;border-radius:8px}
 #tv-dialog h2{font-size:28px}
@@ -138,3 +129,96 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #tv-bar #tv-undo{background:#6b3a1e}
 #tv-bar button:disabled{opacity:.35;cursor:default}
 @media (prefers-reduced-motion:reduce){.pul{transition:none}}
+
+/* Batak ve 101: ortak */
+.oyuncu{padding:4px 8px;border-radius:6px;background:#0000004d;border:2px solid transparent;font-size:15px;line-height:1.2;text-align:center}
+.oyuncu b,.oyuncu span,.oyuncu small{display:block}
+.oyuncu b{font-size:17px}.oyuncu small{font-size:14px}
+.oyuncu.sira{border-color:#ffd84a}
+.pencere{position:fixed;inset:0;z-index:5;display:grid;place-items:center;overflow:auto;background:#0009;padding:16px}
+.pencere>div{width:min(100%,330px);padding:20px;background:#f6ecd8;color:#22120a;border-radius:8px}
+.pencere h2{font-size:26px}
+.pencere p{margin:8px 0 14px}
+.pencere button{display:block;width:100%;min-height:50px;margin-top:8px;padding:8px 12px;border:0;border-radius:6px;background:var(--red);color:#fff;font:700 19px/1.15 Zilla,Rockwell,Georgia,serif;cursor:pointer}
+.pencere button small{display:block;font-size:15px;font-weight:500}
+.pencere .vazgec{background:none;color:#22120a}
+.pencere table{width:100%;margin:12px 0;border-collapse:collapse;font-size:17px}
+.pencere th{font-size:15px;font-weight:500}
+.pencere td,.pencere th{padding:6px 4px;text-align:right;border-bottom:1px solid #22120a33}
+.pencere td:first-child,.pencere th:first-child{text-align:left}
+.pencere .ben{font-weight:700}
+#bt button:focus-visible,#ok button:focus-visible{outline:3px solid #ffd84a;outline-offset:1px}
+
+/* Batak */
+#bt{flex:1;display:flex;flex-direction:column;align-items:center;background:#0d6638;padding:0 var(--r) calc(var(--b) + 6px) env(safe-area-inset-left,0px)}
+#bt-table{position:relative;flex:1 1 270px;min-height:270px;width:min(100%,620px)}
+#bt-table>.oyuncu{position:absolute;min-width:92px}
+#bt-p2{top:8px;left:50%;transform:translateX(-50%)}
+#bt-p3{left:8px;top:50%;transform:translateY(-50%)}
+#bt-p1{right:8px;top:50%;transform:translateY(-50%)}
+.ihaleci{background:#7a1218}
+#bt-koz{position:absolute;left:10px;top:12px;display:flex;align-items:center;gap:5px;font-weight:700}
+#bt-koz .isaret{width:22px;height:24px;padding:2px;background:#fff;border-radius:3px}
+.kart{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;background:#fff;color:#111;border:1px solid #8b8b8b;border-radius:6px;font:700 25px/1 Zilla,Rockwell,Georgia,serif;font-variant-numeric:lining-nums}
+.kart b{letter-spacing:-1px}.kart .al{color:#c8141d}
+.kart .isaret{width:58%;max-height:40%}
+#bt-trick .kart{position:absolute;width:54px;height:76px;left:50%;top:calc(50% + 24px);margin:-38px 0 0 -27px;box-shadow:0 2px 4px #0006}
+#bt-trick .y0{transform:translateY(34px)}#bt-trick .y2{transform:translateY(-34px)}
+#bt-trick .y1{transform:translateX(44px)}#bt-trick .y3{transform:translateX(-44px)}
+#bt-trick .alan{outline:4px solid #ffd84a;z-index:1}
+#bt-ask{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:min(100% - 16px,360px);padding:10px;background:#f6ecd8;color:#22120a;border-radius:8px;text-align:center;z-index:2}
+#bt-ask>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+#bt-ask button{min-width:46px;min-height:46px;padding:0 10px;border:0;border-radius:6px;background:var(--red);color:#fff;font:700 20px/1 Zilla,Rockwell,Georgia,serif;font-variant-numeric:lining-nums;cursor:pointer}
+#bt-ask .pas{background:#22120a}
+#bt-ask .koz{width:62px;background:#fff;border:2px solid #22120a55}
+#bt-ask .koz[aria-pressed=true]{background:#ffd84a;border-color:#22120a}
+#bt-ask .koz .isaret{width:28px;height:30px}
+#bt-gom{width:100%;margin-top:8px}
+#bt-gom:disabled{opacity:.4}
+#bt-low{width:min(100%,620px);display:flex;align-items:center;gap:10px;padding:6px 8px}
+#bt-p0{flex:none;min-width:104px}
+#bt-msg{flex:1;text-align:center;font-size:18px}
+#bt-hand{--n:7;width:min(100% - 12px,560px);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:clamp(62px,19vw,92px);gap:4px;min-height:calc(2*clamp(62px,19vw,92px) + 4px)}
+#bt-hand.n8{--n:8}
+#bt-hand .kart{cursor:pointer;touch-action:manipulation}
+#bt-hand .yok{background:#b9b9b9;cursor:default}
+#bt-hand .secili{background:#ffd84a;transform:translateY(-6px)}
+
+/* 101 Okey */
+#ok{flex:1;display:flex;flex-direction:column;align-items:center;background:#123f63;padding:6px var(--r) calc(var(--b) + 6px) env(safe-area-inset-left,0px)}
+#ok>div:not(.pencere){width:min(100% - 12px,560px)}
+#ok-others{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#ok-others .oyuncu{padding:3px 4px}
+#ok-melds{flex:1 1 110px;min-height:110px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px 10px;align-content:flex-start;margin:6px 0;padding:6px;background:#0c2f4b;border-radius:6px}
+#ok-melds>p{margin:auto;text-align:center}
+.tas{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;border:0;border-radius:4px;background:#fdf6e3;box-shadow:inset 0 -3px #d9c69c,0 1px 2px #0006;font:700 26px/1 Zilla,Rockwell,Georgia,serif;font-variant-numeric:lining-nums;color:#161616}
+.tas b{letter-spacing:-1px}
+.tas i{height:12px;font:700 13px/12px Arial,sans-serif}
+.tas i:empty{width:9px;height:9px;margin-top:2px;border:2px solid;border-radius:50%}
+.kirmizi{color:#cf1f26}.siyahi{color:#161616}.mavi{color:#1557b0}.sari{color:#c97a00}
+.per{display:flex;gap:1px;padding:2px;border-radius:5px}
+.per.uygun{background:#2f9e44}
+.per .tas{width:25px;height:36px;font-size:19px;border-radius:3px}
+.per .tas i:empty{width:6px;height:6px;border-width:1.500px}
+#ok-mid{display:grid;grid-template-columns:1.150fr 1.150fr .8fr .8fr 1fr;gap:4px;align-items:start}
+#ok-mid>*{display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 0;border:2px solid transparent;border-radius:6px;background:none;color:#fff;font:500 13px/1.1 Zilla,Rockwell,Georgia,serif;text-align:center}
+#ok-mid small{font-size:13px}
+#ok-mid .tas{width:34px;height:46px}
+#ok-mid button:not(:disabled){background:#2a6596;border-color:#ffd84a;cursor:pointer}
+.tas.kapali{background:#8f1a20;box-shadow:inset 0 -3px #5e0c11;color:#fff;font-size:20px}
+.tas.bos{background:#0003;box-shadow:none}
+#ok-info{padding:4px 2px;font-size:16px;line-height:1.2}
+#ok-info p{display:flex;justify-content:space-between;gap:8px}
+#ok-msg{min-height:20px;font-weight:700;font-size:17px}
+#ok-rack{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-auto-rows:clamp(42px,12.800vw,64px);gap:0;border-radius:6px;background:#8a4a20;border-top:4px solid #b8713a;border-bottom:5px solid #6b3514;touch-action:none}
+#ok-rack>*{margin:3px 1px 2px}
+#ok-rack .tas{position:relative;cursor:pointer;touch-action:none;font-size:clamp(24px,7.400vw,32px)}
+#ok-rack .perde{background:#fff3b8}
+#ok-rack .islek{box-shadow:inset 0 -5px #2f9e44,0 1px 2px #0006}
+#ok-rack .alinan{outline:3px solid #ff5a4e;outline-offset:-3px}
+#ok-rack .secili{background:#ffd84a;transform:translateY(-6px)}
+#ok-rack .tasinan{z-index:4;opacity:.9}
+#ok-bar{display:grid;grid-template-columns:1fr 1fr 1.400fr 1.200fr;gap:6px;margin-top:6px}
+#ok-bar button{min-height:46px;padding:0 4px;border:0;border-radius:6px;background:#6b3a1e;color:#fff;font:700 17px/1.05 Zilla,Rockwell,Georgia,serif;font-variant-numeric:lining-nums;cursor:pointer}
+#ok-bar button[data-do]{background:var(--red)}
+#ok-bar button:disabled{opacity:.4;cursor:default}

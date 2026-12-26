@@ -1,4 +1,12 @@
 /* Oyun çizimleri. Hepsi 240x170 SVG; resim dosyası gerekmez. */
+/* Kart işaretleri: merkez 0,0 ve yaklaşık 20 birim boy */
+const SUIT = {
+  maca: ['#111', 'M0-10C3-5 10-1 10 4c0 5-6 6-8.500 2.500C2 9 3 10 4 11h-8c1-1 2-2 2.500-4.500C-4 10-10 9-10 4-10-1-3-5 0-10z'],
+  kupa: ['#c8141d', 'M0 10C-4 4-10 0-10-5c0-6 8-6.500 10-1 2-5.500 10-5 10 1C10 0 4 4 0 10z'],
+  karo: ['#c8141d', 'M0-11 8 0 0 11-8 0z'],
+  sinek: ['#111', 'M0-10a5 5 0 0 1 4 8 5 5 0 1 1-2.800 7.500C1.500 8 2.500 10 4 11h-8c1.500-1 2.500-3 2.800-5.500A5 5 0 1 1-4-2a5 5 0 0 1 4-8z']
+};
+
 const ART = (() => {
   const svg = (s, fit = 'xMaxYMid') => `<svg viewBox="0 0 240 170" preserveAspectRatio="${fit}" aria-hidden="true" focusable="false">${s}</svg>`;
   const range = n => [...Array(n).keys()];
@@ -49,13 +57,6 @@ const ART = (() => {
     return svg(out + zar(117, 90, -14, six) + zar(153, 82, 18, five));
   }
 
-  /* Kart işaretleri: merkez 0,0 ve yaklaşık 20 birim boy */
-  const SUIT = {
-    maca: ['#111', 'M0-10C3-5 10-1 10 4c0 5-6 6-8.500 2.500C2 9 3 10 4 11h-8c1-1 2-2 2.500-4.500C-4 10-10 9-10 4-10-1-3-5 0-10z'],
-    kupa: ['#c8141d', 'M0 10C-4 4-10 0-10-5c0-6 8-6.500 10-1 2-5.500 10-5 10 1C10 0 4 4 0 10z'],
-    karo: ['#c8141d', 'M0-11 8 0 0 11-8 0z'],
-    sinek: ['#111', 'M0-10a5 5 0 0 1 4 8 5 5 0 1 1-2.800 7.500C1.500 8 2.500 10 4 11h-8c1.500-1 2.500-3 2.800-5.500A5 5 0 1 1-4-2a5 5 0 0 1 4-8z']
-  };
   const suit = (k, x, y, s) => `<path fill="${SUIT[k][0]}" transform="translate(${x} ${y}) scale(${s})" d="${SUIT[k][1]}"/>`;
 
   function batak() {

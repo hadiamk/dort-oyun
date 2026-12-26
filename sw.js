@@ -1,7 +1,8 @@
 /* Dosyalar değişince SURUM'u artır: telefonlar yeni sürümü böyle alır. */
-const SURUM = 'dort-oyun-v4';
+const SURUM = 'dort-oyun-v5';
 const DOSYALAR = [
-  './', 'index.html', 'css/style.css', 'js/art.js', 'js/mayin.js', 'js/tavla-kural.js', 'js/tavla.js', 'js/app.js', 'manifest.json',
+  './', 'index.html', 'css/style.css', 'js/art.js', 'js/mayin.js', 'js/tavla-kural.js', 'js/tavla.js',
+  'js/batak-kural.js', 'js/batak.js', 'js/okey-kural.js', 'js/okey.js', 'js/app.js', 'manifest.json',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/zilla-slab-latin-500-normal.woff2', 'fonts/zilla-slab-latin-ext-500-normal.woff2',
   'fonts/zilla-slab-latin-700-normal.woff2', 'fonts/zilla-slab-latin-ext-700-normal.woff2'
