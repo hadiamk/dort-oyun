@@ -6,11 +6,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#090d16" />
-  <title>İstanbul 3D Yükselti Haritası (DEM/DTM)</title>
+  <title>Türkiye 3D Yükselti Haritası (DEM/DTM)</title>
 
   <!-- MapLibre GL JS (3D Terrain + WebGL) -->
   <link href="maplibre-gl.css" rel="stylesheet" />
   <script src="maplibre-gl.js"></script>
+  <script src="pmtiles.js"></script>
 
   <!-- Google Fonts (Inter) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -166,7 +167,7 @@
             </svg>
           </a>
           <div class="min-w-0">
-            <h1 class="text-sm font-bold tracking-tight text-slate-100 truncate">İstanbul 3D DEM/DTM</h1>
+            <h1 class="text-sm font-bold tracking-tight text-slate-100 truncate">Türkiye 3D DEM/DTM</h1>
             <p class="text-[10px] text-sky-300/90 truncate">AWS Terrarium (~30m Gerçek Veri)</p>
           </div>
         </div>
@@ -335,7 +336,7 @@
           rakım = (R * 256 + G + B / 256) - 32768
         </div>
         <p>
-          Yerleşim, dağ, ova, vadi ve akarsu adları İstanbul, Yalova, Bursa ve Kocaeli çevresi için <a class="text-sky-300 underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL, Overture Maps üzerinden) ve <a class="text-sky-300 underline" href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) kayıtlarından alınmıştır. Kaynaklarda adı olmayan tepeler yalnızca rakımıyla gösterilir.
+          Yerleşim, dağ, ova, vadi ve akarsu adları tüm Türkiye için <a class="text-sky-300 underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL, Overture Maps üzerinden) ve <a class="text-sky-300 underline" href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) kayıtlarından alınmıştır. Kaynaklarda adı olmayan tepeler yalnızca rakımıyla gösterilir.
         </p>
         <p class="text-amber-300/90">
           <strong>Not:</strong> İstanbul Büyükşehir Belediyesi (İBB) 1m DTM/DSM ve LiDAR nokta bulutu verileri kamuya açık doğrudan indirme olarak sunulmadığından, erişilebilen en iyi ücretsiz açık veri entegre edilmiştir. Sahte/rastgele rakım verisi yoktur.
@@ -627,8 +628,12 @@
         });
       });
       function adlariEkle() {
-        ['adlar', 'akarsular', 'goller', 'yerler'].forEach(ad =>
-          map.addSource(ad, { type: 'geojson', data: `veri/${ad}.json` }));
+        // Tek dosyadan yalnızca bakılan yerin parçaları indirilir
+        maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
+        map.addSource('turkiye', {
+          type: 'vector',
+          url: 'pmtiles://' + new URL('veri/turkiye.pmtiles', location.href).href
+        });
         map.addImage('tepe', ucgen(28, '#7c2d12'), { pixelRatio: 2 });
         map.addImage('kucuk-tepe', ucgen(20, '#78716c'), { pixelRatio: 2 });
 
@@ -638,11 +643,11 @@
         const adli = ['has', 'n'];
 
         map.addLayer({
-          id: 'goller', type: 'fill', source: 'goller',
+          id: 'goller', type: 'fill', source: 'turkiye', 'source-layer': 'goller',
           paint: { 'fill-color': '#4a8cba' }
         }, 'hillshade-layer');
         map.addLayer({
-          id: 'akarsular', type: 'line', source: 'akarsular',
+          id: 'akarsular', type: 'line', source: 'turkiye', 'source-layer': 'akarsular',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
             'line-color': '#2f7fc1',
@@ -655,7 +660,7 @@
 
         // Sonra eklenen katmanın adları yer kapmada önceliklidir
         map.addLayer({
-          id: 'ad-kucuk-tepe', type: 'symbol', source: 'adlar', minzoom: 12,
+          id: 'ad-kucuk-tepe', type: 'symbol', source: 'turkiye', 'source-layer': 'adlar', minzoom: 12,
           filter: ['all', tur('tepe'), ['!', adli]],
           layout: {
             'icon-image': 'kucuk-tepe', 'text-field': ['concat', ['to-string', ['get', 'e']], ' m'],
@@ -665,7 +670,7 @@
           paint: yazi('#57534e')
         });
         map.addLayer({
-          id: 'ad-akarsu', type: 'symbol', source: 'adlar', minzoom: 8,
+          id: 'ad-akarsu', type: 'symbol', source: 'turkiye', 'source-layer': 'adlar', minzoom: 7,
           filter: ['all', tur('akarsu'), ['any', ['==', ['get', 'k'], 0], ['>=', ['zoom'], 12]]],
           layout: {
             'text-field': ['get', 'n'], 'text-font': font, 'text-size': ['match', ['get', 'c'], 'r', 13, 12],
@@ -674,7 +679,7 @@
           paint: yazi('#0c4a8a')
         });
         map.addLayer({
-          id: 'ad-su', type: 'symbol', source: 'adlar', minzoom: 8, filter: tur('gol', 'koy', 'dere', 'selale'),
+          id: 'ad-su', type: 'symbol', source: 'turkiye', 'source-layer': 'adlar', minzoom: 6, filter: tur('gol', 'koy', 'dere', 'selale'),
           layout: {
             'text-field': ['get', 'n'], 'text-font': font, 'text-size': 12, 'text-max-width': 7,
             'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'a'], 0]]
@@ -682,7 +687,7 @@
           paint: yazi('#0c4a8a')
         });
         map.addLayer({
-          id: 'ad-tepe', type: 'symbol', source: 'adlar', filter: ['all', tur('tepe'), adli],
+          id: 'ad-tepe', type: 'symbol', source: 'turkiye', 'source-layer': 'adlar', filter: ['all', tur('tepe'), adli],
           layout: {
             'icon-image': 'tepe', 'text-field': ['concat', ['get', 'n'], '\n', ['to-string', ['get', 'e']], ' m'],
             'text-font': font, 'text-size': 12.5, 'text-max-width': 8, 'text-padding': 1, 'text-radial-offset': 0.7,
@@ -692,19 +697,19 @@
           paint: yazi('#431407')
         });
         map.addLayer({
-          id: 'ad-arazi', type: 'symbol', source: 'adlar', minzoom: 9, filter: tur('sirt', 'vadi', 'gecit', 'ada', 'burun'),
+          id: 'ad-arazi', type: 'symbol', source: 'turkiye', 'source-layer': 'adlar', minzoom: 9, filter: tur('sirt', 'vadi', 'yayla', 'gecit', 'ada', 'burun'),
           layout: { 'text-field': ['get', 'n'], 'text-font': font, 'text-size': 12, 'text-max-width': 7 },
-          paint: yazi(['match', ['get', 't'], 'vadi', '#6b21a8', 'sirt', '#854d0e', '#1f2937'])
+          paint: yazi(['match', ['get', 't'], 'vadi', '#6b21a8', 'sirt', '#854d0e', 'yayla', '#14532d', '#1f2937'])
         });
         map.addLayer({
-          id: 'ad-genis', type: 'symbol', source: 'adlar', filter: tur('dag', 'ova', 'yarimada'),
+          id: 'ad-genis', type: 'symbol', source: 'turkiye', 'source-layer': 'adlar', filter: tur('dag', 'ova', 'yarimada'),
           layout: { 'text-field': ['get', 'n'], 'text-font': font, 'text-size': 15, 'text-letter-spacing': 0.08, 'text-max-width': 8 },
           paint: yazi(['match', ['get', 't'], 'ova', '#14532d', 'dag', '#431407', '#1f2937'])
         });
 
         // Yerleşim adları: il, ilçe, köy ve mahalle
         const yerKatmani = (id, turler, minzoom, boy, renk, once) => map.addLayer({
-          id, type: 'symbol', source: 'yerler', minzoom, filter: tur(...turler),
+          id, type: 'symbol', source: 'turkiye', 'source-layer': 'yerler', minzoom, filter: tur(...turler),
           layout: {
             'text-field': ['get', 'n'], 'text-font': font, 'text-size': boy, 'text-max-width': 8, 'text-padding': 1,
             'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'p'], 0]]
