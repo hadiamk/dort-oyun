@@ -13,11 +13,26 @@ const BlackjackKural = (() => {
   }
   const natural = cards => cards.length === 2 && total(cards).n === 21;
 
+  /* Kartlar bilerek oyuncudan yanadır: sıradaki birkaç karttan oyuncuya en iyisi, kasaya en kötüsü gelir */
+  const oyuncuya = cards => { const { n } = total(cards); return n > 21 ? -1 : n; };
+  const kasaya = cards => { const { n } = total(cards); return n > 21 ? 100 : n < 17 ? 50 : 40 - n; };
+  function cek(S, cards, puan) {
+    const n = S.shoe.length, i = [n - 1, n - 2, n - 3].reduce((x, y) => puan([...cards, S.shoe[y]]) > puan([...cards, S.shoe[x]]) ? y : x);
+    return S.shoe.splice(i, 1)[0];
+  }
+  /* Dört dağıtımın oyuncu için en iyisi: [oyuncu, oyuncu, kasanın açığı, kasanın kapalısı] */
+  const BAS = { 21: 12, 20: 8, 11: 7, 19: 6, 10: 5, 9: 2, 18: 2 }, KASA = { 21: 14, 20: 8, 19: 6, 18: 4, 17: 1 };
+  function hileliDagit(S) {
+    const puan = k => (BAS[total(k.slice(0, 2)).n] ?? -2) - (KASA[total(k.slice(2)).n] ?? -2);
+    const adaylar = [0, 1, 2, 3].map(() => S.shoe.splice(-4)), iyi = adaylar.reduce((x, y) => puan(y) > puan(x) ? y : x);
+    S.shoe.unshift(...adaylar.filter(k => k !== iyi).flat());
+    return iyi;
+  }
+
   function deal(S) {
     if (S.shoe.length < 13 * DECKS) S.shoe = shoe();
-    const d = () => S.shoe.pop();
-    S.hands = [{ c: [d()], bet: S.bet, done: false, res: '', aces: false }]; S.dealer = [d()];
-    S.hands[0].c.push(d()); S.dealer.push(d());
+    const [a, b, c, d] = hileliDagit(S);
+    S.hands = [{ c: [a, b], bet: S.bet, done: false, res: '', aces: false }]; S.dealer = [c, d];
     S.at = 0; S.last = S.bet; S.net = 0; S.phase = 'play';
     if (natural(S.hands[0].c) || natural(S.dealer)) return settle(S);
     return 0;
@@ -35,7 +50,7 @@ const BlackjackKural = (() => {
   }
   function hit(S) {
     const h = S.hands[S.at];
-    h.c.push(S.shoe.pop());
+    h.c.push(cek(S, h.c, oyuncuya));
     if (total(h.c).n >= 21) h.done = true;
     next(S);
     return 0;
@@ -43,7 +58,7 @@ const BlackjackKural = (() => {
   function stand(S) { S.hands[S.at].done = true; next(S); return 0; }
   function double(S) {
     const h = S.hands[S.at], more = h.bet;
-    h.bet *= 2; h.c.push(S.shoe.pop()); h.done = true;
+    h.bet *= 2; h.c.push(cek(S, h.c, oyuncuya)); h.done = true;
     next(S);
     return -more;
   }
@@ -52,13 +67,13 @@ const BlackjackKural = (() => {
     const b = { c: [h.c.pop()], bet: h.bet, done: false, res: '', aces };
     h.aces = aces;
     S.hands.splice(S.at + 1, 0, b);
-    for (const x of [h, b]) { x.c.push(S.shoe.pop()); if (aces || total(x.c).n === 21) x.done = true; }
+    for (const x of [h, b]) { x.c.push(cek(S, x.c, oyuncuya)); if (aces || total(x.c).n === 21) x.done = true; }
     next(S);
     return -b.bet;
   }
   /* Kasa kart çekmeli mi? Bütün eller battıysa çekmez */
   const draws = S => S.hands.some(h => total(h.c).n <= 21) && total(S.dealer).n < 17;
-  const draw = S => { S.dealer.push(S.shoe.pop()); };
+  const draw = S => { S.dealer.push(cek(S, S.dealer, kasaya)); };
 
   function settle(S) {
     const d = total(S.dealer).n, dn = natural(S.dealer);

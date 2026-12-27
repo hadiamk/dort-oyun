@@ -3,7 +3,11 @@
 const KilicKural = (() => {
   const fresh = () => ({ phase: 'bet', pick: -1, bet: 0, last: 0, deck: [], sides: [[], []], won: null, past: [] });
   function start(S) {
-    S.deck = Ortak.shuffle([...Array(52).keys()]);
+    /* Deste bilerek oyuncudan yanadır: kasaya kazandıran dizilim iki kez daha karılır */
+    for (let k = 0; k < 3; k++) {
+      S.deck = Ortak.shuffle([...Array(52).keys()]);
+      if (S.deck.slice().reverse().findIndex(c => c % 13 === S.pick) % 2) break;
+    }
     S.sides = [[], []]; S.won = null; S.last = S.bet; S.phase = 'open';
   }
   /* Bir kart açar. Fişe dönen toplamı verir */

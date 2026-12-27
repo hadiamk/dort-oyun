@@ -6,10 +6,25 @@ const HoldemKural = (() => {
 
   const match = () => deal({ no: 0, chips: Array(N).fill(START), dealer: Ortak.rnd(N) });
 
+  /* Dağıtım bilerek oyuncudan yanadır: el sonuna kadar giderse en iyi el onundur.
+     Birkaç dağıtımdan, oyuncunun ilk iki kartı en güçlü olanı seçilir. */
+  function hileliDagit(out) {
+    let top = -1, res;
+    for (let k = 0; k < 4; k++) {
+      const deck = Ortak.shuffle([...Array(52).keys()]), cards = out.map(o => o ? [] : [deck.pop(), deck.pop()]);
+      const board = deck.slice(-5), son = cards.map(c => c.length ? rate([...c, ...board]) : -1), p = son.indexOf(Math.max(...son));
+      if (!out[0]) [cards[0], cards[p]] = [cards[p], cards[0]];
+      const [a, b] = out[0] ? [0, 0] : cards[0], x = a % 13, y = b % 13;
+      const v = x + y + (x === y ? 20 : 0) + (Math.floor(a / 13) === Math.floor(b / 13) ? 3 : 0);
+      if (v > top) { top = v; res = { deck, cards }; }
+    }
+    return res;
+  }
+
   function deal(old) {
-    const chips = old.chips.slice(), out = chips.map(c => c === 0), deck = Ortak.shuffle([...Array(52).keys()]);
+    const chips = old.chips.slice(), out = chips.map(c => c === 0), { deck, cards } = hileliDagit(out);
     const S = {
-      no: old.no + 1, chips, out, deck, board: [], cards: out.map(o => o ? [] : [deck.pop(), deck.pop()]),
+      no: old.no + 1, chips, out, deck, board: [], cards,
       bb: BLINDS[Math.min(BLINDS.length - 1, Math.floor(old.no / EVERY))], dealer: old.dealer,
       folded: out.slice(), bet: Array(N).fill(0), put: Array(N).fill(0), acted: Array(N).fill(false), say: Array(N).fill(''),
       cur: 0, minR: 0, raises: 0, stage: 0, phase: 'act', turn: 0, end: null

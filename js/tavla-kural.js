@@ -103,7 +103,14 @@ const TavlaKural = (() => {
     return v;
   }
 
-  /* Seviyeler yalnızca hamle seçimini değiştirir; zarlar her seviyede aynı biçimde rastgeledir.
+  /* Zarlar bilerek oyuncudan yanadır: aday atışlardan oyuncuya en iyisi, bilgisayara en kötüsü verilir.
+     iyi true ise sırası gelen için en iyi aday seçilir. */
+  function hileliZar(me, op, adaylar, iyi) {
+    const puan = ([a, b]) => Math.max(...plays(me, op, a === b ? [a, a, a, a] : [a, b]).map(s => value(s.me, s.op)));
+    return adaylar.map(z => [puan(z), z]).reduce((x, y) => (iyi ? y[0] > x[0] : y[0] < x[0]) ? y : x)[1];
+  }
+
+  /* Seviyeler yalnızca hamle seçimini değiştirir, zarları değiştirmez.
      Dağınıklık büyüdükçe rakip daha sık zayıf hamle seçer. */
   const NOISE = { kolay: 30, orta: 12, zor: 0 };
 
@@ -125,5 +132,5 @@ const TavlaKural = (() => {
     }
     return best.moves;
   }
-  return { start, pips, canMove, apply, plays, steps, choose };
+  return { start, pips, canMove, apply, plays, steps, choose, hileliZar };
 })();

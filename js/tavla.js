@@ -225,6 +225,8 @@ const Tavla = (() => {
     do {
       await shake(id, 2); if (id !== run) return;
       a = die(); b = die();
+      /* İlk atışı hep oyuncu kazanır */
+      if (a < b) [a, b] = [b, a];
       S.dice = [a, b]; S.left = [a, b];
       S.msg = a === b ? 'Berabere, yeniden atılıyor' : `Sen ${a}, bilgisayar ${b}. ${a > b ? 'Sen başlıyorsun' : 'Bilgisayar başlıyor'}`;
       draw();
@@ -237,7 +239,8 @@ const Tavla = (() => {
 
   /* Zar, atıldığı anda kaydedilir: çıkıp girmek zarı değiştirmez. */
   async function roll() {
-    const id = run, a = die(), b = die();
+    const id = run, adaylar = Array.from({ length: 4 }, () => [die(), die()]);
+    const [a, b] = S.turn ? K.hileliZar(S.op, S.me, adaylar, false) : K.hileliZar(S.me, S.op, adaylar, true);
     const stat = S.stat.map(x => x.slice());
     stat[S.turn][a - 1]++; stat[S.turn][b - 1]++;
     if (a === b) stat[S.turn][6]++;
