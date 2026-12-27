@@ -13,7 +13,7 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', blackjack: 'b
   }).listen(0);
   const adres = `http://localhost:${sunucu.address().port}/`, b = await chromium.launch(), hata = [];
   try {
-    for (const cihaz of ['iPhone SE', 'iPhone 13']) {
+    await Promise.all(['iPhone SE', 'iPhone 13'].map(async cihaz => {
       const c = await b.newContext({ ...devices[cihaz] }), p = await c.newPage();
       p.setDefaultTimeout(5000);
       p.on('pageerror', e => hata.push(e.message));
@@ -28,23 +28,30 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', blackjack: 'b
       await p.evaluate(() => document.fonts.ready);
       await cek('ev'); await tasma('ana sayfa');
 
-      await p.click('[data-zorluk="2"]'); await p.click('[data-kat="tarih"]');
+      await p.click('[data-kat="tarih"]');
       await p.waitForSelector('#yr-siklar'); await cek('soru'); await tasma('soru');
       await p.click('[data-joker=yari]'); assert.equal(await p.locator('.elendi').count(), 2);
       await p.click('[data-joker=degis]'); assert.equal(await p.locator('.elendi').count(), 0);
       await p.click('[data-joker=sure]'); assert.ok(+await p.textContent('#yr-sn') > 30);
       await p.click('[data-sik="0"]'); await p.waitForSelector('#yr-bilgi'); await cek('dogru');
-      await p.click('#yr-sonraki'); await p.click('[data-sik="1"]'); await cek('yanlis'); await tasma('cevap');
+      await p.click('#yr-sonraki'); await p.click('[data-sik="0"]');
       /* Çıkıp dönünce kaldığı yerden sürer */
       const puan = await p.textContent('#yr-ust p:last-child');
       await p.click('#back'); await p.waitForSelector('#ev-devam'); await cek('devam');
       await p.reload(); await p.click('#ev-devam');
       assert.equal(await p.textContent('#yr-ust p:last-child'), puan);
-      for (let i = 1; i < 10; i++) { await p.click('#yr-sonraki'); if (i < 9) await p.click('[data-sik="0"]'); }
-      await p.waitForSelector('#yr-sonuc'); assert.match(await p.textContent('#yr-sonuc'), /10 sorudan 9 doğru, yeni rekor/);
+      for (let i = 0; i < 12; i++) { await p.click('#yr-sonraki'); await p.click('[data-sik="0"]'); }
+      assert.match(await p.textContent('#yr-soru .konu'), /zor/);
+      /* İlk yanlışta biter; sonuç ekranına geçmeden kapatılsa da skor yazılmıştır */
+      await p.click('#yr-sonraki'); await p.click('[data-sik="1"]'); await cek('yanlis'); await tasma('cevap');
+      await p.goto('about:blank'); await p.goto(adres);
+      assert.match(await p.textContent('[data-kat=tarih]'), /Rekor \d/); assert.match(await p.textContent('#ev-skor'), /Tarih14 doğru/);
+      assert.equal(await p.locator('#ev-devam').count(), 0);
+      await p.goto(adres + '#yaris'); await p.click('#yr-sonraki');
+      await p.waitForSelector('#yr-sonuc'); assert.match(await p.textContent('#yr-sonuc'), /14 doğru cevap, yeni rekor/);
       await cek('sonuc'); await tasma('sonuç');
       await p.click('#yr-ev'); assert.match(await p.textContent('[data-kat=tarih]'), /Rekor \d/);
-      assert.equal(await p.locator('#ev-devam').count(), 0);
+      assert.equal(await p.locator('#ev-skor li').count(), 1); await p.locator('#ev-skor').scrollIntoViewIfNeeded(); await cek('skor'); await tasma('skorlar');
 
       await p.click('#sekmeler [href="#oyunlar"]'); await cek('oyunlar'); await tasma('oyunlar');
       for (const [ad, id] of Object.entries(OYUN)) {
@@ -56,7 +63,7 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', blackjack: 'b
       await p.goto('about:blank'); await p.goto(adres + '#sudoku'); await p.click('#back'); await p.waitForSelector('#oyunlar:not([hidden])');
       await c.close();
       console.log(`${cihaz}: tamam`);
-    }
+    }));
     /* Süre dolunca soru kapanır */
     const p = await b.newPage(); await p.clock.install(); await p.goto(adres);
     await p.click('[data-kat=""]'); await p.clock.runFor(21000);

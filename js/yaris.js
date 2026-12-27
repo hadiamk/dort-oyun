@@ -6,8 +6,8 @@ const Yaris = (() => {
   const kayit = Ortak.store('bilgi.yaris', d => K.gecerli(d, SORULAR));
   const rekorlar = Ortak.store('bilgi.rekor', nesne);
   const gecmis = Ortak.store('bilgi.gorulen', Array.isArray);
-  const ayar = Ortak.store('bilgi.ayar', nesne);
-  const ZOR = { 0: 'Karışık', ...ZORLUKLAR };
+  /* Son 20 yarış, yenisi önde */
+  const skorlar = Ortak.store('bilgi.skor', Array.isArray);
   const HARF = 'ABCD';
   /* Kategori işaretleri, 24x24 çizgi */
   const CIZIM = {
@@ -22,12 +22,18 @@ const Yaris = (() => {
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const katAd = k => KATEGORILER[k] ?? 'Karışık';
 
-  let ev, root, S = null, yeniRekor = false, saat = null, son = 0;
+  let ev, root, S = null, saat = null, son = 0;
   const q = () => SORU.get(S.sorular[S.no]);
-  const seviye = () => { const z = ayar.load()?.zorluk; return Object.hasOwn(ZOR, z) ? +z : 0; };
-  const rekor = (k, z) => rekorlar.load()?.[`${k || 'karisik'}-${z}`] ?? 0;
+  const rekor = k => rekorlar.load()?.[k || 'karisik'] ?? 0;
   const goruldu = id => gecmis.save([...(gecmis.load() ?? []).filter(x => x !== id), id]);
   const save = () => kayit.save(S);
+  /* Skoru ve rekoru bir kez yazar */
+  function isle(Y) {
+    if (Y.islendi) return;
+    Y.islendi = true; Y.rekor = Y.puan > rekor(Y.kat);
+    if (Y.rekor) rekorlar.save({ ...rekorlar.load(), [Y.kat || 'karisik']: Y.puan });
+    skorlar.save([{ kat: Y.kat, puan: Y.puan, dogru: K.dogru(Y), tarih: Date.now() }, ...(skorlar.load() ?? [])].slice(0, 20));
+  }
 
   /* Ana sayfa */
   function anaSayfa(el) {
@@ -36,30 +42,34 @@ const Yaris = (() => {
       ev.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b) return;
-        if (b.dataset.zorluk) { ayar.save({ zorluk: +b.dataset.zorluk }); ciz(); ev.querySelector(`[data-zorluk="${b.dataset.zorluk}"]`).focus({ preventScroll: true }); }
-        else if (b.dataset.kat !== undefined) basla(b.dataset.kat, seviye());
+        if (b.dataset.kat !== undefined) basla(b.dataset.kat);
         else if (b.id === 'ev-devam') location.hash = '#yaris';
       });
     }
     ciz();
   }
   function ciz() {
-    const z = seviye(), y = kayit.load(), acik = y && y.faz !== 'bitti';
-    const puan = k => rekor(k, z) ? `Rekor ${fis(rekor(k, z))}` : 'Henüz oynamadın';
+    const y = kayit.load(), acik = y && y.faz !== 'bitti' && !K.yandi(y), son = (skorlar.load() ?? []).slice(0, 5);
+    const puan = k => rekor(k) ? `Rekor ${fis(rekor(k))}` : 'Henüz oynamadın';
+    const gun = t => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
     ev.innerHTML = `
       <header><h1 tabindex="-1">Bilgi Yarışması</h1></header>
       <div class="ic">
         ${acik ? `<button type="button" id="ev-devam"><span><b>Yarışa devam et</b><small>${katAd(y.kat)}, ${y.no + 1}. soru, ${fis(y.puan)} puan</small></span><svg viewBox="0 0 12 20" aria-hidden="true"><path d="m2 2 8 8-8 8"/></svg></button>` : ''}
-        <div class="secim-satiri" role="group" aria-label="Zorluk">${Object.entries(ZOR).map(([n, ad]) => `<button type="button" data-zorluk="${n}" aria-pressed="${+n === z}">${ad}</button>`).join('')}</div>
-        <button type="button" id="ev-karisik" data-kat=""><b>Bütün konular</b><small>${K.ADET} soru, soru başına ${K.SURE} saniye</small><em>${puan('')}</em></button>
+        <button type="button" id="ev-karisik" data-kat=""><b>Bütün konular</b><small>Kolaydan zora gider, ilk yanlışta biter</small><em>${puan('')}</em></button>
         <h2>Konunu seç</h2>
         <div id="ev-katlar">${Object.entries(KATEGORILER).map(([k, ad]) => `<button type="button" data-kat="${k}">${isaret(k)}<b>${ad}</b><small>${puan(k)}</small></button>`).join('')}</div>
+        ${son.length ? `<h2>Son skorların</h2>
+        <ol id="ev-skor">${son.map(x => `<li><span><b>${katAd(x.kat)}</b><small>${x.dogru} doğru, ${gun(x.tarih)}</small></span><strong>${fis(x.puan)}</strong></li>`).join('')}</ol>` : ''}
       </div>`;
   }
 
-  function basla(kat, zorluk) {
-    S = K.yeni(SORULAR, kat, zorluk, gecmis.load() ?? [], kar);
-    yeniRekor = false; goruldu(S.sorular[0]); save();
+  function basla(kat) {
+    /* Yarım bırakılan yarışın puanı kaybolmasın */
+    const eski = kayit.load();
+    if (eski?.puan) isle(eski);
+    S = K.yeni(SORULAR, kat, gecmis.load() ?? [], kar);
+    goruldu(S.sorular[0]); save();
     if (location.hash === '#yaris') { yaz(); calis(); } else location.hash = '#yaris';
   }
 
@@ -85,18 +95,15 @@ const Yaris = (() => {
 
   function cevap(sik) {
     if (!K.cevapla(S, q(), sik)) return;
+    if (K.yandi(S)) isle(S);
     calis(); save(); yaz();
     $('yr-sonraki').focus({ preventScroll: true });
     /* Küçük ekranda açıklama da görünsün */
     scrollTo(0, document.documentElement.scrollHeight);
   }
   function ilerle() {
-    K.sonraki(S);
-    if (S.faz === 'bitti') {
-      const k = `${S.kat || 'karisik'}-${S.zorluk}`;
-      yeniRekor = S.puan > rekor(S.kat, S.zorluk);
-      if (yeniRekor) rekorlar.save({ ...rekorlar.load(), [k]: S.puan });
-    } else goruldu(S.sorular[S.no]);
+    K.sonraki(S, SORULAR, gecmis.load() ?? [], kar);
+    if (S.faz === 'bitti') isle(S); else goruldu(S.sorular[S.no]);
     save(); yaz(); calis(); scrollTo(0, 0);
     root.querySelector('h2').focus({ preventScroll: true });
   }
@@ -107,9 +114,9 @@ const Yaris = (() => {
     const x = q(), acik = S.faz === 'soru', verilen = acik ? null : S.cevaplar[S.no];
     const joker = (id, ad, var_) => `<button type="button" data-joker="${id}" ${var_ ? '' : 'disabled'}>${ad}</button>`;
     root.innerHTML = `
-      <div id="yr-ust"><p><b>${S.no + 1}</b> / ${S.sorular.length}</p><ol aria-hidden="true">${S.sorular.map((_, i) => `<li class="${i < S.cevaplar.length ? S.cevaplar[i] ? 'yanlis' : 'dogru' : i === S.no ? 'simdi' : ''}"></li>`).join('')}</ol><p><b>${fis(S.puan)}</b> puan</p></div>
+      <div id="yr-ust"><p><b>${S.no + 1}.</b> soru</p><ol aria-hidden="true">${[1, 2, 3].map(z => `<li class="${z < x.zorluk ? 'dogru' : z > x.zorluk ? '' : verilen ? 'yanlis' : 'simdi'}"></li>`).join('')}</ol><p><b>${fis(S.puan)}</b> puan</p></div>
       <div id="yr-soru">
-        <p class="konu">${katAd(x.kat)}, ${ZOR[x.zorluk].toLocaleLowerCase('tr')}</p>
+        <p class="konu">${katAd(x.kat)}, ${ZORLUKLAR[x.zorluk].toLocaleLowerCase('tr')}</p>
         <h2 tabindex="-1">${esc(x.soru)}</h2>
         <div id="yr-sure" role="timer" aria-label="Kalan saniye"><i></i><span id="yr-sn"></span></div>
       </div>
@@ -120,18 +127,18 @@ const Yaris = (() => {
       }).join('')}</div>
       ${acik ? `<div id="yr-joker" role="group" aria-label="Jokerler">${joker('yari', 'Yarı yarıya', S.joker.yari)}${joker('degis', 'Soruyu değiştir', S.joker.degis)}${joker('sure', `+${K.EK} saniye`, S.joker.sure)}</div>`
         : `<div id="yr-bilgi" role="status"><p><b>${verilen === 0 ? `Doğru, ${fis(S.kazanc)} puan` : verilen < 0 ? 'Süre bitti' : 'Yanlış'}</b>${esc(aciklama(x, verilen))}</p></div>
-        <button type="button" id="yr-sonraki" class="buyuk">${S.no === S.sorular.length - 1 ? 'Sonucu gör' : 'Sonraki soru'}</button>`}`;
+        <button type="button" id="yr-sonraki" class="buyuk">${verilen ? 'Sonucu gör' : 'Sonraki soru'}</button>`}`;
     sure();
   }
   function sonuc() {
-    const n = K.dogru(S), yanlis = S.sorular.map((id, i) => [SORU.get(id), S.cevaplar[i]]).filter(([, c]) => c !== 0);
+    const yanlis = S.sorular.map((id, i) => [SORU.get(id), S.cevaplar[i]]).filter(([, c]) => c !== 0);
     root.innerHTML = `
-      <div id="yr-sonuc"><p>${katAd(S.kat)}, ${ZOR[S.zorluk].toLocaleLowerCase('tr')}</p>
+      <div id="yr-sonuc"><p>${katAd(S.kat)}</p>
         <h2 tabindex="-1">${fis(S.puan)} puan</h2>
-        <p>${S.sorular.length} sorudan ${n} doğru${yeniRekor ? ', yeni rekor!' : `. Rekorun ${fis(rekor(S.kat, S.zorluk))}`}</p></div>
+        <p>${K.dogru(S)} doğru cevap${S.rekor ? ', yeni rekor!' : `. Rekorun ${fis(rekor(S.kat))}`}</p></div>
       <button type="button" id="yr-tekrar" class="buyuk">Yeniden yarış</button>
       <button type="button" id="yr-ev" class="ikinci">Başka konu seç</button>
-      ${yanlis.length ? `<div id="yr-yanlis"><h3>Kaçırdıkların</h3><ul>${yanlis.map(([x, c]) => `<li><p>${esc(x.soru)}</p><b>${esc(x.siklar[0])}</b><small>${c < 0 ? 'Süre bitti' : `Senin cevabın: ${esc(x.siklar[c])}`}</small></li>`).join('')}</ul></div>` : ''}`;
+      ${yanlis.length ? `<div id="yr-yanlis"><h3>Kaçırdığın soru</h3><ul>${yanlis.map(([x, c]) => `<li><p>${esc(x.soru)}</p><b>${esc(x.siklar[0])}</b><small>${c < 0 ? 'Süre bitti' : `Senin cevabın: ${esc(x.siklar[c])}`}</small></li>`).join('')}</ul></div>` : ''}`;
   }
 
   function init(el) {
@@ -142,7 +149,7 @@ const Yaris = (() => {
       const j = b.dataset.joker;
       if (b.dataset.sik) cevap(+b.dataset.sik);
       else if (b.id === 'yr-sonraki') ilerle();
-      else if (b.id === 'yr-tekrar') basla(S.kat, S.zorluk);
+      else if (b.id === 'yr-tekrar') basla(S.kat);
       else if (b.id === 'yr-ev') $('back').click();
       else if (j) {
         if (j === 'yari') K.yariYariya(S, kar);
@@ -160,7 +167,7 @@ const Yaris = (() => {
       if (!root) init(el);
       S = kayit.load();
       if (!S) return location.replace('#');
-      el.hidden = false; yeniRekor = false;
+      el.hidden = false;
       yaz(); calis();
     },
     close() { if (S) save(); root.hidden = true; calis(); }

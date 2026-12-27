@@ -337,13 +337,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 .ic{max-width:620px;margin:auto;padding:16px max(16px,var(--r)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
 #ev-devam{display:flex;align-items:center;justify-content:space-between;min-height:64px;padding:10px 16px;border:0;border-radius:14px;background:var(--mercan);color:#fff;text-align:left}
 #ev-devam b{display:block;font-size:19px}#ev-devam small{font-size:15px}#ev-devam svg{width:11px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.secim-satiri{display:grid;grid-template-columns:1.150fr 1fr 1fr 1fr;padding:4px;border-radius:14px;background:#d3dfee}
-.secim-satiri button{min-height:44px;padding:0 4px;border:0;border-radius:11px;background:none;color:var(--lacivert);font-size:16px;font-weight:600}
-.secim-satiri [aria-pressed=true]{background:#fff;color:var(--kobalt);box-shadow:0 1px 4px #10214a33}
 #ev-karisik{position:relative;overflow:hidden;min-height:150px;padding:18px;border:0;border-radius:20px;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;
   background:var(--kobalt) url(../resim/cini.svg) right -30px top -38px/clamp(130px,44vw,200px) no-repeat}
 #ev-karisik b{font-size:27px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
-#ev-karisik small{margin-top:4px;font-size:16px}
+#ev-karisik small{max-width:10.500em;margin-top:4px;font-size:16px}
 #ev-karisik em{margin-top:8px;font-style:normal;font-size:15px;font-weight:600}
 #ev h2{margin-top:4px;font-size:20px;font-weight:700}
 #ev-katlar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -352,6 +349,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #ev-katlar b{margin-top:auto;padding-top:8px;font-size:18px;line-height:1.15}
 #ev-katlar small{font-size:14px;color:var(--soluk)}
 #menu button:active,.game:active,#yr button:not(:disabled):active{transform:scale(.98)}
+#ev-skor{margin:0;padding:0 14px;list-style:none;border:1px solid var(--cizgi);border-radius:16px;background:#fff}
+#ev-skor li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}#ev-skor li+li{border-top:1px solid var(--cizgi)}
+#ev-skor b{display:block;font-size:17px}#ev-skor small{font-size:14px;color:var(--soluk)}#ev-skor strong{font-size:19px;font-variant-numeric:tabular-nums}
 @media (min-width:560px){#ev-katlar{grid-template-columns:repeat(3,1fr)}}
 
 .izgara{max-width:900px;margin:auto}
