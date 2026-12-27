@@ -60,36 +60,6 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
 
-    /* Özel range slider */
-    input[type="range"].custom-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.28);
-      outline: none;
-    }
-    input[type="range"].custom-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #38bdf8;
-      border: 2px solid #090d16;
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
-      cursor: pointer;
-    }
-    input[type="range"].custom-slider::-moz-range-thumb {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #38bdf8;
-      border: 2px solid #090d16;
-      cursor: pointer;
-    }
-
     /* Yatay kaydırılabilir çubuk gizleme */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -148,11 +118,6 @@
     .kat-btn[aria-pressed="true"], .ad-btn[aria-pressed="true"] {
       background: #38bdf8;
       color: #020617;
-    }
-
-    /* Bottom sheet geçişi */
-    .sheet-transition {
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
   </style>
   <!-- Tailwind 3.4 çıktısı: sınıf eklenirse yeniden derlenmeli -->
@@ -228,17 +193,9 @@
     </div>
   </header>
 
-  <!-- Canlı Rakım & Koordinat Kartı (Sağ Üst / Orta) -->
-  <div id="elevationBadge" class="fixed right-3 z-20 hidden sm:flex flex-col glass rounded-2xl px-3.5 py-2.5 text-right pointer-events-none"
-       style="top: calc(var(--sat) + 156px);">
-    <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Seçili Rakım</span>
-    <span id="badgeElev" class="text-xl font-bold text-sky-400 tabular-nums">-- m</span>
-    <span id="badgeCoord" class="text-[10px] text-slate-300 tabular-nums">Haritaya dokunun</span>
-  </div>
-
   <!-- Profil Analizi Grafiği Paneli (Açıldığında Görünür) -->
   <div id="profilePanel" class="fixed left-3 right-3 z-30 hidden max-w-2xl mx-auto glass rounded-2xl p-3.5"
-       style="bottom: calc(var(--sab) + 104px);">
+       style="bottom: calc(var(--sab) + 36px);">
     <div class="flex items-center justify-between mb-2">
       <div>
         <h3 class="text-xs font-bold text-slate-100">Yükseklik Profili (2 Nokta Arası)</h3>
@@ -251,85 +208,13 @@
     </div>
   </div>
 
-  <!-- Alt Kontrol Paneli (iPhone Safari Bottom Sheet) -->
-  <section id="bottomSheet"
-           class="fixed bottom-0 left-0 right-0 z-20 max-w-2xl mx-auto sheet-transition"
-           style="padding-bottom: calc(var(--sab) + 8px); padding-left: calc(var(--sal) + 10px); padding-right: calc(var(--sar) + 10px);">
-    <!-- Harita sağlayıcılarının zorunlu tuttuğu kaynak gösterimi -->
-    <p class="text-[10px] text-right mb-1"><span class="glass rounded-lg px-2 py-0.5 text-slate-200"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · © Esri · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen / AWS</a> · <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> · <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet</a></span></p>
-    <div class="glass rounded-3xl overflow-hidden">
-      <!-- Tutamaç ve Özet Satırı -->
-      <div id="sheetHeader" class="px-4 py-3 flex items-center justify-between cursor-pointer select-none">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-1.5 rounded-full bg-slate-500/50 shrink-0 sm:hidden"></div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span id="mobileElev" class="text-sm font-bold text-sky-400 tabular-nums">Rakım: -- m</span>
-              <span class="text-slate-600">•</span>
-              <span id="modeIndicator" class="text-[11px] text-slate-300 truncate">Rakım Sorgulama</span>
-            </div>
-            <p id="mobileCoord" class="text-[10px] text-slate-400 tabular-nums truncate">Haritada bir noktaya dokunun</p>
-          </div>
-        </div>
-        <button id="btnToggleSheet" class="p-1.5 rounded-lg bg-slate-800/70 text-slate-300">
-          <svg id="sheetChevron" class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="m18 15-6-6-6 6"/>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Genişletilebilir Kontroller -->
-      <div id="sheetBody" class="px-4 pb-4 pt-1 border-t border-slate-700/40 space-y-3.5 hidden">
-        <!-- Araç Modu Seçici -->
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btnModeQuery"
-                  class="py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-sky-500/20 border-sky-400/60 text-sky-200">
-            📍 Rakım Sorgula
-          </button>
-          <button id="btnModeProfile"
-                  class="py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-slate-800/60 border-slate-700 text-slate-300">
-            📈 Profil Analizi (2 Nokta)
-          </button>
-        </div>
-
-        <!-- Yükseklik Abartma (Exaggeration) -->
-        <div>
-          <div class="flex justify-between text-xs mb-1.5">
-            <span class="text-slate-300 font-medium">Yükseklik Abartma (3D)</span>
-            <span id="exagVal" class="text-sky-400 font-bold tabular-nums">2.0x</span>
-          </div>
-          <input id="sliderExag" type="range" min="1" max="20" step="0.1" value="2" class="custom-slider" />
-        </div>
-
-        <!-- Eğim (Pitch) ve Yön (Bearing) -->
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <div class="flex justify-between text-[11px] mb-1">
-              <span class="text-slate-400">Eğim (Pitch)</span>
-              <span id="pitchVal" class="text-slate-200 font-semibold tabular-nums">58°</span>
-            </div>
-            <input id="sliderPitch" type="range" min="0" max="80" step="1" value="58" class="custom-slider" />
-          </div>
-          <div>
-            <div class="flex justify-between text-[11px] mb-1">
-              <span class="text-slate-400">Yön (Bearing)</span>
-              <span id="bearingVal" class="text-slate-200 font-semibold tabular-nums">0°</span>
-            </div>
-            <input id="sliderBearing" type="range" min="-180" max="180" step="1" value="0" class="custom-slider" />
-          </div>
-        </div>
-
-        <!-- Veri Kaynağı Bildirimi -->
-        <p class="text-[10px] leading-relaxed text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl p-2.5">
-          <strong class="text-sky-300">Veri Kaynağı:</strong> AWS Open Data Terrarium (~30m). İBB 1m/LiDAR verileri açık erişime kapalı olduğundan en iyi erişilebilir açık veri kullanılmaktadır. Sahte veri yoktur.
-        </p>
-      </div>
-    </div>
-  </section>
+  <!-- Harita sağlayıcılarının zorunlu tuttuğu kaynak gösterimi -->
+  <p class="fixed right-0 bottom-0 z-20 text-[10px] text-right"
+     style="padding-bottom: calc(var(--sab) + 6px); padding-left: calc(var(--sal) + 10px); padding-right: calc(var(--sar) + 10px);"><span class="glass rounded-lg px-2 py-0.5 text-slate-200"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · © Esri · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen / AWS</a> · <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> · <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet</a></span></p>
 
   <!-- Bilgi Modalı -->
   <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-    <div class="glass rounded-3xl max-w-md w-full p-5 space-y-3 border border-slate-600/40">
+    <div class="glass rounded-3xl max-w-md w-full p-5 space-y-3 border border-slate-600/40" style="max-height: 100%; overflow-y: auto;">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-white">Veri Kaynağı ve Teknik Bilgi</h2>
         <button id="btnCloseModal" class="p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-800/70">✕</button>
@@ -354,6 +239,7 @@
           <strong>Not:</strong> İstanbul Büyükşehir Belediyesi (İBB) 1m DTM/DSM ve LiDAR nokta bulutu verileri kamuya açık doğrudan indirme olarak sunulmadığından, erişilebilen en iyi ücretsiz açık veri entegre edilmiştir. Sahte/rastgele rakım verisi yoktur.
         </p>
       </div>
+      <button id="btnProfil" class="w-full py-2.5 rounded-xl border border-sky-400/60 text-sky-200 font-semibold text-xs active:scale-95 transition">İki nokta arası yükseklik profili çiz</button>
       <button id="btnModalOk" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs active:scale-95 transition">Anladım</button>
     </div>
   </div>
@@ -375,7 +261,6 @@
         is3D: true,
         layer: 'arazi', // 'osm' | 'sat' | 'arazi'
         mode: 'query', // 'query' | 'profile'
-        sheetOpen: false,
         exaggeration: 2,
         yerAd: true,
         dogaAd: true,
@@ -829,10 +714,6 @@
       }
 
       // --- 4. Rakım Sorgulama ve Profil Analizi ---
-      const badgeElev = document.getElementById('badgeElev');
-      const badgeCoord = document.getElementById('badgeCoord');
-      const mobileElev = document.getElementById('mobileElev');
-      const mobileCoord = document.getElementById('mobileCoord');
       const profilePanel = document.getElementById('profilePanel');
       const profileStats = document.getElementById('profileStats');
       const profileCanvas = document.getElementById('profileCanvas');
@@ -846,10 +727,6 @@
         if (popup) popup.remove();
         if (queryMarker) queryMarker.remove();
         queryMarker = null;
-        badgeElev.textContent = '-- m';
-        badgeCoord.textContent = 'Haritaya dokunun';
-        mobileElev.textContent = 'Rakım: -- m';
-        mobileCoord.textContent = 'Haritada bir noktaya dokunun';
       }
       // Deniz derinliği (m, artı değer). Önce EMODnet, olmazsa kaba küresel veri; bilinmiyorsa null
       async function getDepthAt(lng, lat) {
@@ -872,37 +749,26 @@
       async function handleQueryPoint(lngLat) {
         const seq = ++querySeq;
         try {
-          mobileElev.textContent = 'Hesaplanıyor...';
-          badgeElev.textContent = '...';
           const elev = await getElevationAt(lngLat.lng, lngLat.lat);
           if (seq !== querySeq) return; // bu arada başka noktaya dokunuldu
           const coordStr = `${lngLat.lat.toFixed(5)}°K, ${lngLat.lng.toFixed(5)}°D`;
           let baslik = 'Gerçek Rakım (Terrarium)', deger = `${elev.toFixed(1)} metre`, not = '';
-          let kisa = `${Math.round(elev)} m`, ozet = `Rakım: ${kisa}`;
 
           if (elev <= 0) { // veride deniz yüzeyi 0 m'dir
-            mobileElev.textContent = 'Derinlik soruluyor...';
+            showToast('Derinlik soruluyor...', 8000);
             const derinlik = await getDepthAt(lngLat.lng, lngLat.lat);
             if (seq !== querySeq) return;
+            toastEl.classList.add('hidden');
             baslik = 'Deniz Derinliği';
             if (derinlik) {
               const m = derinlik.metre < 10 ? derinlik.metre.toFixed(1) : Math.round(derinlik.metre);
               deger = `${m} metre`;
               not = derinlik.olcum ? 'Ölçüme dayalı (EMODnet)' : 'Yaklaşık değer';
-              kisa = `-${m} m`;
-              ozet = `Derinlik: ${m} m`;
             } else {
               deger = 'Veri yok';
               not = 'Bu noktanın derinliği bilinmiyor';
-              kisa = '-- m';
-              ozet = 'Derinlik: veri yok';
             }
           }
-
-          badgeElev.textContent = kisa;
-          badgeCoord.textContent = coordStr;
-          mobileElev.textContent = ozet;
-          mobileCoord.textContent = coordStr;
 
           queryMarker = new maplibregl.Marker({ color: '#38bdf8' })
             .setLngLat(lngLat)
@@ -923,8 +789,6 @@
         } catch (err) {
           if (seq !== querySeq) return;
           showToast('Rakım okunamadı, tekrar deneyin.');
-          mobileElev.textContent = 'Rakım: -- m';
-          badgeElev.textContent = '-- m';
         }
       }
 
@@ -1070,14 +934,6 @@
       });
 
       // --- 5. Arayüz Kontrolleri ve Etkinlikler ---
-      const sheetBody = document.getElementById('sheetBody');
-      const sheetChevron = document.getElementById('sheetChevron');
-      document.getElementById('sheetHeader').addEventListener('click', () => {
-        state.sheetOpen = !state.sheetOpen;
-        sheetBody.classList.toggle('hidden', !state.sheetOpen);
-        sheetChevron.style.transform = state.sheetOpen ? 'rotate(180deg)' : 'rotate(0deg)';
-      });
-
       // 5 katın üstünde kamera dağın içinde kalmasın diye uzaklaşma miktarı
       const katUzakligi = (kat) => (kat > 5 ? Math.log2(kat / 5) * 1.2 : 0);
 
@@ -1130,28 +986,17 @@
       }
       document.getElementById('btnViewToggle').addEventListener('click', () => set3D(!state.is3D));
 
-      // Mod Seçimi (Rakım / Profil)
-      const btnModeQuery = document.getElementById('btnModeQuery');
-      const btnModeProfile = document.getElementById('btnModeProfile');
-      const modeIndicator = document.getElementById('modeIndicator');
-
-      btnModeQuery.addEventListener('click', () => {
-        state.mode = 'query';
-        modeIndicator.textContent = 'Rakım Sorgulama';
-        btnModeQuery.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-sky-500/20 border-sky-400/60 text-sky-200';
-        btnModeProfile.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-slate-800/60 border-slate-700 text-slate-300';
-      });
-
-      btnModeProfile.addEventListener('click', () => {
+      // Profil: bilgi penceresinden açılır, "Temizle" rakım sorgulamaya döndürür
+      document.getElementById('btnProfil').addEventListener('click', () => {
+        toggleModal(false);
         state.mode = 'profile';
         clearQuery();
-        modeIndicator.textContent = 'Profil Analizi';
-        btnModeProfile.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-sky-500/20 border-sky-400/60 text-sky-200';
-        btnModeQuery.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-slate-800/60 border-slate-700 text-slate-300';
-        showToast('Profil çizmek için haritada 2 noktaya dokunun');
+        showToast('Profil çizmek için haritada 2 noktaya dokunun', 5000);
       });
-
-      document.getElementById('btnClearProfile').addEventListener('click', clearProfile);
+      document.getElementById('btnClearProfile').addEventListener('click', () => {
+        clearProfile();
+        state.mode = 'query';
+      });
 
       // Altlık Katman Değiştirme
       const layerButtons = {
@@ -1177,20 +1022,15 @@
       };
       Object.keys(layerButtons).forEach(key => layerButtons[key].addEventListener('click', () => chooseLayer(key)));
 
-      // Yükseklik katı: üstteki tuşlar ve paneldeki sürgü birlikte çalışır
-      const sliderExag = document.getElementById('sliderExag');
-      const exagVal = document.getElementById('exagVal');
+      // Yükseklik katı
       const katButtons = document.querySelectorAll('[data-kat]');
       function setExaggeration(val) {
         state.exaggeration = val;
-        sliderExag.value = val;
-        exagVal.textContent = `${val.toFixed(1)}x`;
         katButtons.forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.kat) === val));
         if (state.is3D && map.getLayer('arazi-layer')) {
           map.setTerrain({ source: araziKaynagi(val), exaggeration: val });
         }
       }
-      sliderExag.addEventListener('input', (e) => setExaggeration(parseFloat(e.target.value)));
       katButtons.forEach(b => b.addEventListener('click', () => {
         const eski = state.is3D ? katUzakligi(state.exaggeration) : 0;
         const pitch = state.is3D ? map.getPitch() : 58;
@@ -1200,34 +1040,6 @@
         if (fark) map.easeTo({ zoom: map.getZoom() + fark, pitch, duration: 600, freezeElevation: true });
       }));
       setExaggeration(state.exaggeration);
-
-      const sliderPitch = document.getElementById('sliderPitch');
-      const pitchVal = document.getElementById('pitchVal');
-      sliderPitch.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        pitchVal.textContent = `${val}°`;
-        map.setPitch(val);
-      });
-
-      const sliderBearing = document.getElementById('sliderBearing');
-      const bearingVal = document.getElementById('bearingVal');
-      sliderBearing.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        bearingVal.textContent = `${val}°`;
-        map.setBearing(val);
-      });
-
-      // Harita hareket edince slider'ları senkronize et
-      map.on('pitch', () => {
-        const p = Math.round(map.getPitch());
-        sliderPitch.value = p;
-        pitchVal.textContent = `${p}°`;
-      });
-      map.on('rotate', () => {
-        const b = Math.round(map.getBearing());
-        sliderBearing.value = b;
-        bearingVal.textContent = `${b}°`;
-      });
 
       // Bilgi Modalı
       const infoModal = document.getElementById('infoModal');
