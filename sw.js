@@ -1,10 +1,18 @@
 /* Dosyalar değişince SURUM'u artır: telefonlar yeni sürümü böyle alır. */
-const SURUM = 'dort-oyun-v9';
+const SURUM = 'dort-oyun-v10';
 const DOSYALAR = [
   './', 'index.html', 'css/style.css', 'js/art.js', 'js/ortak.js', 'js/mayin.js', 'js/tavla-kural.js', 'js/tavla.js',
   'js/batak-kural.js', 'js/batak.js', 'js/kutuphane/sudoku.js', 'js/kutuphane/pokersolver.js', 'js/blackjack-kural.js', 'js/blackjack.js',
-  'js/holdem-kural.js', 'js/holdem.js', 'js/craps-kural.js', 'js/craps.js', 'js/sudoku-kural.js', 'js/sudoku.js',
+  'js/holdem-kural.js', 'js/holdem.js', 'js/kilic-kural.js', 'js/kilic.js', 'js/barbut-kural.js', 'js/barbut.js', 'js/sudoku-kural.js', 'js/sudoku.js',
   'js/app.js', 'manifest.json',
+  'resim/acik-ahsap.webp', 'resim/ahsap.webp', 'resim/fis10.webp', 'resim/fis100.webp',
+  'resim/fis50.webp', 'resim/fis500.webp', 'resim/kart/AS.webp', 'resim/kart/JC.webp',
+  'resim/kart/JD.webp', 'resim/kart/JH.webp', 'resim/kart/JS.webp', 'resim/kart/KC.webp',
+  'resim/kart/KD.webp', 'resim/kart/KH.webp', 'resim/kart/KS.webp', 'resim/kart/QC.webp',
+  'resim/kart/QD.webp', 'resim/kart/QH.webp', 'resim/kart/QS.webp', 'resim/kart/arka.svg',
+  'resim/kece.webp', 'resim/menu/barbut.webp', 'resim/menu/batak.webp', 'resim/menu/blackjack.webp',
+  'resim/menu/holdem.webp', 'resim/menu/kilic.webp', 'resim/menu/mayin.webp', 'resim/menu/sudoku.webp',
+  'resim/menu/tavla.webp', 'resim/pul-beyaz.webp', 'resim/pul-siyah.webp', 'resim/zar.webp',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/zilla-slab-latin-500-normal.woff2', 'fonts/zilla-slab-latin-ext-500-normal.woff2',
   'fonts/zilla-slab-latin-700-normal.woff2', 'fonts/zilla-slab-latin-ext-700-normal.woff2'

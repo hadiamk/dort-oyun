@@ -1,6 +1,6 @@
 /* Blackjack ekranı */
 const Blackjack = (() => {
-  const K = BlackjackKural, B = Ortak.kasa, fis = Ortak.fis, $ = id => document.getElementById(id), CHIPS = [10, 50, 100, 500];
+  const K = BlackjackKural, B = Ortak.kasa, fis = Ortak.fis, $ = id => document.getElementById(id);
   const kayit = Ortak.store('dort-oyun.blackjack', d => Array.isArray(d.shoe) && Array.isArray(d.hands) && Array.isArray(d.dealer) && typeof d.phase === 'string');
   let root, S = null, run = 0;
 
@@ -19,7 +19,7 @@ const Blackjack = (() => {
       : S.phase === 'play' ? 'Sıra sende' : S.phase === 'dealer' ? 'Kasa oynuyor' : S.bet ? '' : 'Bahsini koy';
     const broke = bet && bank < 10;
     $('bj-bet').hidden = !bet || broke; $('bj-play').hidden = bet; $('bj-refill').hidden = !broke;
-    $('bj-chips').innerHTML = CHIPS.map(n => `<button type="button" class="fis f${n}" data-n="${n}" ${bank - S.bet >= n ? '' : 'disabled'} aria-label="${n} ekle">${n}</button>`).join('');
+    $('bj-chips').innerHTML = Ortak.fisler(bank - S.bet);
     $('bj-clear').disabled = !S.bet;
     $('bj-deal').disabled = !S.bet;
     $('bj-deal').textContent = S.bet ? `Dağıt (${fis(S.bet)})` : 'Dağıt';

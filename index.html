@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Oyun Salonu</title>
-<meta name="claude:search" content="Oyun Salonu mobil oyun uygulaması. Tek oyunculu, internetsiz: Mayın Tarlası, Tavla, Batak, Blackjack, Texas Hold'em, Craps ve Sudoku. Turkish games: minesweeper, backgammon, spades, blackjack, poker, craps, sudoku.">
+<meta name="claude:search" content="Oyun Salonu mobil oyun uygulaması. Tek oyunculu, internetsiz: Mayın Tarlası, Tavla, Batak, Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku. Turkish games: minesweeper, backgammon, spades, blackjack, poker, barbut, sudoku.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Mayın Tarlası, Tavla, Batak, Blackjack, Texas Hold'em, Craps ve Sudoku. Tek oyunculu, internetsiz.">
-<meta name="theme-color" content="#9e1b22">
+<meta name="description" content="Mayın Tarlası, Tavla, Batak, Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku. Tek oyunculu, internetsiz.">
+<meta name="theme-color" content="#1c0f0b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,13 +25,14 @@
     <a class="harita" href="harita/">Türkiye haritası (internet ister)</a>
   </header>
   <nav aria-label="Oyunlar">
-    <a class="game mayin" href="#mayin-tarlasi"><span><b>Mayın Tarlası</b><small>Tek kişilik</small></span></a>
-    <a class="game tavla" href="#tavla"><span><b>Tavla</b><small>Bilgisayara karşı</small></span></a>
-    <a class="game batak" href="#batak"><span><b>Batak</b><small>3 rakibe karşı</small></span></a>
-    <a class="game blackjack" href="#blackjack"><span><b>Blackjack</b><small>Kasaya karşı</small></span></a>
-    <a class="game holdem" href="#texas-holdem"><span><b>Texas Hold'em</b><small>4 rakibe karşı</small></span></a>
-    <a class="game craps" href="#craps"><span><b>Craps</b><small>Zar masası</small></span></a>
-    <a class="game sudoku" href="#sudoku"><span><b>Sudoku</b><small>Tek kişilik</small></span></a>
+    <a class="game" href="#mayin-tarlasi"><img src="resim/menu/mayin.webp" alt="" draggable="false"><span><b>Mayın Tarlası</b><small>Tek kişilik</small></span></a>
+    <a class="game" href="#tavla"><img src="resim/menu/tavla.webp" alt="" draggable="false"><span><b>Tavla</b><small>Bilgisayara karşı</small></span></a>
+    <a class="game" href="#batak"><img src="resim/menu/batak.webp" alt="" draggable="false"><span><b>Batak</b><small>3 rakibe karşı</small></span></a>
+    <a class="game" href="#blackjack"><img src="resim/menu/blackjack.webp" alt="" draggable="false"><span><b>Blackjack</b><small>Kasaya karşı</small></span></a>
+    <a class="game" href="#texas-holdem"><img src="resim/menu/holdem.webp" alt="" draggable="false"><span><b>Texas Hold'em</b><small>4 rakibe karşı</small></span></a>
+    <a class="game" href="#kilic"><img src="resim/menu/kilic.webp" alt="" draggable="false"><span><b>Kılıç</b><small>Kartla kumar</small></span></a>
+    <a class="game" href="#barbut"><img src="resim/menu/barbut.webp" alt="" draggable="false"><span><b>Barbut</b><small>Zar kumarı</small></span></a>
+    <a class="game" href="#sudoku"><img src="resim/menu/sudoku.webp" alt="" draggable="false"><span><b>Sudoku</b><small>Tek kişilik</small></span></a>
   </nav>
 </main>
 
@@ -47,7 +48,8 @@
   <section id="bt" aria-label="Batak" hidden></section>
   <section id="bj" aria-label="Blackjack" hidden></section>
   <section id="hd" aria-label="Texas Hold'em" hidden></section>
-  <section id="cr" aria-label="Craps" hidden></section>
+  <section id="kl" aria-label="Kılıç" hidden></section>
+  <section id="bb" aria-label="Barbut" hidden></section>
   <section id="sd" aria-label="Sudoku" hidden></section>
 </main>
 <script src="js/art.js"></script>
@@ -63,8 +65,10 @@
 <script src="js/blackjack.js"></script>
 <script src="js/holdem-kural.js"></script>
 <script src="js/holdem.js"></script>
-<script src="js/craps-kural.js"></script>
-<script src="js/craps.js"></script>
+<script src="js/kilic-kural.js"></script>
+<script src="js/kilic.js"></script>
+<script src="js/barbut-kural.js"></script>
+<script src="js/barbut.js"></script>
 <script src="js/sudoku-kural.js"></script>
 <script src="js/sudoku.js"></script>
 <script src="js/app.js"></script>

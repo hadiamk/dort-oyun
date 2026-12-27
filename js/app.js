@@ -2,19 +2,19 @@
   const $ = id => document.getElementById(id);
 
   const GAMES = {
-    'mayin-tarlasi': { art: 'mayin', play: Mayin, el: 'mayin' },
-    'tavla':         { art: 'tavla', play: Tavla, el: 'tv' },
-    'batak':         { art: 'batak', play: Batak, el: 'bt' },
-    'blackjack':     { art: 'blackjack', play: Blackjack, el: 'bj' },
-    'texas-holdem':  { art: 'holdem', play: Holdem, el: 'hd' },
-    'craps':         { art: 'craps', play: Craps, el: 'cr' },
-    'sudoku':        { art: 'sudoku', play: Sudoku, el: 'sd' }
+    'mayin-tarlasi': { play: Mayin, el: 'mayin' },
+    'tavla':         { play: Tavla, el: 'tv' },
+    'batak':         { play: Batak, el: 'bt' },
+    'blackjack':     { play: Blackjack, el: 'bj' },
+    'texas-holdem':  { play: Holdem, el: 'hd' },
+    'kilic':         { play: Kilic, el: 'kl' },
+    'barbut':        { play: Barbut, el: 'bb' },
+    'sudoku':        { play: Sudoku, el: 'sd' }
   };
   const menu = $('menu'), game = $('game');
   let playing = null, last = null, fromMenu = false;
 
   for (const a of document.querySelectorAll('.game')) {
-    a.insertAdjacentHTML('beforeend', ART[GAMES[a.hash.slice(1)].art]);
     a.addEventListener('click', () => { fromMenu = true; });
   }
 

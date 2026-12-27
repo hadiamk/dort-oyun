@@ -3,7 +3,6 @@ const Tavla = (() => {
   const K = TavlaKural, KEY = 'dort-oyun.tavla', GOAL = 5;
   const TRAY = 36, COL = 29, EDGE = 8, BAR = 26, W = 390, D = 28;
   const NAMES = { 11: 'Hepyek', 22: 'Dubara', 33: 'Düse', 44: 'Dörtcihar', 55: 'Dübeş', 66: 'Düşeş', 65: 'Şeşbeş' };
-  const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
   const $ = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -54,14 +53,14 @@ const Tavla = (() => {
 
   function board() {
     const y0 = TRAY, y1 = TRAY + H, tip = Math.min(H / 2 - 30, 175);
-    let s = `<path fill="#7a3f1d" d="M0 ${y0}h${W}v${H}H0z"/><path fill="#a05c30" d="M0 ${y0}h${W}v2H0z"/><path fill="#3b1a0a" d="M6 ${y0 + 6}h${W - 12}v${H - 12}H6z"/>`;
-    for (const x of [EDGE, EDGE + 6 * COL + BAR]) s += `<path fill="#d8a566" d="M${x} ${y0 + 8}h${6 * COL}v${H - 16}h-${6 * COL}z"/>`;
+    let s = `<defs>${[['koyu', 'ahsap'], ['acik', 'acik-ahsap']].map(([id, f]) => `<pattern id="${id}" width="190" height="190" patternUnits="userSpaceOnUse"><image width="190" height="190" preserveAspectRatio="none" href="resim/${f}.webp"/></pattern>`).join('')}</defs><path fill="url(#koyu)" d="M0 ${y0}h${W}v${H}H0z"/><path fill="#fff3" d="M0 ${y0}h${W}v1.500H0z"/><path fill="#1c0a03" d="M6 ${y0 + 6}h${W - 12}v${H - 12}H6z"/>`;
+    for (const x of [EDGE, EDGE + 6 * COL + BAR]) s += `<path fill="url(#acik)" d="M${x} ${y0 + 8}h${6 * COL}v${H - 16}h-${6 * COL}z"/>`;
     for (let c = 0; c < 12; c++) {
       const x = colX(c) - COL / 2;
-      s += `<path fill="${c % 2 ? '#f3dfb4' : '#6d2415'}" d="M${x} ${y0 + 8}h${COL}l${-COL / 2} ${tip}z"/><path fill="${c % 2 ? '#6d2415' : '#f3dfb4'}" d="M${x} ${y1 - 8}h${COL}l${-COL / 2} ${-tip}z"/>`;
+      s += `<path fill="${c % 2 ? '#fbeccbe6' : '#7a1a12ee'}" d="M${x} ${y0 + 8}h${COL}l${-COL / 2} ${tip}z"/><path fill="${c % 2 ? '#7a1a12ee' : '#fbeccbe6'}" d="M${x} ${y1 - 8}h${COL}l${-COL / 2} ${-tip}z"/>`;
     }
     const bx = EDGE + 6 * COL;
-    s += `<path fill="#7a3f1d" d="M${bx} ${y0}h${BAR}v${H}h-${BAR}z"/><path fill="#3b1a0a" d="M${W / 2 - .75} ${y0}h1.500v${H}h-1.500z"/>`;
+    s += `<path fill="url(#koyu)" d="M${bx} ${y0}h${BAR}v${H}h-${BAR}z"/><path fill="#3b1a0a" d="M${W / 2 - .75} ${y0}h1.500v${H}h-1.500z"/>`;
     for (const y of [y0 + H * .2, y0 + H * .8]) s += `<rect x="${bx + 7}" y="${y - 13}" width="12" height="26" rx="2" fill="#d9a93a"/><path stroke="#7d5c12" d="M${W / 2} ${y - 13}v26"/>`;
     const svg = $('tv-wood');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 2 * TRAY}`);
@@ -126,7 +125,7 @@ const Tavla = (() => {
     }
   }
 
-  const one = (v, side, x, cls) => `<svg class="${cls}" viewBox="-15 -15 30 30" style="left:${(x - 19) * u}px;top:${(TRAY + H / 2 - 19) * u}px"><rect x="-13" y="-12" width="26" height="26" rx="6" fill="#0005"/><rect x="-13" y="-13" width="26" height="26" rx="6" fill="${side ? '#8f1a20' : '#fffdf6'}" stroke="#0006"/>${PIPS[v].map(([a, b]) => `<circle cx="${a * 7}" cy="${b * 7}" r="2.800" fill="${side ? '#fff' : '#111'}"/>`).join('')}</svg>`;
+  const one = (v, side, x, cls) => Ortak.zar(v, side, cls, `left:${(x - 19) * u}px;top:${(TRAY + H / 2 - 19) * u}px`);
 
   /* Oyuncunun o an yapacağı iş: zar atmak, sırayı bitirmek ya da hiçbiri */
   function action() {

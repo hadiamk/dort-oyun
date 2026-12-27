@@ -1,0 +1,3 @@
+kart/ içindeki resimli kartlar ve maça ası: Vector Playing Cards, Byron Knoll ve katkıda bulunanlar.
+Kamu malıdır (public domain). https://github.com/notpeter/Vector-Playing-Cards
+Diğer görseller bu uygulama için çizildi.
