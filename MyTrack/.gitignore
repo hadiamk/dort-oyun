@@ -1,0 +1,7 @@
+build/
+Payload/
+ekranlar/
+*.ipa
+.build/
+DerivedData/
+xcuserdata/
