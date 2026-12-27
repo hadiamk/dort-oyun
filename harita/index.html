@@ -117,6 +117,20 @@
       padding: 4px 8px;
     }
 
+    .kat-btn {
+      flex: 1 1 0;
+      padding: 6px 2px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: #cbd5e1;
+    }
+    .kat-btn[aria-pressed="true"], #btnArazi[aria-pressed="true"] {
+      background: #38bdf8;
+      color: #020617;
+    }
+
     /* Bottom sheet geçişi */
     .sheet-transition {
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
@@ -172,12 +186,24 @@
         <button data-preset="belgrad" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Belgrad Ormanı</button>
         <button data-preset="uludag" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Uludağ / Yalova</button>
       </div>
+
+      <!-- Arazi görünümü ve yükseklik katı -->
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button id="btnArazi" aria-pressed="false" class="glass shrink-0 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 active:scale-95 transition">Arazi</button>
+        <div role="group" aria-label="Yükseklik abartma" class="glass flex flex-1 max-w-md rounded-xl p-1">
+          <button data-kat="1" class="kat-btn">Gerçek</button>
+          <button data-kat="2" class="kat-btn">2 kat</button>
+          <button data-kat="3" class="kat-btn">3 kat</button>
+          <button data-kat="4" class="kat-btn">4 kat</button>
+          <button data-kat="5" class="kat-btn">5 kat</button>
+        </div>
+      </div>
     </div>
   </header>
 
   <!-- Canlı Rakım & Koordinat Kartı (Sağ Üst / Orta) -->
   <div id="elevationBadge" class="fixed right-3 z-20 hidden sm:flex flex-col glass rounded-2xl px-3.5 py-2.5 text-right pointer-events-none"
-       style="top: calc(var(--sat) + 108px);">
+       style="top: calc(var(--sat) + 156px);">
     <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Seçili Rakım</span>
     <span id="badgeElev" class="text-xl font-bold text-sky-400 tabular-nums">-- m</span>
     <span id="badgeCoord" class="text-[10px] text-slate-300 tabular-nums">Haritaya dokunun</span>
@@ -244,7 +270,8 @@
           <span class="text-xs text-slate-300 font-medium">Altlık Katman</span>
           <div class="flex bg-slate-900/80 p-1 rounded-xl border border-slate-700/60">
             <button id="btnLayerOsm" class="px-3 py-1 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition">Sokak / Topo</button>
-            <button id="btnLayerSat" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition">Uydu (Esri)</button>
+            <button id="btnLayerSat" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition">Uydu</button>
+            <button id="btnLayerArazi" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition">Arazi</button>
           </div>
         </div>
 
@@ -252,9 +279,9 @@
         <div>
           <div class="flex justify-between text-xs mb-1.5">
             <span class="text-slate-300 font-medium">Yükseklik Abartma (3D)</span>
-            <span id="exagVal" class="text-sky-400 font-bold tabular-nums">1.8x</span>
+            <span id="exagVal" class="text-sky-400 font-bold tabular-nums">2.0x</span>
           </div>
-          <input id="sliderExag" type="range" min="1" max="5" step="0.1" value="1.8" class="custom-slider" />
+          <input id="sliderExag" type="range" min="1" max="5" step="0.1" value="2" class="custom-slider" />
         </div>
 
         <!-- Eğim (Pitch) ve Yön (Bearing) -->
@@ -310,7 +337,7 @@
 
   <!-- Toast Bildirim -->
   <div id="toast" class="fixed left-1/2 -translate-x-1/2 z-40 hidden glass px-4 py-2 rounded-full text-xs font-medium text-sky-200 border border-sky-400/40 pointer-events-none"
-       style="top: calc(var(--sat) + 116px);"></div>
+       style="top: calc(var(--sat) + 162px);"></div>
 
   <script>
     (function () {
@@ -332,10 +359,10 @@
       // Uygulama Durumu
       let state = {
         is3D: true,
-        layer: 'osm', // 'osm' | 'sat'
+        layer: 'osm', // 'osm' | 'sat' | 'arazi'
         mode: 'query', // 'query' | 'profile'
         sheetOpen: false,
-        exaggeration: 1.8,
+        exaggeration: 2,
         profilePoints: [],
         profileMarkers: []
       };
@@ -424,6 +451,45 @@
         return 2 * R * Math.asin(Math.sqrt(s));
       }
 
+      // Arazi görünümü: yükseklik karolarını rakıma göre renklendirir
+      // Veride deniz yüzeyi 0 m'dir: 0 ve altı mavi, üstü kara rengidir
+      const ARAZI_RENK = [
+        [-1500, 16, 52, 96], [-100, 38, 98, 150], [0, 74, 140, 186],
+        [0.01, 84, 142, 84], [60, 134, 176, 98], [150, 196, 204, 122], [300, 222, 194, 122],
+        [600, 188, 138, 84], [1200, 140, 98, 70], [1900, 176, 164, 156], [2500, 250, 250, 250]
+      ];
+      function araziRengi(e) {
+        const t = ARAZI_RENK;
+        if (e <= t[0][0]) return t[0].slice(1);
+        for (let i = 1; i < t.length; i++) {
+          if (e <= t[i][0]) {
+            const a = t[i - 1], b = t[i];
+            const k = (e - a[0]) / (b[0] - a[0]);
+            return [1, 2, 3].map(c => a[c] + (b[c] - a[c]) * k);
+          }
+        }
+        return t[t.length - 1].slice(1);
+      }
+      maplibregl.addProtocol('arazi', async ({ url }) => {
+        const [z, x, y] = url.slice('arazi://'.length).split('/');
+        const src = await loadTerrariumTile(z, x, y);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        const out = ctx.createImageData(256, 256);
+        for (let i = 0; i < src.length; i += 4) {
+          const c = araziRengi(src[i] * 256 + src[i + 1] + src[i + 2] / 256 - 32768);
+          out.data[i] = c[0];
+          out.data[i + 1] = c[1];
+          out.data[i + 2] = c[2];
+          out.data[i + 3] = 255;
+        }
+        ctx.putImageData(out, 0, 0);
+        const blob = await new Promise((ok, hata) =>
+          canvas.toBlob(b => (b ? ok(b) : hata(new Error('Arazi karosu çizilemedi'))), 'image/png'));
+        return { data: await blob.arrayBuffer() };
+      });
+
       // --- 3. MapLibre GL JS 3D Harita Kurulumu ---
       const map = new maplibregl.Map({
         container: 'map',
@@ -450,6 +516,12 @@
               maxzoom: 18,
               attribution: '© Esri'
             },
+            arazi: {
+              type: 'raster',
+              tiles: ['arazi://{z}/{x}/{y}'],
+              tileSize: 256,
+              maxzoom: 14
+            },
             terrainSource: {
               type: 'raster-dem',
               tiles: [TERRARIUM_URL],
@@ -468,6 +540,7 @@
           layers: [
             { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'visible' } },
             { id: 'sat-layer', type: 'raster', source: 'sat', layout: { visibility: 'none' } },
+            { id: 'arazi-layer', type: 'raster', source: 'arazi', layout: { visibility: 'none' } },
             {
               id: 'hillshade-layer',
               type: 'hillshade',
@@ -481,7 +554,7 @@
           ],
           terrain: {
             source: 'terrainSource',
-            exaggeration: 1.8
+            exaggeration: 2
           },
           sky: {
             'sky-color': '#090d16',
@@ -729,17 +802,18 @@
 
       // 3D / 2D Geçişi
       const viewToggleLabel = document.getElementById('viewToggleLabel');
-      document.getElementById('btnViewToggle').addEventListener('click', () => {
-        state.is3D = !state.is3D;
-        viewToggleLabel.textContent = state.is3D ? '3D' : '2D';
-        if (state.is3D) {
+      function set3D(on) {
+        state.is3D = on;
+        viewToggleLabel.textContent = on ? '3D' : '2D';
+        if (on) {
           map.setTerrain({ source: 'terrainSource', exaggeration: state.exaggeration });
           map.easeTo({ pitch: 58, duration: 600 });
         } else {
           map.setTerrain(null);
           map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
         }
-      });
+      }
+      document.getElementById('btnViewToggle').addEventListener('click', () => set3D(!state.is3D));
 
       // Mod Seçimi (Rakım / Profil)
       const btnModeQuery = document.getElementById('btnModeQuery');
@@ -764,33 +838,52 @@
       document.getElementById('btnClearProfile').addEventListener('click', clearProfile);
 
       // Altlık Katman Değiştirme
-      const btnLayerOsm = document.getElementById('btnLayerOsm');
-      const btnLayerSat = document.getElementById('btnLayerSat');
+      const btnArazi = document.getElementById('btnArazi');
+      const layerButtons = {
+        osm: document.getElementById('btnLayerOsm'),
+        sat: document.getElementById('btnLayerSat'),
+        arazi: document.getElementById('btnLayerArazi')
+      };
+      let oncekiAltlik = 'osm';
+      function setLayer(name) {
+        if (name !== 'arazi') oncekiAltlik = name;
+        state.layer = name;
+        Object.entries(layerButtons).forEach(([key, btn]) => {
+          const on = key === name;
+          map.setLayoutProperty(`${key}-layer`, 'visibility', on ? 'visible' : 'none');
+          btn.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold transition ' +
+            (on ? 'bg-sky-500 text-slate-950' : 'text-slate-300');
+        });
+        map.setPaintProperty('hillshade-layer', 'hillshade-exaggeration', name === 'arazi' ? 0.6 : 0.35);
+        btnArazi.setAttribute('aria-pressed', name === 'arazi');
+      }
+      // Stil yüklenmeden dokunulursa seçim yüklenince uygulanır
+      const chooseLayer = (name) => {
+        if (map.getLayer('arazi-layer')) setLayer(name);
+        else map.once('style.load', () => setLayer(name));
+      };
+      Object.keys(layerButtons).forEach(key => layerButtons[key].addEventListener('click', () => chooseLayer(key)));
+      btnArazi.addEventListener('click', () => chooseLayer(state.layer === 'arazi' ? oncekiAltlik : 'arazi'));
 
-      btnLayerOsm.addEventListener('click', () => {
-        map.setLayoutProperty('osm-layer', 'visibility', 'visible');
-        map.setLayoutProperty('sat-layer', 'visibility', 'none');
-        btnLayerOsm.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition';
-        btnLayerSat.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition';
-      });
-
-      btnLayerSat.addEventListener('click', () => {
-        map.setLayoutProperty('osm-layer', 'visibility', 'none');
-        map.setLayoutProperty('sat-layer', 'visibility', 'visible');
-        btnLayerSat.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition';
-        btnLayerOsm.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition';
-      });
-
-      // Slider Kontrolleri
+      // Yükseklik katı: üstteki tuşlar ve paneldeki sürgü birlikte çalışır
       const sliderExag = document.getElementById('sliderExag');
       const exagVal = document.getElementById('exagVal');
-      sliderExag.addEventListener('input', (e) => {
-        state.exaggeration = parseFloat(e.target.value);
-        exagVal.textContent = `${state.exaggeration.toFixed(1)}x`;
-        if (state.is3D) {
-          map.setTerrain({ source: 'terrainSource', exaggeration: state.exaggeration });
+      const katButtons = document.querySelectorAll('.kat-btn');
+      function setExaggeration(val) {
+        state.exaggeration = val;
+        sliderExag.value = val;
+        exagVal.textContent = `${val.toFixed(1)}x`;
+        katButtons.forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.kat) === val));
+        if (state.is3D && map.getLayer('arazi-layer')) {
+          map.setTerrain({ source: 'terrainSource', exaggeration: val });
         }
-      });
+      }
+      sliderExag.addEventListener('input', (e) => setExaggeration(parseFloat(e.target.value)));
+      katButtons.forEach(b => b.addEventListener('click', () => {
+        setExaggeration(Number(b.dataset.kat));
+        if (!state.is3D) set3D(true); // kat farkı yalnızca 3D'de görünür
+      }));
+      setExaggeration(state.exaggeration);
 
       const sliderPitch = document.getElementById('sliderPitch');
       const pitchVal = document.getElementById('pitchVal');
