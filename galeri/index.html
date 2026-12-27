@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Galerim</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Dört aracımın üç boyutlu galerisi. Modeller yalnızca bu telefonda durur, internetsiz çalışır.">
+<meta name="theme-color" content="#191b1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Galerim">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="simge/simge-192.png">
+<link rel="apple-touch-icon" href="simge/simge-180.png">
+<link rel="stylesheet" href="stil.css">
+<link rel="modulepreload" href="kutuphane/three.module.min.js">
+<link rel="modulepreload" href="kutuphane/three.core.min.js">
+</head>
+<body>
+<main id="ev">
+  <header><h1>Galerim</h1><button id="ekle" type="button">Model ekle</button></header>
+  <section id="kurulum" hidden>
+    <h2>Modelleri telefona al</h2>
+    <p>Sana gönderilen <b>galerim.paket</b> dosyasını seç. Bir kez yeter: araçlar yalnızca bu telefonda saklanır.</p>
+    <p id="once" hidden>Önce Paylaş › Ana Ekrana Ekle ile ekle ve oradan aç. iPhone ana ekran uygulamasına ayrı bir depo verir; dosyayı burada seçersen orada yeniden seçmen gerekir.</p>
+    <button id="paket" type="button">Dosyayı seç</button>
+  </section>
+  <p id="durum" role="status" aria-live="polite" hidden></p>
+  <div id="kartlar"></div>
+  <footer><button id="kunye-ac" type="button">Model sahipleri ve lisanslar</button></footer>
+</main>
+
+<main id="arac" hidden>
+  <div id="sahne"><canvas id="tuval" aria-label="Aracın üç boyutlu görüntüsü. Döndürmek için sürükle, yaklaşmak için iki parmağını aç."></canvas></div>
+  <header>
+    <button id="geri" type="button" aria-label="Galeriye dön"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button>
+    <div><h2 id="arac-ad"></h2><p id="arac-alt"></p></div>
+    <button id="sifirla" type="button">Sıfırla</button>
+  </header>
+  <p id="yukleniyor" role="status">Hazırlanıyor…</p>
+  <div id="alt">
+    <div id="bakis" class="serit" role="group" aria-label="Bakış"></div>
+    <div id="panel"></div>
+    <nav id="sekme" aria-label="Donanım"></nav>
+  </div>
+</main>
+
+<dialog id="kunye"><h2>Model sahipleri</h2><div id="kunye-liste"></div><button type="button" id="kunye-kapa">Kapat</button></dialog>
+<input id="dosya" type="file" multiple hidden>
+<script type="module" src="js/uygulama.js"></script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 
 :root{
   color-scheme:light;
-  --red:#9e1b22;--gold:#e3b95b;--ivory:#f8efdc;--dark:#1c0f0b;
+  --red:#9e1b22;--gold:#e3b95b;--ivory:#f8efdc;--dark:#10214a;
   --kece:url(../resim/kece.webp);--ahsap:url(../resim/ahsap.webp);
   --l:max(20px,env(safe-area-inset-left,0px));
   --r:env(safe-area-inset-right,0px);
@@ -21,24 +21,12 @@ body{margin:0;background:var(--dark);color:#fff;font:500 17px/1.35 Zilla,Rockwel
 h1,h2,p{margin:0}
 h1:focus,h2:focus{outline:none}
 .screen{min-height:100%;display:flex;flex-direction:column}
-header{background:linear-gradient(#2e1a12,#1c0f0b);box-shadow:0 1px 0 #e3b95b66,0 3px 8px #0006;padding:calc(var(--t) + 14px) calc(var(--r) + 20px) 14px var(--l)}
-#menu header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 16px}
+header{background:var(--dark);padding:calc(var(--t) + 14px) calc(var(--r) + 20px) 14px var(--l)}
 h1{font-size:36px;line-height:1.05;font-weight:700}
-.harita{flex-basis:100%;margin-top:10px;padding:11px 14px;border-radius:8px;border:1px solid #e3b95b55;background:#fff1;color:var(--ivory);font-weight:700;text-decoration:none}
-.harita::after{content:"›";float:right}
-.harita:active{background:#fff2}
-.harita:focus-visible{outline:3px solid #ffd84a}
 
 /* Ana menü: her oyunun resmi bir karo */
-#menu h1{color:var(--gold)}
-nav{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(140px,1fr);gap:8px;padding:10px max(10px,var(--r)) calc(var(--b) + 10px) max(10px,env(safe-area-inset-left,0px))}
-.game{position:relative;overflow:hidden;border-radius:12px;color:#fff;text-decoration:none;box-shadow:0 0 0 1px #e3b95b59,0 3px 8px #0008}
-.game img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%}
-.game span{position:absolute;inset:auto 0 0;padding:26px 11px 8px;background:linear-gradient(#0000,#000000d9 62%)}
-.game b{display:block;font-size:20px;line-height:1.1;font-weight:700;color:var(--ivory)}
-.game small{display:block;margin-top:2px;font-size:14px;line-height:1.2;opacity:.9}
-.game:active{transform:scale(.98)}
-.game:focus-visible{outline:4px solid #ffd84a;outline-offset:-4px}
+.izgara{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(140px,1fr);gap:8px;padding:16px max(16px,var(--r)) 0 max(16px,env(safe-area-inset-left,0px))}
+
 
 /* Seçilen oyunun ekranı */
 #back{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:-6px 0 -6px -8px;padding:0 12px 0 8px;border:0;border-radius:6px;background:none;color:#fff;font:700 19px/1 Zilla,Rockwell,Georgia,serif;cursor:pointer}
@@ -47,7 +35,7 @@ nav{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(140p
 #back:focus-visible{outline:3px solid #ffd84a}
 
 /* Yan çevrilmiş telefon ve geniş ekran */
-@media (orientation:landscape) and (min-width:560px){nav{grid-template-columns:repeat(4,1fr)}}
+@media (orientation:landscape) and (min-width:560px){.izgara{grid-template-columns:repeat(4,1fr)}}
 
 /* Mayın Tarlası */
 #mayin{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:#c0c0c0;color:#151515;padding:6px var(--r) calc(var(--b) + 6px) env(safe-area-inset-left,0px)}
@@ -333,3 +321,94 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #sd-pad button{min-height:clamp(44px,8vh,62px);padding:0;border:0;border-radius:7px;background:#fffdf6;box-shadow:0 1px 3px #0005;color:#22120a;font:700 28px/1 Zilla,Rockwell,Georgia,serif;font-variant-numeric:lining-nums;cursor:pointer}
 #sd-pad small{display:block;margin-top:3px;font-size:13px;font-weight:500}
 #sd-pad button:disabled{opacity:.3;cursor:default}
+
+/* Yeni görünüm: çini renkleri. Oyun masaları kendi renklerini korur. */
+@font-face{font-family:Bricolage;font-weight:200 800;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:Bricolage;font-weight:200 800;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2190-2193,U+2212}
+:root{--lacivert:#10214a;--kobalt:#1d4fb8;--firuze:#0a7f86;--mercan:#c93a25;--zemin:#eaf1f8;--cizgi:#c3d1e4;--soluk:#4c5d80;--yazi:Bricolage,-apple-system,"Helvetica Neue",Arial,sans-serif}
+#menu,#yr,#game header button{font-family:var(--yazi)}
+#menu button,#yr button{font-family:inherit;cursor:pointer}
+#menu{min-height:100dvh;background:var(--zemin);color:var(--lacivert)}
+#menu header{color:#fff;padding-bottom:18px}
+#menu h1{font-size:32px;font-weight:800;letter-spacing:-.02em}
+#ev,#oyunlar{flex:1;padding-bottom:calc(var(--b) + 84px)}
+#menu :focus-visible,#yr :focus-visible{outline:3px solid var(--mercan);outline-offset:2px}
+#menu h1:focus-visible,#yr h2:focus-visible{outline:none}
+.ic{max-width:620px;margin:auto;padding:16px max(16px,var(--r)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+#ev-devam{display:flex;align-items:center;justify-content:space-between;min-height:64px;padding:10px 16px;border:0;border-radius:14px;background:var(--mercan);color:#fff;text-align:left}
+#ev-devam b{display:block;font-size:19px}#ev-devam small{font-size:15px}#ev-devam svg{width:11px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#ev-karisik{position:relative;overflow:hidden;min-height:150px;padding:18px;border:0;border-radius:20px;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;
+  background:var(--kobalt) url(../resim/cini.svg) right -30px top -38px/clamp(130px,44vw,200px) no-repeat}
+#ev-karisik b{font-size:27px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+#ev-karisik small{max-width:10.500em;margin-top:4px;font-size:16px}
+#ev-karisik em{margin-top:8px;font-style:normal;font-size:15px;font-weight:600}
+#ev h2{margin-top:4px;font-size:20px;font-weight:700}
+#ev-katlar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ev-katlar button{min-height:112px;padding:14px;border:1px solid var(--cizgi);border-radius:16px;background:#fff;color:var(--lacivert);text-align:left;display:flex;flex-direction:column;align-items:flex-start}
+#ev-katlar svg,#sekmeler svg{width:30px;height:30px;fill:none;stroke:var(--kobalt);stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}
+#ev-katlar b{margin-top:auto;padding-top:8px;font-size:18px;line-height:1.15}
+#ev-katlar small{font-size:14px;color:var(--soluk)}
+#menu button:active,.game:active,#yr button:not(:disabled):active{transform:scale(.98)}
+#ev-skor{margin:0;padding:0 14px;list-style:none;border:1px solid var(--cizgi);border-radius:16px;background:#fff}
+#ev-skor li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}#ev-skor li+li{border-top:1px solid var(--cizgi)}
+#ev-skor b{display:block;font-size:17px}#ev-skor small{font-size:14px;color:var(--soluk)}#ev-skor strong{font-size:19px;font-variant-numeric:tabular-nums}
+@media (min-width:560px){#ev-katlar{grid-template-columns:repeat(3,1fr)}}
+
+.izgara{max-width:900px;margin:auto}
+.game{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--cizgi);border-radius:16px;background:#fff;color:var(--lacivert);text-decoration:none}
+.game img{flex:1;width:100%;height:96px;object-fit:cover;object-position:50% 30%}
+.game span{padding:9px 12px 11px}
+.game b{display:block;font-size:18px;line-height:1.15}
+.game small{font-size:14px;color:var(--soluk)}
+.harita{display:block;max-width:868px;margin:14px max(16px,var(--r)) 0 max(16px,env(safe-area-inset-left,0px));padding:14px 16px;border:1px solid var(--cizgi);border-radius:14px;background:#fff;color:var(--kobalt);font-weight:600;text-decoration:none}
+.harita::after{content:"›";float:right;font:400 22px/1 -apple-system,Arial,sans-serif}
+
+#sekmeler{position:fixed;inset:auto 0 0;z-index:4;display:flex;justify-content:center;padding:6px var(--r) calc(var(--b) + 6px) env(safe-area-inset-left,0px);background:#fff;border-top:1px solid var(--cizgi)}
+#sekmeler a{flex:0 1 200px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:12px;color:var(--soluk);font-size:14px;font-weight:600;text-decoration:none}
+#sekmeler svg{width:26px;height:26px;stroke:currentColor}
+#sekmeler [aria-current]{color:var(--kobalt)}
+
+/* Yarış */
+#game{min-height:100dvh}
+#yr{flex:1;display:flex;flex-direction:column;gap:12px;background:var(--zemin);color:var(--lacivert);padding:14px max(16px,var(--r)) calc(var(--b) + 14px) max(16px,env(safe-area-inset-left,0px))}
+#yr>*{width:100%;max-width:620px;margin-inline:auto}
+#yr-ust{display:flex;align-items:center;gap:12px;font-size:16px;white-space:nowrap}
+#yr-ust ol{flex:1;display:flex;gap:4px;margin:0;padding:0;list-style:none}
+#yr-ust li{flex:1;height:6px;border-radius:3px;background:var(--cizgi)}
+#yr-ust .simdi{background:var(--kobalt)}#yr-ust .dogru{background:var(--firuze)}#yr-ust .yanlis{background:var(--mercan)}
+#yr-soru{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding:18px;border-radius:20px;background:var(--lacivert);color:#fff}
+#yr .konu{font-size:15px;color:#b9cdf0}
+#yr-soru h2{margin:6px 0 16px;font-size:clamp(22px,6.200vw,29px);line-height:1.18;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+#yr-sure{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+#yr-sure i{flex:1;height:8px;border-radius:4px;background:linear-gradient(#5fd0d3 0 0) 0/calc(var(--dolu)*100%) 100% no-repeat #ffffff2e}
+#yr-sure.az i{background-image:linear-gradient(#ff9b86 0 0)}
+#yr-sure span{min-width:24px;text-align:right}
+#yr-siklar{display:grid;gap:8px}
+#yr-siklar button{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px 8px 10px;border:1.500px solid var(--cizgi);border-radius:14px;background:#fff;color:var(--lacivert);font-size:18px;line-height:1.2;font-weight:600;text-align:left}
+#yr-siklar i{flex:none;width:34px;height:34px;border-radius:10px;background:#dde8f5;color:var(--kobalt);font:700 17px/34px var(--yazi);text-align:center}
+#yr-siklar .dogru{border-color:var(--firuze);background:#d8f0ef}#yr-siklar .dogru i{background:var(--firuze);color:#fff}
+#yr-siklar .yanlis{border-color:var(--mercan);background:#fbe3de}#yr-siklar .yanlis i{background:var(--mercan);color:#fff}
+#yr-siklar .sonuk{opacity:.6}#yr-siklar .elendi{opacity:.3}
+#yr-joker{display:grid;grid-template-columns:1fr 1.200fr 1fr;gap:8px}
+#yr-joker button{min-height:48px;padding:4px;border:0;border-radius:12px;background:#d3dfee;color:var(--kobalt);font-size:15px;line-height:1.1;font-weight:700}
+#yr-joker button:disabled{opacity:.45;text-decoration:line-through}
+#yr-bilgi{font-size:16px}#yr-bilgi b{display:block;font-size:19px}
+#yr .buyuk{min-height:54px;border:0;border-radius:14px;background:var(--kobalt);color:#fff;font-size:19px;font-weight:700}
+#yr .ikinci{min-height:48px;border:0;background:none;color:var(--kobalt);font-size:17px;font-weight:600}
+#yr-sonuc{padding:30px 18px;border-radius:20px;background:var(--lacivert) url(../resim/cini.svg) right -46px top -52px/clamp(120px,38vw,190px) no-repeat;color:#fff}
+#yr-sonuc h2{font-size:44px;line-height:1.15;font-weight:800;letter-spacing:-.03em}
+#yr h3{margin:8px 0 0;font-size:20px}
+#yr ul{margin:0;padding:0;list-style:none}
+#yr ul li{padding:12px 0;border-bottom:1px solid var(--cizgi)}
+#yr ul b{display:block;margin-top:2px;color:var(--firuze);font-size:18px}
+#yr ul small{font-size:15px;color:var(--soluk)}
+.gizli-yazi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#yr-sonraki{position:sticky;bottom:calc(var(--b) + 10px);box-shadow:0 0 0 6px var(--zemin)}
+@media (max-height:720px){
+  #yr{gap:9px;padding-top:10px}
+  #yr-soru{padding:13px 16px;border-radius:16px}
+  #yr-soru h2{margin:4px 0 10px;font-size:clamp(20px,5.800vw,24px)}
+  #yr-siklar{gap:6px}#yr-siklar button{min-height:48px;padding-block:5px;font-size:17px}
+  #yr-siklar i{width:30px;height:30px;line-height:30px}
+  #yr-joker button{min-height:44px}#yr .buyuk{min-height:50px}
+}
