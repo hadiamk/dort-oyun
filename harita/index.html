@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090d16" />
+  <title>İstanbul 3D Yükselti Haritası (DEM/DTM)</title>
+
+  <!-- MapLibre GL JS (3D Terrain + WebGL) -->
+  <link href="maplibre-gl.css" rel="stylesheet" />
+  <script src="maplibre-gl.js"></script>
+
+  <!-- Google Fonts (Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Glassmorphism paneller */
+    .glass {
+      background: rgba(11, 17, 30, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Özel range slider */
+    input[type="range"].custom-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.28);
+      outline: none;
+    }
+    input[type="range"].custom-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #090d16;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+      cursor: pointer;
+    }
+    input[type="range"].custom-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #090d16;
+      cursor: pointer;
+    }
+
+    /* Yatay kaydırılabilir çubuk gizleme */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* MapLibre kontrol konum düzeltmesi */
+    .maplibregl-ctrl-bottom-left,
+    .maplibregl-ctrl-bottom-right {
+      display: none !important;
+    }
+    .maplibregl-popup-content {
+      background: rgba(11, 17, 30, 0.94);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      font-family: 'Inter', sans-serif;
+    }
+    .maplibregl-popup-tip {
+      border-top-color: rgba(11, 17, 30, 0.94) !important;
+      border-bottom-color: rgba(11, 17, 30, 0.94) !important;
+    }
+    .maplibregl-popup-close-button {
+      color: #94a3b8;
+      font-size: 16px;
+      padding: 4px 8px;
+    }
+
+    /* Bottom sheet geçişi */
+    .sheet-transition {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+  <!-- Tailwind 3.4 çıktısı: sınıf eklenirse yeniden derlenmeli -->
+  <link href="tailwind.css" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- 3D Harita Konteyneri -->
+  <div id="map"></div>
+
+  <!-- Üst Bilgi & Hızlı Bölge Seçici Çubuğu -->
+  <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none"
+          style="padding-top: calc(var(--sat) + 10px); padding-left: calc(var(--sal) + 10px); padding-right: calc(var(--sar) + 10px);">
+    <div class="max-w-4xl mx-auto flex flex-col gap-2">
+      <!-- Başlık + Mod Butonu -->
+      <div class="flex items-center justify-between gap-2 pointer-events-auto">
+        <div class="glass rounded-2xl px-3.5 py-2 flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-bold tracking-tight text-slate-100 truncate">İstanbul 3D DEM/DTM</h1>
+            <p class="text-[10px] text-sky-300/90 truncate">AWS Terrarium (~30m Gerçek Veri)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnViewToggle"
+                  class="glass rounded-xl px-3 py-2 text-xs font-semibold text-sky-300 active:scale-95 transition flex items-center gap-1.5">
+            <span id="viewToggleLabel">3D</span>
+          </button>
+          <button id="btnInfoModal"
+                  title="Veri Kaynağı ve Lisans"
+                  class="glass rounded-xl p-2 text-slate-300 hover:text-white active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hızlı Bölge Seçiciler -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-1">
+        <button data-preset="bogazici" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Boğaziçi</button>
+        <button data-preset="camlica" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Çamlıca Tepesi</button>
+        <button data-preset="aydos" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Aydos Tepesi</button>
+        <button data-preset="tarihi" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Tarihi Yarımada</button>
+        <button data-preset="belgrad" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Belgrad Ormanı</button>
+        <button data-preset="uludag" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Uludağ / Yalova</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Canlı Rakım & Koordinat Kartı (Sağ Üst / Orta) -->
+  <div id="elevationBadge" class="fixed right-3 z-20 hidden sm:flex flex-col glass rounded-2xl px-3.5 py-2.5 text-right pointer-events-none"
+       style="top: calc(var(--sat) + 108px);">
+    <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Seçili Rakım</span>
+    <span id="badgeElev" class="text-xl font-bold text-sky-400 tabular-nums">-- m</span>
+    <span id="badgeCoord" class="text-[10px] text-slate-300 tabular-nums">Haritaya dokunun</span>
+  </div>
+
+  <!-- Profil Analizi Grafiği Paneli (Açıldığında Görünür) -->
+  <div id="profilePanel" class="fixed left-3 right-3 z-30 hidden max-w-2xl mx-auto glass rounded-2xl p-3.5"
+       style="bottom: calc(var(--sab) + 104px);">
+    <div class="flex items-center justify-between mb-2">
+      <div>
+        <h3 class="text-xs font-bold text-slate-100">Yükseklik Profili (2 Nokta Arası)</h3>
+        <p id="profileStats" class="text-[10px] text-sky-300 tabular-nums">Hesaplanıyor...</p>
+      </div>
+      <button id="btnClearProfile" class="text-[11px] font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1 active:scale-95">Temizle</button>
+    </div>
+    <div class="w-full h-28 bg-slate-950/70 rounded-xl border border-slate-700/50 overflow-hidden relative">
+      <canvas id="profileCanvas" class="w-full h-full block"></canvas>
+    </div>
+  </div>
+
+  <!-- Alt Kontrol Paneli (iPhone Safari Bottom Sheet) -->
+  <section id="bottomSheet"
+           class="fixed bottom-0 left-0 right-0 z-20 max-w-2xl mx-auto sheet-transition"
+           style="padding-bottom: calc(var(--sab) + 8px); padding-left: calc(var(--sal) + 10px); padding-right: calc(var(--sar) + 10px);">
+    <!-- Harita sağlayıcılarının zorunlu tuttuğu kaynak gösterimi -->
+    <p class="text-[10px] text-right mb-1"><span class="glass rounded-lg px-2 py-0.5 text-slate-200"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · © Esri · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen / AWS</a></span></p>
+    <div class="glass rounded-3xl overflow-hidden">
+      <!-- Tutamaç ve Özet Satırı -->
+      <div id="sheetHeader" class="px-4 py-3 flex items-center justify-between cursor-pointer select-none">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-1.5 rounded-full bg-slate-500/50 shrink-0 sm:hidden"></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="mobileElev" class="text-sm font-bold text-sky-400 tabular-nums">Rakım: -- m</span>
+              <span class="text-slate-600">•</span>
+              <span id="modeIndicator" class="text-[11px] text-slate-300 truncate">Rakım Sorgulama</span>
+            </div>
+            <p id="mobileCoord" class="text-[10px] text-slate-400 tabular-nums truncate">Haritada bir noktaya dokunun</p>
+          </div>
+        </div>
+        <button id="btnToggleSheet" class="p-1.5 rounded-lg bg-slate-800/70 text-slate-300">
+          <svg id="sheetChevron" class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="m18 15-6-6-6 6"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Genişletilebilir Kontroller -->
+      <div id="sheetBody" class="px-4 pb-4 pt-1 border-t border-slate-700/40 space-y-3.5 hidden">
+        <!-- Araç Modu Seçici -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnModeQuery"
+                  class="py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-sky-500/20 border-sky-400/60 text-sky-200">
+            📍 Rakım Sorgula
+          </button>
+          <button id="btnModeProfile"
+                  class="py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-slate-800/60 border-slate-700 text-slate-300">
+            📈 Profil Analizi (2 Nokta)
+          </button>
+        </div>
+
+        <!-- Altlık Harita Seçimi -->
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs text-slate-300 font-medium">Altlık Katman</span>
+          <div class="flex bg-slate-900/80 p-1 rounded-xl border border-slate-700/60">
+            <button id="btnLayerOsm" class="px-3 py-1 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition">Sokak / Topo</button>
+            <button id="btnLayerSat" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition">Uydu (Esri)</button>
+          </div>
+        </div>
+
+        <!-- Yükseklik Abartma (Exaggeration) -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-slate-300 font-medium">Yükseklik Abartma (3D)</span>
+            <span id="exagVal" class="text-sky-400 font-bold tabular-nums">1.8x</span>
+          </div>
+          <input id="sliderExag" type="range" min="1" max="5" step="0.1" value="1.8" class="custom-slider" />
+        </div>
+
+        <!-- Eğim (Pitch) ve Yön (Bearing) -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Eğim (Pitch)</span>
+              <span id="pitchVal" class="text-slate-200 font-semibold tabular-nums">58°</span>
+            </div>
+            <input id="sliderPitch" type="range" min="0" max="80" step="1" value="58" class="custom-slider" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Yön (Bearing)</span>
+              <span id="bearingVal" class="text-slate-200 font-semibold tabular-nums">0°</span>
+            </div>
+            <input id="sliderBearing" type="range" min="-180" max="180" step="1" value="0" class="custom-slider" />
+          </div>
+        </div>
+
+        <!-- Veri Kaynağı Bildirimi -->
+        <p class="text-[10px] leading-relaxed text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl p-2.5">
+          <strong class="text-sky-300">Veri Kaynağı:</strong> AWS Open Data Terrarium (~30m). İBB 1m/LiDAR verileri açık erişime kapalı olduğundan en iyi erişilebilir açık veri kullanılmaktadır. Sahte veri yoktur.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bilgi Modalı -->
+  <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass rounded-3xl max-w-md w-full p-5 space-y-3 border border-slate-600/40">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Veri Kaynağı ve Teknik Bilgi</h2>
+        <button id="btnCloseModal" class="p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-800/70">✕</button>
+      </div>
+      <div class="text-xs text-slate-300 space-y-2.5 leading-relaxed">
+        <p>
+          Bu uygulama <strong class="text-sky-300">AWS Open Data Terrarium</strong> küresel açık yükseklik verisini (~30m çözünürlüklü Mapzen / SRTM / GMTED / Copernicus birleşimi) gerçek zamanlı olarak kullanır.
+        </p>
+        <p>
+          Her dokunuşta ve profil analizinde ilgili koordinatın RGB piksel değeri doğrudan Terrarium PNG karolarından okunur ve aşağıdaki formülle gerçek metre değerine dönüştürülür:
+        </p>
+        <div class="bg-slate-950/90 border border-slate-700 rounded-xl p-2.5 font-mono text-[11px] text-emerald-300">
+          rakım = (R * 256 + G + B / 256) - 32768
+        </div>
+        <p class="text-amber-300/90">
+          <strong>Not:</strong> İstanbul Büyükşehir Belediyesi (İBB) 1m DTM/DSM ve LiDAR nokta bulutu verileri kamuya açık doğrudan indirme olarak sunulmadığından, erişilebilen en iyi ücretsiz açık veri entegre edilmiştir. Sahte/rastgele rakım verisi yoktur.
+        </p>
+      </div>
+      <button id="btnModalOk" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs active:scale-95 transition">Anladım</button>
+    </div>
+  </div>
+
+  <!-- Toast Bildirim -->
+  <div id="toast" class="fixed left-1/2 -translate-x-1/2 z-40 hidden glass px-4 py-2 rounded-full text-xs font-medium text-sky-200 border border-sky-400/40 pointer-events-none"
+       style="top: calc(var(--sat) + 116px);"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- 1. Sabitler ve Ön Tanımlı Bölgeler ---
+      const TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+      const DEFAULT_ZOOM_DEM = 12; // ~30m çözünürlük için ideal okuma seviyesi
+
+      const PRESETS = {
+        bogazici: { name: 'Boğaziçi', center: [29.0550, 41.0780], zoom: 12.2, pitch: 60, bearing: -18 },
+        camlica:  { name: 'Çamlıca Tepesi', center: [29.0692, 41.0277], zoom: 13.5, pitch: 65, bearing: -35 },
+        aydos:    { name: 'Aydos Tepesi', center: [29.2569, 40.9422], zoom: 13.2, pitch: 62, bearing: 20 },
+        tarihi:   { name: 'Tarihi Yarımada', center: [28.9784, 41.0082], zoom: 13.3, pitch: 58, bearing: 10 },
+        belgrad:  { name: 'Belgrad Ormanı', center: [28.9850, 41.1860], zoom: 12.4, pitch: 58, bearing: -10 },
+        uludag:   { name: 'Uludağ / Yalova', center: [29.2220, 40.0720], zoom: 10.6, pitch: 64, bearing: 15 }
+      };
+
+      // Uygulama Durumu
+      let state = {
+        is3D: true,
+        layer: 'osm', // 'osm' | 'sat'
+        mode: 'query', // 'query' | 'profile'
+        sheetOpen: false,
+        exaggeration: 1.8,
+        profilePoints: [],
+        profileMarkers: []
+      };
+
+      let queryMarker = null;
+      let activePopup = null;
+      const tileCache = new Map();
+
+      // --- 2. Yardımcı Fonksiyonlar (Bildirim & Terrarium DEM Çözümleyici) ---
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg, duration = 2600) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), duration);
+      }
+
+      // Enlem/Boylam -> Slippy Tile koordinatı
+      function lngLatToTile(lng, lat, z) {
+        const n = Math.pow(2, z);
+        const xFloat = ((lng + 180) / 360) * n;
+        const latRad = (lat * Math.PI) / 180;
+        const yFloat = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+        const x = Math.floor(xFloat);
+        const y = Math.floor(yFloat);
+        const px = Math.min(255, Math.max(0, Math.floor((xFloat - x) * 256)));
+        const py = Math.min(255, Math.max(0, Math.floor((yFloat - y) * 256)));
+        return { x, y, px, py };
+      }
+
+      // Terrarium karosunu önbellekli yükle
+      function loadTerrariumTile(z, x, y) {
+        const key = `${z}/${x}/${y}`;
+        if (tileCache.has(key)) return tileCache.get(key);
+
+        const promise = new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = 256;
+              canvas.height = 256;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              ctx.drawImage(img, 0, 0);
+              resolve(ctx.getImageData(0, 0, 256, 256).data);
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.onerror = () => reject(new Error('Yükseklik karosu yüklenemedi'));
+          img.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+        });
+
+        tileCache.set(key, promise);
+        // Başarısız istek önbellekte kalmasın ki tekrar denenebilsin
+        promise.catch(() => tileCache.delete(key));
+        // Bellek kontrolü
+        if (tileCache.size > 60) {
+          const firstKey = tileCache.keys().next().value;
+          tileCache.delete(firstKey);
+        }
+        return promise;
+      }
+
+      // Gerçek rakım hesaplama: elevation = (R * 256 + G + B / 256) - 32768
+      async function getElevationAt(lng, lat, z = DEFAULT_ZOOM_DEM) {
+        const { x, y, px, py } = lngLatToTile(lng, lat, z);
+        const data = await loadTerrariumTile(z, x, y);
+        const idx = (py * 256 + px) * 4;
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        return (r * 256 + g + b / 256) - 32768;
+      }
+
+      // Haversine mesafe (km)
+      function haversineKm(a, b) {
+        const R = 6371;
+        const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+        const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+        const s = Math.sin(dLat / 2) ** 2 +
+                  Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) *
+                  Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(s));
+      }
+
+      // --- 3. MapLibre GL JS 3D Harita Kurulumu ---
+      const map = new maplibregl.Map({
+        container: 'map',
+        center: [28.9784, 41.0082], // İstanbul Tarihi Yarımada
+        zoom: 12.1,
+        pitch: 58,
+        bearing: 0,
+        maxPitch: 80,
+        antialias: true,
+        style: {
+          version: 8,
+          sources: {
+            osm: {
+              type: 'raster',
+              tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+              tileSize: 256,
+              maxzoom: 19,
+              attribution: '© OpenStreetMap'
+            },
+            sat: {
+              type: 'raster',
+              tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+              tileSize: 256,
+              maxzoom: 18,
+              attribution: '© Esri'
+            },
+            terrainSource: {
+              type: 'raster-dem',
+              tiles: [TERRARIUM_URL],
+              tileSize: 256,
+              encoding: 'terrarium',
+              maxzoom: 14
+            },
+            hillshadeSource: {
+              type: 'raster-dem',
+              tiles: [TERRARIUM_URL],
+              tileSize: 256,
+              encoding: 'terrarium',
+              maxzoom: 14
+            }
+          },
+          layers: [
+            { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'visible' } },
+            { id: 'sat-layer', type: 'raster', source: 'sat', layout: { visibility: 'none' } },
+            {
+              id: 'hillshade-layer',
+              type: 'hillshade',
+              source: 'hillshadeSource',
+              paint: {
+                'hillshade-shadow-color': '#0b1120',
+                'hillshade-highlight-color': '#e2e8f0',
+                'hillshade-exaggeration': 0.35
+              }
+            }
+          ],
+          terrain: {
+            source: 'terrainSource',
+            exaggeration: 1.8
+          },
+          sky: {
+            'sky-color': '#090d16',
+            'horizon-color': '#1e293b',
+            'fog-color': '#0f172a',
+            'sky-horizon-blend': 0.5,
+            'horizon-fog-blend': 0.4,
+            'fog-ground-blend': 0.25
+          }
+        }
+      });
+
+      map.on('load', () => {
+        // Profil çizgisi için GeoJSON katmanı
+        map.addSource('profile-line', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+        map.addLayer({
+          id: 'profile-line-layer',
+          type: 'line',
+          source: 'profile-line',
+          paint: {
+            'line-color': '#38bdf8',
+            'line-width': 3.5,
+            'line-dasharray': [2, 1.5]
+          }
+        });
+        showToast('Harita ve gerçek 3D yükselti verisi hazır');
+      });
+
+      // --- 4. Rakım Sorgulama ve Profil Analizi ---
+      const badgeElev = document.getElementById('badgeElev');
+      const badgeCoord = document.getElementById('badgeCoord');
+      const mobileElev = document.getElementById('mobileElev');
+      const mobileCoord = document.getElementById('mobileCoord');
+      const profilePanel = document.getElementById('profilePanel');
+      const profileStats = document.getElementById('profileStats');
+      const profileCanvas = document.getElementById('profileCanvas');
+
+      let querySeq = 0;
+      async function handleQueryPoint(lngLat) {
+        const seq = ++querySeq;
+        try {
+          mobileElev.textContent = 'Hesaplanıyor...';
+          badgeElev.textContent = '...';
+          const elev = await getElevationAt(lngLat.lng, lngLat.lat);
+          if (seq !== querySeq) return; // bu arada başka noktaya dokunuldu
+          const elevStr = `${Math.round(elev)} m`;
+          const coordStr = `${lngLat.lat.toFixed(5)}°K, ${lngLat.lng.toFixed(5)}°D`;
+
+          badgeElev.textContent = elevStr;
+          badgeCoord.textContent = coordStr;
+          mobileElev.textContent = `Rakım: ${elevStr}`;
+          mobileCoord.textContent = coordStr;
+
+          if (queryMarker) queryMarker.remove();
+          if (activePopup) activePopup.remove();
+
+          queryMarker = new maplibregl.Marker({ color: '#38bdf8' })
+            .setLngLat(lngLat)
+            .addTo(map);
+
+          activePopup = new maplibregl.Popup({ offset: 28, closeOnClick: false })
+            .setLngLat(lngLat)
+            .setHTML(`
+              <div class="text-xs leading-snug">
+                <div class="text-[10px] text-sky-400 font-semibold uppercase tracking-wide">Gerçek Rakım (Terrarium)</div>
+                <div class="text-lg font-bold text-white">${elev.toFixed(1)} metre</div>
+                <div class="text-[10px] text-slate-300 mt-0.5 tabular-nums">${coordStr}</div>
+              </div>
+            `)
+            .addTo(map);
+        } catch (err) {
+          if (seq !== querySeq) return;
+          showToast('Rakım okunamadı, tekrar deneyin.');
+          mobileElev.textContent = 'Rakım: -- m';
+          badgeElev.textContent = '-- m';
+        }
+      }
+
+      function clearProfile() {
+        state.profilePoints = [];
+        state.profileMarkers.forEach(m => m.remove());
+        state.profileMarkers = [];
+        const src = map.getSource('profile-line');
+        if (src) src.setData({ type: 'FeatureCollection', features: [] });
+        profilePanel.classList.add('hidden');
+      }
+
+      function drawProfileChart(samples, distKm) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = profileCanvas.getBoundingClientRect();
+        profileCanvas.width = rect.width * dpr;
+        profileCanvas.height = rect.height * dpr;
+        const ctx = profileCanvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const w = rect.width;
+        const h = rect.height;
+        const pad = { top: 14, right: 12, bottom: 20, left: 38 };
+        const pw = w - pad.left - pad.right;
+        const ph = h - pad.top - pad.bottom;
+
+        const minE = Math.min(...samples);
+        const maxE = Math.max(...samples);
+        const range = Math.max(5, maxE - minE);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Yatay ızgara
+        ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px Inter, sans-serif';
+        [0, 0.5, 1].forEach(t => {
+          const y = pad.top + ph * (1 - t);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(w - pad.right, y);
+          ctx.stroke();
+          ctx.fillText(`${Math.round(minE + range * t)}m`, 4, y + 3);
+        });
+
+        // Alan dolgusu
+        const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ph);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
+
+        ctx.beginPath();
+        samples.forEach((e, i) => {
+          const x = pad.left + (i / (samples.length - 1)) * pw;
+          const y = pad.top + ph * (1 - (e - minE) / range);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(pad.left + pw, pad.top + ph);
+        ctx.lineTo(pad.left, pad.top + ph);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Profil çizgisi
+        ctx.beginPath();
+        samples.forEach((e, i) => {
+          const x = pad.left + (i / (samples.length - 1)) * pw;
+          const y = pad.top + ph * (1 - (e - minE) / range);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Mesafe etiketi
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('0 km', pad.left, h - 5);
+        ctx.textAlign = 'right';
+        ctx.fillText(`${distKm.toFixed(2)} km`, w - pad.right, h - 5);
+
+        profileStats.textContent = `Mesafe: ${distKm.toFixed(2)} km • Min: ${Math.round(minE)}m • Maks: ${Math.round(maxE)}m`;
+      }
+
+      async function handleProfilePoint(lngLat) {
+        if (state.profilePoints.length >= 2) clearProfile();
+
+        state.profilePoints.push(lngLat);
+        const markerColor = state.profilePoints.length === 1 ? '#22c55e' : '#f43f5e';
+        const m = new maplibregl.Marker({ color: markerColor }).setLngLat(lngLat).addTo(map);
+        state.profileMarkers.push(m);
+
+        if (state.profilePoints.length === 1) {
+          showToast('1. nokta seçildi. Şimdi 2. noktaya dokunun.');
+          return;
+        }
+
+        const points = state.profilePoints;
+        const [p1, p2] = points;
+        const src = map.getSource('profile-line');
+        if (src) {
+          src.setData({
+            type: 'FeatureCollection',
+            features: [{
+              type: 'Feature',
+              geometry: {
+                type: 'LineString',
+                coordinates: [[p1.lng, p1.lat], [p2.lng, p2.lat]]
+              }
+            }]
+          });
+        }
+
+        profilePanel.classList.remove('hidden');
+        profileStats.textContent = 'Terrarium DEM verileri örnekleniyor...';
+
+        try {
+          const steps = 28;
+          const promises = [];
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const lng = p1.lng + (p2.lng - p1.lng) * t;
+            const lat = p1.lat + (p2.lat - p1.lat) * t;
+            promises.push(getElevationAt(lng, lat));
+          }
+          const samples = await Promise.all(promises);
+          if (state.profilePoints !== points) return; // bu arada temizlendi
+          const distKm = haversineKm(p1, p2);
+          drawProfileChart(samples, distKm);
+        } catch (err) {
+          if (state.profilePoints !== points) return;
+          profileStats.textContent = 'Profil hesaplanırken hata oluştu.';
+        }
+      }
+
+      map.on('click', (e) => {
+        if (state.mode === 'query') handleQueryPoint(e.lngLat);
+        else handleProfilePoint(e.lngLat);
+      });
+
+      // --- 5. Arayüz Kontrolleri ve Etkinlikler ---
+      const sheetBody = document.getElementById('sheetBody');
+      const sheetChevron = document.getElementById('sheetChevron');
+      document.getElementById('sheetHeader').addEventListener('click', () => {
+        state.sheetOpen = !state.sheetOpen;
+        sheetBody.classList.toggle('hidden', !state.sheetOpen);
+        sheetChevron.style.transform = state.sheetOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      });
+
+      // Hızlı Bölge Seçiciler
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          map.flyTo({
+            center: p.center,
+            zoom: p.zoom,
+            pitch: state.is3D ? p.pitch : 0,
+            bearing: p.bearing,
+            duration: 1400,
+            essential: true
+          });
+          showToast(`${p.name} görünümüne geçiliyor`);
+        });
+      });
+
+      // 3D / 2D Geçişi
+      const viewToggleLabel = document.getElementById('viewToggleLabel');
+      document.getElementById('btnViewToggle').addEventListener('click', () => {
+        state.is3D = !state.is3D;
+        viewToggleLabel.textContent = state.is3D ? '3D' : '2D';
+        if (state.is3D) {
+          map.setTerrain({ source: 'terrainSource', exaggeration: state.exaggeration });
+          map.easeTo({ pitch: 58, duration: 600 });
+        } else {
+          map.setTerrain(null);
+          map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
+        }
+      });
+
+      // Mod Seçimi (Rakım / Profil)
+      const btnModeQuery = document.getElementById('btnModeQuery');
+      const btnModeProfile = document.getElementById('btnModeProfile');
+      const modeIndicator = document.getElementById('modeIndicator');
+
+      btnModeQuery.addEventListener('click', () => {
+        state.mode = 'query';
+        modeIndicator.textContent = 'Rakım Sorgulama';
+        btnModeQuery.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-sky-500/20 border-sky-400/60 text-sky-200';
+        btnModeProfile.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-slate-800/60 border-slate-700 text-slate-300';
+      });
+
+      btnModeProfile.addEventListener('click', () => {
+        state.mode = 'profile';
+        modeIndicator.textContent = 'Profil Analizi';
+        btnModeProfile.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-sky-500/20 border-sky-400/60 text-sky-200';
+        btnModeQuery.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-slate-800/60 border-slate-700 text-slate-300';
+        showToast('Profil çizmek için haritada 2 noktaya dokunun');
+      });
+
+      document.getElementById('btnClearProfile').addEventListener('click', clearProfile);
+
+      // Altlık Katman Değiştirme
+      const btnLayerOsm = document.getElementById('btnLayerOsm');
+      const btnLayerSat = document.getElementById('btnLayerSat');
+
+      btnLayerOsm.addEventListener('click', () => {
+        map.setLayoutProperty('osm-layer', 'visibility', 'visible');
+        map.setLayoutProperty('sat-layer', 'visibility', 'none');
+        btnLayerOsm.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition';
+        btnLayerSat.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition';
+      });
+
+      btnLayerSat.addEventListener('click', () => {
+        map.setLayoutProperty('osm-layer', 'visibility', 'none');
+        map.setLayoutProperty('sat-layer', 'visibility', 'visible');
+        btnLayerSat.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition';
+        btnLayerOsm.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition';
+      });
+
+      // Slider Kontrolleri
+      const sliderExag = document.getElementById('sliderExag');
+      const exagVal = document.getElementById('exagVal');
+      sliderExag.addEventListener('input', (e) => {
+        state.exaggeration = parseFloat(e.target.value);
+        exagVal.textContent = `${state.exaggeration.toFixed(1)}x`;
+        if (state.is3D) {
+          map.setTerrain({ source: 'terrainSource', exaggeration: state.exaggeration });
+        }
+      });
+
+      const sliderPitch = document.getElementById('sliderPitch');
+      const pitchVal = document.getElementById('pitchVal');
+      sliderPitch.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        pitchVal.textContent = `${val}°`;
+        map.setPitch(val);
+      });
+
+      const sliderBearing = document.getElementById('sliderBearing');
+      const bearingVal = document.getElementById('bearingVal');
+      sliderBearing.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        bearingVal.textContent = `${val}°`;
+        map.setBearing(val);
+      });
+
+      // Harita hareket edince slider'ları senkronize et
+      map.on('pitch', () => {
+        const p = Math.round(map.getPitch());
+        sliderPitch.value = p;
+        pitchVal.textContent = `${p}°`;
+      });
+      map.on('rotate', () => {
+        const b = Math.round(map.getBearing());
+        sliderBearing.value = b;
+        bearingVal.textContent = `${b}°`;
+      });
+
+      // Bilgi Modalı
+      const infoModal = document.getElementById('infoModal');
+      const toggleModal = (open) => {
+        infoModal.classList.toggle('hidden', !open);
+        infoModal.classList.toggle('flex', open);
+      };
+      document.getElementById('btnInfoModal').addEventListener('click', () => toggleModal(true));
+      document.getElementById('btnCloseModal').addEventListener('click', () => toggleModal(false));
+      document.getElementById('btnModalOk').addEventListener('click', () => toggleModal(false));
+      infoModal.addEventListener('click', (e) => {
+        if (e.target === infoModal) toggleModal(false);
+      });
+
+      // Pencere boyutu değiştiğinde haritayı uyarla
+      window.addEventListener('resize', () => map.resize());
+    })();
+  </script>
+</body>
+</html>
