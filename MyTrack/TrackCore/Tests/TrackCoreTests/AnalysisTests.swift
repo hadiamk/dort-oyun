@@ -142,6 +142,63 @@ final class AnalysisTests: XCTestCase {
         XCTAssertEqual(o.trips[0].trip.movement, .vehicle)
     }
 
+    func testNoisyUrbanWalkDistance() {
+        for seed in UInt64(1)...20 {
+            var s = Simulator(seed: seed)
+            s.stay(seconds: 600, every: 30, accuracy: 30)
+            s.trueDistance = 0
+            s.move(speed: 1.3, seconds: 1200, every: 6, accuracy: 28)
+            let d = s.trueDistance
+            s.stay(seconds: 900, every: 30, accuracy: 30)
+            let o = analyzer.run(.init(raw: s.points))
+            XCTAssertEqual(o.trips.count, 1, "seed \(seed)")
+            XCTAssertEqual(o.stops.count, 2, "seed \(seed)")
+            XCTAssertEqual(o.trips.first?.trip.distance ?? 0, d, accuracy: d * 0.2, "seed \(seed)")
+        }
+    }
+    func testPhoneOffIsNotAStayOrMeasuredTrip() {
+        // 6 saat kapalı telefon, 40 km ötede açılıyor: ne 6 saatlik durak ne de ölçülmüş 40 km.
+        var s = Simulator()
+        s.move(speed: 14, seconds: 600, every: 4)
+        s.t += 6 * 3600
+        s.truth = Geo.offset(s.truth, east: 40_000, north: 0)
+        s.move(speed: 14, seconds: 600, every: 4)
+        let o = analyzer.run(.init(raw: s.points))
+        XCTAssertEqual(o.stops.count, 0)
+        XCTAssertEqual(o.trips.count, 2)
+        XCTAssertEqual(o.trips.reduce(0) { $0 + $1.trip.distance }, 16_800, accuracy: 400)
+    }
+    func testArrivalInsideGarageWithoutSignal() {
+        var s = Simulator()
+        s.move(speed: 10, seconds: 600, every: 4)
+        s.move(speed: 3, seconds: 60, every: 4, record: false)
+        s.stay(seconds: 3600, every: 120, accuracy: 65)
+        s.move(speed: 10, seconds: 600, every: 4)
+        let o = analyzer.run(.init(raw: s.points))
+        XCTAssertEqual(o.trips.count, 2)
+        XCTAssertEqual(o.stops.count, 1)
+        XCTAssertEqual(o.stops[0].stop.duration, 3600, accuracy: 180)
+    }
+    func testNeighbouringPlacesStaySeparate() {
+        var s = Simulator()
+        s.stay(seconds: 1200, every: 30)
+        s.move(speed: 1.3, seconds: 230, every: 5)
+        s.stay(seconds: 1200, every: 30)
+        let o = analyzer.run(.init(raw: s.points))
+        XCTAssertEqual(o.stops.count, 2)
+        XCTAssertEqual(o.trips.count, 1)
+        XCTAssertEqual(o.trips.first?.trip.distance ?? 0, 300, accuracy: 45)
+    }
+    func testTrafficJamDoesNotSplitTrip() {
+        var s = Simulator()
+        s.move(speed: 14, seconds: 600, every: 4)
+        for _ in 0..<8 { s.move(speed: 0, seconds: 60, every: 4); s.move(speed: 3, seconds: 20, every: 4) }
+        s.move(speed: 14, seconds: 600, every: 4)
+        let o = analyzer.run(.init(raw: s.points))
+        XCTAssertEqual(o.trips.count, 1)
+        XCTAssertEqual(o.trips[0].trip.movement, .vehicle)
+    }
+
     // MARK: Kat
 
     let base = Date(timeIntervalSince1970: 1_798_268_400)
@@ -177,6 +234,14 @@ final class AnalysisTests: XCTestCase {
         for seed in UInt64(1)...20 {
             let b = barometer(start: base, drift: 0.004, seed: seed, noise: 0.15, [(0, 0, 21600)])
             XCTAssertEqual(count(FloorAnalyzer().analyze(stop: stop(6 * 3600), barometer: b, pedometer: [], flights: [])), [0, 0], "seed \(seed)")
+        }
+    }
+    func testStairsWithLandingPausesAndSmallMoves() {
+        // Her katta 8 sn soluklanma; ardından 1 m'lik (asma kat/koltuk) değişimler kat sayılmaz.
+        for seed in UInt64(1)...20 {
+            let b = barometer(start: base, seed: seed, [(0, 0, 120), (3, 14, 8), (6, 14, 8), (9, 14, 8), (12, 14, 900), (13, 4, 300), (12, 4, 300), (0, 50, 200)])
+            let d = b.last!.timestamp.timeIntervalSince(base)
+            XCTAssertEqual(count(FloorAnalyzer().analyze(stop: stop(d), barometer: b, pedometer: [], flights: [])), [4, 4], "seed \(seed)")
         }
     }
     func testFloorFallbacks() {

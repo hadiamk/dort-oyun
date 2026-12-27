@@ -123,6 +123,19 @@ public struct StopDetector: Sendable {
     /// Dairenin içinde geçilen yaklaşma/uzaklaşma yolunu duraktan çıkarıp yolculuğa bırakır.
     /// Duran cihazın kayan ölçümleri (hız ≈ 0) durakta kalır.
     private func trimEdges(_ pts: [RoutePoint], _ c: Cluster) -> Cluster {
+        var c = c
+        // Merkezi yalnız duran ölçümlerden yeniden hesapla: yaklaşma noktaları daha hassas olduğundan merkezi kendine çeker.
+        let still = pts[c.first...c.last].filter { ($0.speed ?? 0) <= 0.5 }
+        if !still.isEmpty {
+            var w = 0.0, lat = 0.0, lon = 0.0
+            for p in still {
+                let k = 1 / pow(max(10, p.accuracy), 2)
+                w += k
+                lat += p.coordinate.latitude * k
+                lon += p.coordinate.longitude * k
+            }
+            c.center = Coordinate(lat / w, lon / w)
+        }
         func inTransit(_ i: Int) -> Bool {
             let p = pts[i], d = Geo.distance(p.coordinate, c.center)
             guard let v = p.speed else { return d > max(25, p.accuracy) }
