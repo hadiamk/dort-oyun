@@ -273,3 +273,63 @@ const SORULAR = (() => {
   return Object.entries(LISTE).flatMap(([kat, seviyeler]) => Object.entries(seviyeler).flatMap(([z, liste]) =>
     liste.map(([soru, dogru, y1, y2, y3, bilgi], i) => ({ id: `${kat}-${z}-${i}`, kat, zorluk: +z, soru, siklar: [dogru, y1, y2, y3], bilgi }))));
 })();
+
+/* Toplu sorular (js/sorular/*.js): bir soru kalıbı ve üç zorlukta "konu|cevap" çiftleri.
+   Yanlış şıklar aynı kalıbın listede yakın duran cevaplarından gelir; 'yil' ve 'sayi' ise yakın sayılar üretilir.
+   Seçim sorunun numarasına bağlıdır: aynı soru her açılışta aynı şıklarla gelir. */
+const TOPLU = (() => {
+  const karma = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; };
+  const secici = id => { let h = karma(id) || 1; return n => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h % n; }; };
+  const cek = (dizi, n, r) => { dizi = [...dizi]; const c = []; while (c.length < n && dizi.length) c.push(dizi.splice(r(dizi.length), 1)[0]); return c; };
+  /* "Almanya" ile "Batı Almanya" aynı soruda şık olamaz */
+  const sozler = new Map();
+  const kelime = s => {
+    if (!sozler.has(s)) sozler.set(s, ` ${s.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `);
+    return sozler.get(s);
+  };
+  const benzer = (a, b) => kelime(a).includes(kelime(b)) || kelime(b).includes(kelime(a));
+
+  function yillar(yil, r) {
+    const [az, cok] = yil >= 1900 ? [2, 12] : yil >= 1500 ? [5, 40] : [10, 90], c = new Set();
+    while (c.size < 3) {
+      const y = yil + (az + r(cok - az + 1)) * (r(2) ? 1 : -1);
+      if (y <= 2025 && y > 0) c.add(y);
+    }
+    return [...c].map(String);
+  }
+  function sayilar(n, r) {
+    const adim = n < 20 ? 1 : n < 100 ? 2 : 5, c = new Set();
+    while (c.size < 3) { const y = n + adim * (1 + r(4)) * (r(2) ? 1 : -1); if (y > 0) c.add(y); }
+    return [...c].map(String);
+  }
+  function yanlislar(x, hepsi, r) {
+    const yasak = hepsi.filter(y => y.a === x.a).map(y => y.b), secilen = [];
+    const ekle = (aday, pencere) => {
+      const uygun = [...new Set(aday.map(y => y.b))].filter(b => ![...yasak, ...secilen].some(d => benzer(b, d))).slice(0, pencere);
+      for (const b of cek(uygun, uygun.length, r)) if (secilen.length < 3 && !secilen.some(d => benzer(b, d))) secilen.push(b);
+    };
+    const uzaklik = (y, z) => Math.abs(y.i - x.i) - Math.abs(z.i - x.i);
+    ekle(hepsi.filter(y => y.z === x.z).sort(uzaklik), 10);
+    ekle(hepsi.filter(y => Math.abs(y.z - x.z) === 1).sort(uzaklik), 10);
+    ekle(hepsi, Infinity);
+    return secilen;
+  }
+  return (kat, gruplar) => {
+    for (const [tur, kalip, tip, ...seviyeler] of gruplar) {
+      const hepsi = seviyeler.flatMap((metin, s) => metin.split(';').filter(m => m.trim()).map((m, i) => {
+        const [a, b] = m.trim().split('|');
+        return { a, b, i, z: s + 1 };
+      }));
+      const konu = new Map(hepsi.map(y => [y.b, y.a]).reverse());
+      for (const x of hepsi) {
+        const id = `${kat}-${tur}-${x.z}-${x.i}`, r = secici(id), soru = kalip.replace('{}', () => x.a);
+        let siklar;
+        SORULAR.push({ id, kat, tur, zorluk: x.z, soru: soru[0].toLocaleUpperCase('tr') + soru.slice(1), bilgi: '',
+          /* Şıklar ilk istendiğinde üretilir: binlercesini açılışta üretmek telefonu bekletir */
+          get siklar() { return siklar ??= [x.b, ...(tip === 'yil' ? yillar(+x.b, r) : tip === 'sayi' ? sayilar(+x.b, r) : yanlislar(x, hepsi, r))]; },
+          /* Yanlış seçilen şıkkın neyin cevabı olduğu */
+          get karsilik() { return tip ? null : this.siklar.map(b => konu.get(b)); } });
+      }
+    }
+  };
+})();

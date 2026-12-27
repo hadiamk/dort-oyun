@@ -45,7 +45,7 @@ const Yaris = (() => {
   }
   function ciz() {
     const z = seviye(), y = kayit.load(), acik = y && y.faz !== 'bitti';
-    const puan = k => rekor(k, z) ? `Rekor ${fis(rekor(k, z))}` : `${SORULAR.filter(x => (!k || x.kat === k) && (!z || x.zorluk === z)).length} soruluk havuz`;
+    const puan = k => rekor(k, z) ? `Rekor ${fis(rekor(k, z))}` : 'Henüz oynamadın';
     ev.innerHTML = `
       <header><h1 tabindex="-1">Bilgi Yarışması</h1></header>
       <div class="ic">
@@ -101,6 +101,7 @@ const Yaris = (() => {
     root.querySelector('h2').focus({ preventScroll: true });
   }
 
+  const aciklama = (x, verilen) => x.bilgi || (verilen > 0 && x.karsilik ? `${x.siklar[verilen]} şununla eşleşir: ${x.karsilik[verilen]}` : '');
   function yaz() { if (S.faz === 'bitti') sonuc(); else soru(); }
   function soru() {
     const x = q(), acik = S.faz === 'soru', verilen = acik ? null : S.cevaplar[S.no];
@@ -118,7 +119,7 @@ const Yaris = (() => {
         return `<button type="button" data-sik="${s}" class="${cls}${S.gizli.includes(s) ? ' elendi' : ''}" ${acik && !S.gizli.includes(s) ? '' : 'disabled'}><i aria-hidden="true">${cls === 'dogru' ? '✓' : cls === 'yanlis' ? '✕' : HARF[i]}</i><span>${esc(x.siklar[s])}${ek}</span></button>`;
       }).join('')}</div>
       ${acik ? `<div id="yr-joker" role="group" aria-label="Jokerler">${joker('yari', 'Yarı yarıya', S.joker.yari)}${joker('degis', 'Soruyu değiştir', S.joker.degis)}${joker('sure', `+${K.EK} saniye`, S.joker.sure)}</div>`
-        : `<div id="yr-bilgi" role="status"><p><b>${verilen === 0 ? `Doğru, ${fis(S.kazanc)} puan` : verilen < 0 ? 'Süre bitti' : 'Yanlış'}</b>${esc(x.bilgi)}</p></div>
+        : `<div id="yr-bilgi" role="status"><p><b>${verilen === 0 ? `Doğru, ${fis(S.kazanc)} puan` : verilen < 0 ? 'Süre bitti' : 'Yanlış'}</b>${esc(aciklama(x, verilen))}</p></div>
         <button type="button" id="yr-sonraki" class="buyuk">${S.no === S.sorular.length - 1 ? 'Sonucu gör' : 'Sonraki soru'}</button>`}`;
     sure();
   }

@@ -11,6 +11,6 @@ test('Uygulamanın kullandığı her dosya çevrimdışı listede', () => {
   const html = [...oku('index.html').matchAll(/(?:src|href)="([^"#]+)"/g)].map(m => m[1]).filter(f => f !== 'harita/');
   const css = [...oku('css/style.css').matchAll(/url\(\.\.\/([^)]+)\)/g)].map(m => m[1]);
   const manifest = JSON.parse(oku('manifest.json')).icons.map(i => i.src);
-  const klasor = ['js', 'resim', 'resim/kart', 'resim/menu'].flatMap(k => fs.readdirSync(path.join(KOK, k)).filter(f => /\.(js|webp|svg)$/.test(f)).map(f => `${k}/${f}`));
+  const klasor = ['js', 'js/sorular', 'resim', 'resim/kart', 'resim/menu'].flatMap(k => fs.readdirSync(path.join(KOK, k)).filter(f => /\.(js|webp|svg)$/.test(f)).map(f => `${k}/${f}`));
   for (const f of new Set([...html, ...css, ...manifest, ...klasor])) assert.ok(liste.includes(f), f);
 });

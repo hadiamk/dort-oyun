@@ -1,7 +1,7 @@
 /* Bilgi yarışması kuralları. Ekranla ilgisi yoktur.
    Durumda soruların kendisi değil numarası durur; şık numarası 0 her zaman doğru cevaptır. */
 const YarisKural = (() => {
-  const ADET = 10, SURE = 20, EK = 15, PUAN = { 1: 100, 2: 150, 3: 200 }, HIZ = 5;
+  const ADET = 10, SURE = 20, EK = 15, PUAN = { 1: 100, 2: 150, 3: 200 }, HIZ = 5, TUR = 2;
 
   /* Daha önce sorulmamışlar öne gelir; hepsi sorulduysa en eskiden sorulan yeniden gelir */
   function sirala(banka, kat, zorluk, gorulen, karistir) {
@@ -13,7 +13,19 @@ const YarisKural = (() => {
 
   /* kat '' ise bütün kategoriler, zorluk 0 ise kolaydan zora karışık */
   function yeni(banka, kat, zorluk, gorulen, karistir) {
-    const al = (z, n) => sirala(banka, kat, z, gorulen, karistir).slice(0, n);
+    const turler = {};
+    /* Aynı kalıptan ("... başkenti neresidir" gibi) bir yarışta en çok 2 soru */
+    const al = (z, n) => {
+      const c = [];
+      for (const q of sirala(banka, kat, z, gorulen, karistir)) {
+        if (c.length === n) break;
+        const t = q.tur && `${q.kat}-${q.tur}`;
+        if (t && turler[t] === TUR) continue;
+        if (t) turler[t] = (turler[t] ?? 0) + 1;
+        c.push(q);
+      }
+      return c;
+    };
     const sorular = zorluk ? karistir(al(zorluk, ADET)) : [...al(1, 3), ...al(2, 4), ...al(3, 3)];
     return {
       kat, zorluk, sorular: sorular.map(q => q.id), dizi: sorular.map(() => dizilis(karistir)),

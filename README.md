@@ -10,6 +10,8 @@ HTML, CSS ve JavaScript ile yazıldı, derleme adımı yoktur. Dosya değişince
 
 Sorular `js/sorular.js` içindedir. Yeni soru, ilgili listenin sonuna eklenir; doğru cevap her zaman ilk şıktır, oyun şıkları karıştırır.
 
+Aynı kalıptaki sorular `js/sorular/<konu>.js` içinde `konu|cevap` çiftleri olarak durur; soru metni ve yanlış şıklar oradan üretilir. Yeni çift, ilgili zorluk satırının sonuna eklenir: aradan silmek ya da araya eklemek soru numaralarını kaydırır. Aynı kalıpta iki doğru cevabı olabilecek çift eklenmemelidir.
+
 ## Testler
 
 - `npm test`: oyun kuralları, soru bankası ve çevrimdışı dosya listesi
