@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Dört Oyun",
-  "short_name": "Dört Oyun",
-  "description": "Mayın Tarlası, Tavla, Batak ve 101 Okey",
+  "name": "Oyun Salonu",
+  "short_name": "Oyun Salonu",
+  "description": "Mayın Tarlası, Tavla, Batak, Blackjack, Texas Hold'em, Craps ve Sudoku",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

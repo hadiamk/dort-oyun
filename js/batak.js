@@ -2,19 +2,10 @@
 const Batak = (() => {
   const K = BatakKural, KEY = 'dort-oyun.batak', HANDS = 5;
   const WHO = ['Sen', 'Ayşe', 'Kemal', 'Selin'];
-  const SUITS = ['maca', 'kupa', 'sinek', 'karo'], SAY = ['Maça', 'Kupa', 'Sinek', 'Karo'];
-  const VAL = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  const { SAY, sign, face, say } = Kart;
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   let root, tool, S = null, saved = null, run = 0, setup = false, pick = [], koz = -1, shown = false;
-
-  const sign = s => `<svg class="isaret" viewBox="-11 -12 22 24" aria-hidden="true"><path fill="${SUIT[SUITS[s]][0]}" d="${SUIT[SUITS[s]][1]}"/></svg>`;
-  /* İskambil kâğıdı: köşede sayı ve işaret, ortada büyük işaret ya da resimli kart çerçevesi */
-  const face = c => {
-    const v = K.rank(c), red = K.suit(c) % 2 ? ' al' : '', mark = sign(K.suit(c));
-    return `<span class="kose${red}"><b>${VAL[v]}</b>${mark}</span><span class="orta${red}${v > 8 && v < 12 ? ' resim' : v === 12 ? ' as' : ''}">${v > 8 && v < 12 ? `<b>${VAL[v]}</b>` : ''}${mark}</span>`;
-  };
-  const say = c => `${SAY[K.suit(c)]} ${VAL[K.rank(c)]}`;
 
   function save() {
     saved = JSON.stringify(S);

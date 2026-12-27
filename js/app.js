@@ -5,7 +5,10 @@
     'mayin-tarlasi': { art: 'mayin', play: Mayin, el: 'mayin' },
     'tavla':         { art: 'tavla', play: Tavla, el: 'tv' },
     'batak':         { art: 'batak', play: Batak, el: 'bt' },
-    'okey-101':      { art: 'okey',  play: Okey,  el: 'ok' }
+    'blackjack':     { art: 'blackjack', play: Blackjack, el: 'bj' },
+    'texas-holdem':  { art: 'holdem', play: Holdem, el: 'hd' },
+    'craps':         { art: 'craps', play: Craps, el: 'cr' },
+    'sudoku':        { art: 'sudoku', play: Sudoku, el: 'sd' }
   };
   const menu = $('menu'), game = $('game');
   let playing = null, last = null, fromMenu = false;

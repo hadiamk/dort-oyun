@@ -66,20 +66,22 @@ const ART = (() => {
     return svg(`<g transform="translate(22 16) scale(.8)">${hand.map(card).join('')}</g>`);
   }
 
-  function okey() {
-    const K = '#cf1f26', S = '#161616', M = '#1557b0', Y = '#d98a00';
-    const rows = [[[10, K], [11, K], [12, K], [13, K], 0, [1, S], [1, M]], [[7, S], [7, Y], [7, M], 0, [4, Y], [5, Y], [6, Y]]];
-    const tas = ([n, c], x, y) => `<g transform="translate(${x} ${y})"><rect x="2" y="2" width="33" height="52" rx="4" fill="#0004"/><rect width="33" height="52" rx="4" fill="#d9c69c"/><rect width="33" height="49" rx="4" fill="#fdf6e3"/>
-      <text x="16.500" y="25" text-anchor="middle" font-family="Zilla,Georgia,serif" font-weight="700" font-size="25" letter-spacing="-1" fill="${c}">${n}</text><circle cx="16.500" cy="37" r="4.500" fill="none" stroke="${c}" stroke-width="2.500"/></g>`;
-    let out = `<path fill="#0004" d="M4 20h236v150H4z"/><path fill="#8a4a20" d="M0 12h240v146H0z"/><path fill="#b8713a" d="M0 12h240v5H0z"/><path fill="#6b3514" d="M0 74h240v5H0zM0 146h240v12H0z"/>`;
-    rows.forEach((row, r) => {
-      const y = 22 + r * 72;
-      let x = 6;
-      out += row.map(t => { const g = t ? tas(t, x, y) : ''; x += t ? 35 : 20; return g; }).join('');
-      out += `<path fill="#b8713a" d="M0 ${y + 50}h240v7H0z"/><path fill="#d08a4e" d="M0 ${y + 50}h240v2H0z"/>`;
-    });
-    return svg(out);
+  const paper = (v, k, x, y, r, s = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><rect x="-45" y="-64" width="94" height="136" rx="8" fill="#0004"/><rect x="-47" y="-68" width="94" height="136" rx="8" fill="#fff" stroke="#8b8b8b"/><text x="-32" y="-42" text-anchor="middle" font-family="Zilla,Georgia,serif" font-weight="700" font-size="28" fill="${SUIT[k][0]}">${v}</text>${suit(k, -32, -26, .9)}${suit(k, 6, 14, 2.700)}</g>`;
+  const chip = (x, y, c, r = 25) => `<g transform="translate(${x} ${y})"><circle cx="1" cy="3" r="${r}" fill="#0006"/><circle r="${r}" fill="${c}"/><circle r="${r - 3.500}" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="${(r - 3.500) * .52} ${(r - 3.500) * .527}"/><circle r="${r - 10}" fill="${c}" stroke="#fff" stroke-width="1.500"/></g>`;
+  const blackjack = () => svg(paper('A', 'maca', 128, 88, -10) + paper('K', 'kupa', 186, 92, 9));
+  const holdem = () => svg(paper('A', 'karo', 92, 72, -12, .8) + paper('A', 'sinek', 140, 72, 6, .8) + chip(200, 70, '#111') + chip(200, 62, '#111') + chip(174, 118, '#c4161f') + chip(174, 110, '#c4161f') + chip(174, 102, '#c4161f') + chip(219, 118, '#1557b0') + chip(219, 110, '#1557b0'));
+  function craps() {
+    const cube = (x, y, r, pips) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-33" y="-29" width="72" height="72" rx="11" fill="#0005"/><rect x="-36" y="-36" width="72" height="72" rx="11" fill="#c4161f" stroke="#7c0a11" stroke-width="2"/>${pips.map(([a, b]) => `<circle cx="${a * 19}" cy="${b * 19}" r="7" fill="#fff"/>`).join('')}</g>`;
+    return svg(cube(116, 92, -14, [[-1, -1], [-1, 1], [0, 0], [1, -1], [1, 1]]) + cube(192, 78, 16, [[-1, -1], [1, 1]]));
+  }
+  function sudoku() {
+    const C = 34, rows = ['53  7  ', '6  195 ', ' 98    ', '8   6  ', '4  8 3 '];
+    let out = `<path fill="#fffdf6" d="M2 0h238v170H2z"/>`;
+    rows.forEach((row, y) => [...row].forEach((d, x) => { if (d !== ' ') out += `<text x="${x * C + 19}" y="${y * C + 27}" text-anchor="middle" font-family="Zilla,Georgia,serif" font-weight="700" font-size="27" fill="${(x + y) % 4 === 1 ? '#1557b0' : '#22120a'}">${d}</text>`; }));
+    for (const i of range(8)) out += `<path d="M${i * C + 2} 0v170" stroke="#22120a" stroke-width="${i % 3 ? 1 : 3.500}"/>`;
+    for (const i of range(6)) out += `<path d="M2 ${i * C}h238" stroke="#22120a" stroke-width="${i % 3 ? 1 : 3.500}"/>`;
+    return svg(out, 'xMaxYMid slice');
   }
 
-  return { mayin: mayin(), tavla: tavla(), batak: batak(), okey: okey() };
+  return { mayin: mayin(), tavla: tavla(), batak: batak(), blackjack: blackjack(), holdem: holdem(), craps: craps(), sudoku: sudoku() };
 })();
