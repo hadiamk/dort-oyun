@@ -114,6 +114,7 @@
       font-weight: 600;
       color: #e2e8f0;
     }
+    @media (max-width: 374px) { .ad-btn.flex-1 { padding-left: 4px; padding-right: 4px; font-size: 11px; } }
     .ayar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 12px; border-radius: 12px; }
     .ayar[hidden] { display: none; }
     .ayar input[type="range"] { flex: 1 1 60px; min-width: 60px; width: 60px; height: 26px; accent-color: #38bdf8; }
@@ -204,7 +205,8 @@
       <!-- İsteğe bağlı katmanlar: başta kapalı -->
       <div class="flex items-center gap-1.5 pointer-events-auto">
         <button id="btnZaman" aria-pressed="false" class="ad-btn glass flex-1">Zaman</button>
-        <button id="btnGunes" aria-pressed="false" class="ad-btn glass flex-1">Güneş, gölge</button>
+        <button id="btnSon" aria-pressed="false" class="ad-btn glass flex-1">Son çekim</button>
+        <button id="btnGunes" aria-pressed="false" class="ad-btn glass flex-1">Güneş</button>
         <button id="btnHayvan" aria-pressed="false" class="ad-btn glass flex-1">Hayvanlar</button>
       </div>
 
@@ -212,6 +214,11 @@
       <div id="zamanAyar" class="ayar glass pointer-events-auto" hidden>
         <input id="zamanYil" type="range" step="1" aria-label="Uydu görüntüsünün yılı" />
         <output id="zamanYazi"></output>
+      </div>
+      <div id="sonAyar" class="ayar glass pointer-events-auto" hidden>
+        <input id="sonGun" type="range" min="0" max="0" step="1" aria-label="Fotoğrafın çekildiği gün" />
+        <output id="sonYazi"></output>
+        <p id="sonBilgi"></p>
       </div>
       <div id="gunesAyar" class="ayar glass pointer-events-auto" hidden>
         <input id="gunesGun" type="date" aria-label="Gün" />
@@ -268,7 +275,7 @@
           Deniz derinliği, dokunulan noktanın koordinatı <a class="text-sky-300 underline" href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet Bathymetry</a> servisine sorularak alınır. Seyir (denizcilik) için kullanılmaz. Konumun kaydedilmez.
         </p>
         <p>
-          Zaman: <a class="text-sky-300 underline" href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri Wayback</a> uydu arşivi. Yıl, görüntünün yayımlandığı yıldır; fotoğraf daha eski olabilir. Güneş ve gölge: güneşin yeri seçilen gün ve saate göre, dağ gölgesi yükseklik verisinden hesaplanır; bina ve ağaç gölgesi yoktur.
+          Zaman: <a class="text-sky-300 underline" href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri Wayback</a> uydu arşivi. Yıl, görüntünün yayımlandığı yıldır; fotoğraf daha eski olabilir. Son çekim: Copernicus Sentinel-2 uydularının fotoğrafları (<a class="text-sky-300 underline" href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener">AWS açık arşivi</a>), 10 metre ayrıntılı; değiştirilmiş Copernicus Sentinel verisi içerir. Güneş ve gölge: güneşin yeri seçilen gün ve saate göre, dağ gölgesi yükseklik verisinden hesaplanır; bina ve ağaç gölgesi yoktur.
         </p>
         <p>
           Yabani hayvanlar: <a class="text-sky-300 underline" href="https://www.gbif.org" target="_blank" rel="noopener">GBIF</a> görülme kayıtları; nüfus sayımı değildir, avlanan ve nadir türlerin yeri yaklaşık gösterilir. <a class="text-sky-300 underline" href="veri/HAYVAN-KAYNAKLARI.txt" target="_blank" rel="noopener">Tüm kaynaklar</a>
@@ -299,6 +306,7 @@
         yerAd: true,
         dogaAd: true,
         zaman: false,
+        son: false,
         gunes: false,
         hayvan: false,
         profilePoints: [],
@@ -1155,6 +1163,7 @@
       };
       Object.keys(layerButtons).forEach(key => layerButtons[key].addEventListener('click', () => {
         if (state.zaman) zamanAyarla(false); // harita türü seçilince bugüne dönülür
+        if (state.son) sonAyarla(false);
         chooseLayer(key);
       }));
 
@@ -1184,6 +1193,7 @@
       btnZaman.addEventListener('click', () => {
         if (!map.getLayer('arazi-layer')) return;
         zamanAyarla(!state.zaman);
+        if (state.son) sonAyarla(false);
         if (!state.zaman) return;
         setLayer('sat');
         showToast('Yılı değiştirmek için çubuğu kaydır.', 4000);
@@ -1194,6 +1204,319 @@
         zamanYazi.textContent = zamanYil.value;
         clearTimeout(zamanBekle);
         zamanBekle = setTimeout(() => map.getSource('zaman').setTiles(zamanKarosu()), 200);
+      });
+
+      // --- Son çekim: Sentinel-2 fotoğrafları, herkese açık AWS arşivinden doğrudan okunur ---
+      const S2 = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com/';
+      const btnSon = document.getElementById('btnSon');
+      const sonGun = document.getElementById('sonGun');
+      const sonYazi = document.getElementById('sonYazi');
+      const sonBilgi = document.getElementById('sonBilgi');
+
+      // Sonucu saklar; hata olursa siler ki yeniden denenebilsin
+      function sakla(depo, anahtar, enCok, yap) {
+        if (!depo.has(anahtar)) {
+          const soz = yap();
+          depo.set(anahtar, soz);
+          soz.catch(() => depo.delete(anahtar));
+          if (depo.size > enCok) depo.delete(depo.keys().next().value);
+        }
+        return depo.get(anahtar);
+      }
+
+      // Enlem, boylam -> UTM metre (WGS84)
+      function utm(boylam, enlem, dilim) {
+        const e2 = 0.00669437999, ep = e2 / (1 - e2), f = enlem * Math.PI / 180;
+        const A = Math.cos(f) * (boylam - (dilim * 6 - 183)) * Math.PI / 180;
+        const N = 6378137 / Math.sqrt(1 - e2 * Math.sin(f) ** 2), T = Math.tan(f) ** 2, C = ep * Math.cos(f) ** 2;
+        const M = 6378137 * ((1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256) * f
+          - (3 * e2 / 8 + 3 * e2 ** 2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * f)
+          + (15 * e2 ** 2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * f) - 35 * e2 ** 3 / 3072 * Math.sin(6 * f));
+        return [
+          500000 + 0.9996 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep) * A ** 5 / 120),
+          0.9996 * (M + N * Math.tan(f) * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24
+            + (61 - 58 * T + T * T + 600 * C - 330 * ep) * A ** 6 / 720))
+        ];
+      }
+      // Noktayı içine alabilecek 100 km'lik arşiv kareleri; dilim sınırında komşu dilim de denenir
+      function kareler(boylam, enlem) {
+        const q = (boylam + 180) / 6 + 1, asil = Math.floor(q), kalan = q - asil;
+        const dilimler = [asil, ...(kalan < 0.15 ? [asil - 1] : kalan > 0.85 ? [asil + 1] : [])];
+        return dilimler.map(dilim => {
+          const [x, y] = utm(boylam, enlem, dilim).map(v => Math.floor(v / 100000));
+          const bant = 'CDEFGHJKLMNPQRSTUVWX'[Math.floor((((y + 0.5) * 100000 / 0.9996) / 111133 + 80) / 8)];
+          const sutun = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'][(dilim - 1) % 3][x - 1];
+          const satir = 'ABCDEFGHJKLMNPQRSTUV'[(y + (dilim % 2 ? 0 : 5)) % 20];
+          return `${dilim}/${bant}/${sutun}${satir}`;
+        });
+      }
+      const listeler = new Map();
+      const ayListesi = (kare, ay) => sakla(listeler, `${kare}/${ay}`, 400, async () => {
+        const on = `sentinel-s2-l2a-cogs/${kare}/${ay}/`;
+        const r = await fetch(`${S2}?list-type=2&delimiter=/&prefix=${encodeURIComponent(on)}`);
+        if (!r.ok) throw new Error('Arşiv listesi alınamadı');
+        return [...(await r.text()).matchAll(/<Prefix>([^<]*_(\d{8})_\d+_L2A\/)<\/Prefix>/g)]
+          .map(([, yol, gun]) => ({ yol, gun, dilim: parseInt(kare, 10) }));
+      });
+      const gununFotolari = async (kare, gun) =>
+        (await ayListesi(kare, `${gun.slice(0, 4)}/${Number(gun.slice(4, 6))}`)).filter(f => f.gun === gun);
+
+      // Dosyanın yalnızca gereken parçaları iner
+      async function parca(url, bas, son) {
+        const r = await fetch(url, { headers: { Range: `bytes=${bas}-${son}` } });
+        if (r.status !== 206) throw new Error('Fotoğraf alınamadı');
+        return r.arrayBuffer();
+      }
+      const tiffler = new Map(), bloklar = new Map();
+      const tiffAc = (url) => sakla(tiffler, url, 300, async () => {
+        const bas = await parca(url, 0, 32767), v = new DataView(bas);
+        if (v.getUint32(0, true) !== 0x002a4949) throw new Error('Beklenmeyen dosya');
+        const duzeyler = [];
+        let kose;
+        for (let o = v.getUint32(4, true); o;) {
+          const n = v.getUint16(o, true), E = {};
+          for (let i = 0; i < n; i++) {
+            const p = o + 2 + i * 12, tur = v.getUint16(p + 2, true), adet = v.getUint32(p + 4, true);
+            const boy = { 3: 2, 4: 4, 12: 8 }[tur];
+            if (!boy) continue;
+            const yer = adet * boy > 4 ? v.getUint32(p + 8, true) : p + 8;
+            const oku = { 3: 'getUint16', 4: 'getUint32', 12: 'getFloat64' }[tur];
+            E[v.getUint16(p, true)] = Array.from({ length: adet }, (_, k) => v[oku](yer + k * boy, true));
+          }
+          if (E[259][0] !== 8 && E[259][0] !== 32946) throw new Error('Beklenmeyen sıkıştırma');
+          if (!kose) kose = { x: E[33922][3], y: E[33922][4], metre: E[33550][0] };
+          duzeyler.push({
+            en: E[256][0], boy: E[257][0], blok: E[322][0], bant: (E[277] || [1])[0], fark: (E[317] || [1])[0] === 2,
+            yer: E[324], uzunluk: E[325], metre: kose.metre * duzeyler.reduce((m, q, i) => (i ? m : q.en / E[256][0]), 1)
+          });
+          o = v.getUint32(o + 2 + n * 12, true);
+        }
+        return { url, kose, duzeyler, bas };
+      });
+      const blokOku = (t, d, k) => sakla(bloklar, `${t.url}|${d.en}|${k}`, 90, async () => {
+        const q = d.uzunluk[k];
+        if (!q) return null; // boş blok
+        const o = d.yer[k];
+        // Küçük görüntüler dosyanın başıyla birlikte gelmiş olabilir
+        const ham = o + q <= t.bas.byteLength ? t.bas.slice(o, o + q) : await parca(t.url, o, o + q - 1);
+        const akis = new Blob([ham]).stream().pipeThrough(new DecompressionStream('deflate'));
+        const b = new Uint8Array(await new Response(akis).arrayBuffer());
+        if (d.fark) {
+          const satir = d.blok * d.bant;
+          for (let y = 0; y < d.blok; y++) {
+            for (let i = y * satir + d.bant, son = (y + 1) * satir; i < son; i++) b[i] += b[i - d.bant];
+          }
+        }
+        return b;
+      });
+      // Görüntünün x0..x1, y0..y1 penceresini tek dizide toplar
+      async function pencere(t, d, x0, y0, x1, y1) {
+        const en = x1 - x0, B = d.blok, c = d.bant, sonuc = new Uint8Array(en * (y1 - y0) * c), isler = [];
+        for (let by = Math.floor(y0 / B); by * B < y1; by++) {
+          for (let bx = Math.floor(x0 / B); bx * B < x1; bx++) {
+            isler.push(blokOku(t, d, by * Math.ceil(d.en / B) + bx).then(b => {
+              if (!b) return;
+              const xa = Math.max(x0, bx * B), xb = Math.min(x1, (bx + 1) * B);
+              for (let y = Math.max(y0, by * B); y < Math.min(y1, (by + 1) * B); y++) {
+                const o = ((y - by * B) * B + xa - bx * B) * c;
+                sonuc.set(b.subarray(o, o + (xb - xa) * c), ((y - y0) * en + xa - x0) * c);
+              }
+            }));
+          }
+        }
+        await Promise.all(isler);
+        return sonuc;
+      }
+
+      // son://20261217/z/x/y : o günün fotoğrafını harita karosuna çevirir; çekilmeyen yer saydam kalır
+      maplibregl.addProtocol('son', async ({ url }) => {
+        const [gun, z, x, y] = url.slice('son://'.length).split('/').map((v, i) => (i ? Number(v) : v));
+        const n = 2 ** z, D = 16;
+        const yer = (u, v) => [(x + u) / n * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + v) / n))) * 180 / Math.PI];
+        const kume = new Set();
+        for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) kareler(...yer(i / 4, j / 4)).forEach(k => kume.add(k));
+        const fotolar = (await Promise.all([...kume].map(k => gununFotolari(k, gun)))).flat();
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const ctx = canvas.getContext('2d'), resim = ctx.createImageData(256, 256), p = resim.data;
+        const mpp = 40075016.7 * Math.cos(yer(0.5, 0.5)[1] * Math.PI / 180) / n / 256;
+        await Promise.all(fotolar.map(async ({ yol, dilim }) => {
+          const t = await tiffAc(`${S2}${yol}TCI.tif`);
+          const d = [...t.duzeyler].reverse().find(q => q.metre <= mpp * 1.25) || t.duzeyler[0];
+          // Karonun 17x17 noktasında görüntü konumu; aralar doğrusal doldurulur
+          const X = [], Y = [];
+          for (let j = 0; j <= D; j++) {
+            for (let i = 0; i <= D; i++) {
+              const [e, k] = utm(...yer(i / D, j / D), dilim);
+              X.push((e - t.kose.x) / d.metre - 0.5);
+              Y.push((t.kose.y - k) / d.metre - 0.5);
+            }
+          }
+          const x0 = Math.max(0, Math.floor(Math.min(...X))), y0 = Math.max(0, Math.floor(Math.min(...Y)));
+          const x1 = Math.min(d.en, Math.ceil(Math.max(...X)) + 2), y1 = Math.min(d.boy, Math.ceil(Math.max(...Y)) + 2);
+          if (x1 - x0 < 2 || y1 - y0 < 2) return;
+          const R = await pencere(t, d, x0, y0, x1, y1), en = x1 - x0, adim = 256 / D;
+          for (let v = 0; v < 256; v++) {
+            const j = Math.floor(v / adim), b = (v + 0.5) / adim - j;
+            for (let u = 0; u < 256; u++) {
+              const o = (v * 256 + u) * 4;
+              if (p[o + 3]) continue; // komşu fotoğraf zaten doldurdu
+              const i = Math.floor(u / adim), a = (u + 0.5) / adim - i, g = j * (D + 1) + i;
+              const ara = (M) => (M[g] * (1 - a) + M[g + 1] * a) * (1 - b) + (M[g + D + 1] * (1 - a) + M[g + D + 2] * a) * b;
+              const px = ara(X) - x0, py = ara(Y) - y0, ix = Math.floor(px), iy = Math.floor(py);
+              if (ix < 0 || iy < 0 || ix > en - 2 || iy > y1 - y0 - 2) continue;
+              const fx = px - ix, fy = py - iy, q = (iy * en + ix) * 3, w = q + en * 3;
+              if (!(R[q] + R[q + 1] + R[q + 2]) || !(R[w + 3] + R[w + 4] + R[w + 5])) continue; // çekim alanı dışı
+              for (let c = 0; c < 3; c++) {
+                p[o + c] = (R[q + c] * (1 - fx) + R[q + 3 + c] * fx) * (1 - fy) + (R[w + c] * (1 - fx) + R[w + 3 + c] * fx) * fy;
+              }
+              p[o + 3] = 255;
+            }
+          }
+        }));
+        ctx.putImageData(resim, 0, 0);
+        const blob = await new Promise((ok, hata) =>
+          canvas.toBlob(b => (b ? ok(b) : hata(new Error('Karo çizilemedi'))), 'image/png'));
+        return { data: await blob.arrayBuffer() };
+      });
+
+      // Noktanın 8 km çevresindeki bulut oranı; orası çekilmemişse null
+      const siniflar = new Map();
+      async function bulutOrani({ yol, dilim }, boylam, enlem) {
+        const { t, d, S } = await sakla(siniflar, yol, 120, async () => {
+          const t = await tiffAc(`${S2}${yol}SCL.tif`), d = t.duzeyler[t.duzeyler.length - 1];
+          return { t, d, S: await pencere(t, d, 0, 0, d.en, d.boy) };
+        });
+        const [e, k] = utm(boylam, enlem, dilim), r = Math.ceil(8000 / d.metre);
+        const cx = Math.floor((e - t.kose.x) / d.metre), cy = Math.floor((t.kose.y - k) / d.metre);
+        let bos = 0, bulut = 0, hepsi = 0;
+        for (let y = Math.max(0, cy - r); y <= Math.min(d.boy - 1, cy + r); y++) {
+          for (let x = Math.max(0, cx - r); x <= Math.min(d.en - 1, cx + r); x++) {
+            const s = S[y * d.en + x];
+            hepsi++;
+            if (s === 0) bos++;
+            else if (s >= 8 && s <= 10) bulut++;
+          }
+        }
+        return bos > hepsi / 3 || !hepsi ? null : bulut / (hepsi - bos);
+      }
+
+      // Bakılan yerin son üç aydaki çekimleri, eskiden yeniye
+      // İlk açık gün bulununca ilk(liste) çağrılır ki fotoğraf bütün liste beklenmeden gelsin
+      async function cekimler(boylam, enlem, ilk) {
+        const simdi = new Date();
+        const aylar = [0, 1, 2, 3].map(i => {
+          const t = new Date(Date.UTC(simdi.getUTCFullYear(), simdi.getUTCMonth() - i, 1));
+          return `${t.getUTCFullYear()}/${t.getUTCMonth() + 1}`;
+        });
+        for (const kare of kareler(boylam, enlem)) {
+          const hepsi = (await Promise.all(aylar.map(ay => ayListesi(kare, ay)))).flat()
+            .sort((a, b) => b.gun.localeCompare(a.gun));
+          const gunler = new Map();
+          const sirali = () => [...gunler.values()].sort((a, b) => a.gun.localeCompare(b.gun));
+          for (let i = 0; i < hepsi.length; i += 12) { // en yeniden başlayarak
+            await Promise.all(hepsi.slice(i, i + 12).map(async f => {
+              const bulut = await bulutOrani(f, boylam, enlem).catch(() => null);
+              if (bulut !== null && !(gunler.has(f.gun) && gunler.get(f.gun).bulut <= bulut)) gunler.set(f.gun, { gun: f.gun, bulut });
+            }));
+            if (ilk && [...gunler.values()].some(q => q.bulut <= 0.1)) {
+              ilk(sirali());
+              ilk = null;
+            }
+          }
+          if (gunler.size) return sirali();
+        }
+        return [];
+      }
+
+      let sonListe = [], sonSecili = null, sonElle = false, sonSira = 0;
+      function sonGoster() {
+        const c = sonListe[Number(sonGun.value)];
+        if (!c) return;
+        sonSecili = c.gun;
+        sonYazi.textContent = `${Number(c.gun.slice(6))} ${AYLAR[Number(c.gun.slice(4, 6))]}`;
+        const yuzde = Math.round(c.bulut * 100);
+        sonBilgi.textContent = `${c.gun.slice(0, 4)} · ${yuzde < 3 ? 'Bulutsuz' : `Bulut %${yuzde}`} · Copernicus Sentinel-2, 10 m ayrıntı`;
+      }
+      const sonKarosu = () => [`son://${sonSecili}/{z}/{x}/{y}`];
+      let cizilenGun = null;
+      function sonCiz() {
+        if (!state.son || !sonSecili) return;
+        if (!map.getSource('son')) {
+          map.addSource('son', { type: 'raster', tiles: sonKarosu(), tileSize: 128, minzoom: 8, maxzoom: 14 });
+          map.addLayer({ id: 'son-layer', type: 'raster', source: 'son' }, 'hillshade-layer');
+        } else if (cizilenGun !== sonSecili) map.getSource('son').setTiles(sonKarosu());
+        cizilenGun = sonSecili;
+        map.setLayoutProperty('son-layer', 'visibility', 'visible');
+      }
+      async function sonGuncelle() {
+        const sira = ++sonSira, c = map.getCenter();
+        if (!sonListe.length) sonBilgi.textContent = 'Son çekimler aranıyor…';
+        try {
+          const uygula = (liste) => {
+            if (sira !== sonSira || !state.son) return;
+            if (!liste.length) {
+              if (!sonListe.length) sonBilgi.textContent = 'Burası için yeni çekim yok.';
+              return;
+            }
+            sonListe = liste;
+            let i = liste.findIndex(q => q.gun === sonSecili);
+            // Elle seçilen gün korunur; yoksa bulutu az olan en yeni gün, o da yoksa en az bulutlu gün
+            if (i < 0 || (!sonElle && liste[i].bulut > 0.3)) {
+              sonElle = false;
+              i = liste.map(q => q.bulut <= 0.1).lastIndexOf(true);
+              if (i < 0) i = liste.reduce((en, q, k) => (q.bulut < liste[en].bulut ? k : en), 0);
+            }
+            sonGun.max = liste.length - 1;
+            sonGun.value = i;
+            sonGoster();
+            sonCiz();
+          };
+          uygula(await cekimler(c.lng, c.lat, sonSecili ? null : uygula));
+        } catch (err) {
+          if (sira === sonSira && state.son) sonBilgi.textContent = 'Fotoğraflar alınamadı, haritayı biraz kaydırıp tekrar deneyin.';
+        }
+      }
+      function sonAyarla(ac) {
+        state.son = ac;
+        btnSon.setAttribute('aria-pressed', ac);
+        document.getElementById('sonAyar').hidden = !ac;
+        if (!ac) {
+          sonSira++;
+          sonSecili = null;
+          sonElle = false;
+          sonListe = [];
+          sonYazi.textContent = '';
+          if (map.getLayer('son-layer')) map.setLayoutProperty('son-layer', 'visibility', 'none');
+        }
+      }
+      btnSon.addEventListener('click', () => {
+        if (!map.getLayer('arazi-layer')) return;
+        if (!state.son && typeof DecompressionStream === 'undefined') {
+          showToast('Bu özellik için iPhone yazılımının güncel olması gerekiyor.', 5000);
+          return;
+        }
+        sonAyarla(!state.son);
+        if (!state.son) return;
+        if (state.zaman) zamanAyarla(false);
+        setLayer('sat');
+        // Uzaktan bakılırken tek çekim küçük bir yama gibi kalır
+        if (map.getZoom() < 8.5) map.jumpTo({ zoom: 9.5 });
+        showToast('Başka bir gün için çubuğu kaydır.', 4000);
+        sonGuncelle();
+      });
+      let sonBekle = null;
+      sonGun.addEventListener('input', () => {
+        sonElle = true;
+        sonGoster();
+        clearTimeout(sonBekle);
+        sonBekle = setTimeout(sonCiz, 250);
+      });
+      let sonKaydir = null;
+      map.on('moveend', () => {
+        if (!state.son) return;
+        clearTimeout(sonKaydir);
+        sonKaydir = setTimeout(() => { if (state.son) sonGuncelle(); }, 400);
       });
 
       // --- Güneş ve dağ gölgesi ---

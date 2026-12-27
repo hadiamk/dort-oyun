@@ -1,0 +1,4 @@
+# Araç modelleri depoya girmez: yalnızca telefonda durur
+*.glb
+*.paket
+node_modules/
