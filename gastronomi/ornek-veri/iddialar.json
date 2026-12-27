@@ -1,0 +1,118 @@
+{
+  "_not": "Her iddia tek bir bilgi taşır. durum: 'alinti-var' = kaynağın alıntısı destekliyor; 'kaynak-araniyor' = ders kitabı düzeyinde genel bilgi, kaynağı henüz bağlanmadı ve kullanıcıya böyle gösterilir. 'yayin' durumunda iddia henüz yok.",
+  "fasulye-su-emilimi": {
+    "kisa": "Kuru fasulye suyu yavaş emer; ıslatma, suyun ortaya kadar ulaşmasına zaman tanır.",
+    "derin": "Bir çalışmada, denenen bütün fasulye çeşitlerinde en yüksek su alımına 12,5 saatte ulaşıldı. Suyun sıcaklığı, tanenin yaşı ve çeşidi süreyi değiştirebilir. Ne kadar su girdiğini evde ölçebilirsin: (ıslak ağırlık - kuru ağırlık) / kuru ağırlık.",
+    "kosullar": { "sure_saat": 12.5 }, "kavramlar": ["su-emilimi"], "kaynaklar": ["fasulye-nacl-scielo"], "durum": "alinti-var",
+    "eksik": "Yüzde kaç su girdiğine dair kaynaklı bir sayı henüz bulunamadı."
+  },
+  "fasulye-pektin": {
+    "kisa": "Fasulyeyi yumuşatan asıl olay, hücreleri birbirine yapıştıran pektinin çözünmesidir.",
+    "derin": "Pektin, bitki hücrelerinin arasındaki yapıştırıcıdır. Isı ve su onu çözünür hale getirir, hücreler birbirinden ayrılır. Kalsiyum ve magnezyum pektini çapraz bağlayıp sertleştirir; sert suyla geç pişmenin olası nedeni budur.",
+    "kavramlar": ["pektin", "hucre-duvari"], "kaynaklar": [], "durum": "kaynak-araniyor",
+    "eksik": "Arama sonucunda bir derleme bunu destekliyor, ama alıntının hangi yayına ait olduğu kesinleşmedi."
+  },
+  "nisasta-jelatinlesme": {
+    "kisa": "Nişasta tanecikleri suda ısınınca su çekip şişer ve düzenli yapısını kaybeder. Buna jelatinleşme denir.",
+    "derin": "Yeterli su yoksa jelatinleşme eksik kalır. Sıcaklık aralığı nişastanın bitkisine ve çeşidine göre değişir. Jelatinleşme, jelatinle (kolajenden oluşan protein) ilgili değildir.",
+    "kavramlar": ["nisasta", "jelatinlesme"], "kaynaklar": [], "durum": "kaynak-araniyor"
+  },
+  "karbonat-pektin": {
+    "kisa": "Karbonat (sodyum bikarbonat) suyu bazik yapar; pektin daha kolay çözünür ve fasulye daha çabuk yumuşar.",
+    "derin": "Siyah fasulyede yapılan bir çalışma, su alımında belirleyici olanın sodyum miktarı değil pH olduğunu, sodyum tuzlarının ise çözünen pektik madde miktarını etkilediğini bildirdi.",
+    "kosullar": { "ph": "bazik" }, "kavramlar": ["ph", "pektin"], "kaynaklar": ["siyah-fasulye-1979"], "durum": "alinti-var"
+  },
+  "karbonat-fazlasi": {
+    "kisa": "Fazla karbonat fasulyeyi dağıtır, sabunsu bir tat bırakabilir.",
+    "derin": "Bazik ortam bazı B vitaminlerinin (özellikle tiamin) kaybını da hızlandırır.",
+    "kavramlar": ["ph"], "kaynaklar": [], "durum": "kaynak-araniyor"
+  },
+  "tuz-fasulye": {
+    "kisa": "Islatma suyuna konan tuz fasulyeyi sertleştirmez; ölçümlerde pişme süresini kısalttı.",
+    "derin": "Çalışmadaki derişim litrede 56,5 g tuzdur ve mutfak için yüksektir. Daha düşük miktarda etkinin büyüklüğü ayrıca doğrulanmalı. Tuzu pişirme suyuna eklemek ayrı bir durumdur; aynı sonuç varsayılmamalı.",
+    "kosullar": { "nacl_g_l": 56.5 }, "kavramlar": ["tuz", "pektin"], "kaynaklar": ["fasulye-nacl-scielo"], "durum": "alinti-var", "duzelttigi_inanis": "Tuz fasulyeyi sertleştirir."
+  },
+  "fasulye-guvenlik": {
+    "kisa": "Fasulyeyi en az 10 dakika fokur fokur kaynat. Yavaş pişiriciye çiğ fasulye koyma.",
+    "derin": "Phaseolus vulgaris türü fasulyeler, çiğken mide ve bağırsağı bozan fitohemaglutinin (PHA) içerir. En yüksek miktar kırmızı barbunya tipindedir. Yavaş pişirilen yemeklerin iç sıcaklığı çoğu ölçümde 75 °C'yi geçmedi; bu yeterli değildir.",
+    "kosullar": { "sicaklik_c": 100, "en_az_dk": 10 }, "kavramlar": ["lektin"], "kaynaklar": ["fda-pha"], "durum": "alinti-var", "guvenlik": true
+  },
+  "asit-pektin": {
+    "kisa": "Domates ve salça asitlidir; erken eklenirse fasulyenin yumuşamasını yavaşlatır.",
+    "derin": "Asidik ortamda pektin daha zor çözünür. Bu yüzden asitli malzeme, fasulye yumuşadıktan sonra eklenir.",
+    "kosullar": { "ph": "asidik" }, "kavramlar": ["ph", "pektin"], "kaynaklar": [], "durum": "kaynak-araniyor"
+  },
+  "sogan-su-kaybi": {
+    "kisa": "Soğanın suyu buharlaşırken tavanın sıcaklığı düşük kalır; renk ancak su azalınca gelişir.",
+    "derin": "Yüzey ıslakken sıcaklık suyun kaynama noktası dolayında tutulur. Su azaldıkça şekerler ve amino asitler yoğunlaşır, yüzey daha çok ısınır.",
+    "kavramlar": ["buharlasma", "isi-transferi"], "kaynaklar": [], "durum": "kaynak-araniyor"
+  },
+  "maillard": {
+    "kisa": "Maillard reaksiyonu amino asitlerle indirgen şekerler arasında olur; kavrulmuş rengi ve kokuyu verir.",
+    "derin": "Hızını sıcaklık, süre, su aktivitesi ve pH belirler. Karamelizasyondan farkı, amino bileşiklerine ihtiyaç duymasıdır.",
+    "kavramlar": ["maillard"], "kaynaklar": ["maillard-2025"], "durum": "alinti-var", "karistirma": ["karamelizasyon"]
+  },
+  "karamelizasyon": {
+    "kisa": "Karamelizasyon, şekerin amino asit olmadan, yalnızca ısıyla parçalanmasıdır.",
+    "derin": "Genellikle Maillard'dan daha yüksek sıcaklık ister ve sıcaklığı şekerin türüne bağlıdır. 'Karamelize soğan' adı yanıltıcıdır: bu renkte Maillard'ın payı büyüktür.",
+    "kavramlar": ["karamelizasyon"], "kaynaklar": [], "durum": "kaynak-araniyor", "karistirma": ["maillard"],
+    "eksik": "Bulunan başlangıç sıcaklıkları zayıf kaynaklardandı; sayı bilerek yazılmadı."
+  },
+  "pirinc-yikama": {
+    "kisa": "Pirinci yıkamak pilavın yapışkanlığını sanıldığı kadar değiştirmez.",
+    "derin": "2019'da yayımlanan bir çalışmada yıkamanın pişmiş pirincin sertliğine ve yapışkanlığına anlamlı etkisi bulunmadı. Baldo ve Osmancık çeşitlerinde, kavurarak yapılan pilavda ayrıca denenmiş olduğuna dair kaynak henüz yok.",
+    "kavramlar": ["nisasta"], "kaynaklar": ["pirinc-yikama-2019"], "durum": "alinti-var", "duzelttigi_inanis": "Pilavı tane tane yapan, nişastanın yıkanmasıdır."
+  },
+  "pirinc-amiloz": {
+    "kisa": "Pilavın tane tane ya da yapışkan olmasını en çok pirincin çeşidi belirler.",
+    "derin": "Amiloz azaldıkça yapışkanlık artar. Pişerken suya geçen amilopektin miktarı da yapışkanlığı artırır.",
+    "kavramlar": ["amiloz", "amilopektin"], "kaynaklar": ["pirinc-yapiskanlik"], "durum": "alinti-var"
+  },
+  "demleme": {
+    "kisa": "Demleme sırasında tencerede kalan nem tanelere eşit dağılır.",
+    "derin": "Taneler dışta ıslak, içte daha kurudur; bekleme bu farkı azaltır. Pilav sıcak olduğu için nişastanın pişmesi de sürer.",
+    "kavramlar": ["su-emilimi"], "kaynaklar": [], "durum": "kaynak-araniyor"
+  },
+  "et-kolajen": {
+    "kisa": "Kısa pişirilen sote için kolajeni az, yumuşak bir parça seç.",
+    "derin": "Kolajen 53-63 °C arasında yapısını kaybeder, sonra lifler kısalır. Güçlü çapraz bağlı kolajen uzun ve nemli pişirmede jelatine dönüşür; soteye bu zaman yetmez.",
+    "kosullar": { "sicaklik_c": [53, 63] }, "kavramlar": ["kolajen", "denaturasyon"], "kaynaklar": ["tornberg-2005"], "durum": "alinti-var"
+  },
+  "et-su-kaybi": {
+    "kisa": "Et ısındıkça proteinleri büzülür ve su kaybeder; fazla pişen et kurur.",
+    "derin": "65 °C üzerindeki su kaybının kolajen büzülmesinden kaynaklandığı sık söylenir, ama 2018 tarihli bir derleme bu varsayımı destekleyen kanıt bulunmadığını yazıyor. Kas liflerindeki proteinlerin değişimi daha iyi bir açıklamadır.",
+    "kavramlar": ["denaturasyon", "su-kaybi"], "kaynaklar": ["kolajen-2018"], "durum": "alinti-var", "tartismali": true
+  },
+  "muhurleme": {
+    "kisa": "Yüksek ateşte mühürleme suyu içeri hapsetmez; amacı renk ve lezzettir.",
+    "derin": "Kabuk su geçirmez değildir. Tavayı doldurmak sıcaklığı düşürür, et suyunu salar ve kavrulmak yerine haşlanır.",
+    "kavramlar": ["maillard", "isi-transferi"], "kaynaklar": [], "durum": "kaynak-araniyor", "duzelttigi_inanis": "Mühürleme etin suyunu içeride tutar."
+  },
+  "mercimek-yumusama": {
+    "kisa": "Kırmızı mercimek kabuksuzdur; bu yüzden ıslatmadan çabuk pişer ve dağılır.",
+    "derin": "Pişerken hücre duvarındaki pektin çözünür, hücrelerin arası zayıflar. Aynı anda nişasta jelatinleşir, proteinler denatüre olur. Çorbanın kıvamı dağılan hücrelerden ve nişastadan gelir.",
+    "kavramlar": ["pektin", "jelatinlesme"], "kaynaklar": ["mercimek-2023"], "durum": "alinti-var",
+    "eksik": "Kabuklu ve kabuksuz mercimeğin pişme süresini karşılaştıran kaynak aranıyor."
+  },
+  "un-kavurma": {
+    "kisa": "Unu yağda kavurmak taneciklerini birbirinden ayırır; su eklenince topaklanma azalır.",
+    "derin": "Kavurma un kokusunu giderir, ama uzadıkça nişastanın kıvam verme gücü azalabilir.",
+    "kavramlar": ["nisasta"], "kaynaklar": [], "durum": "kaynak-araniyor"
+  },
+  "yumurta-pihtilasma": {
+    "kisa": "Yumurta tek bir sıcaklıkta pişmez; farklı proteinleri farklı sıcaklıklarda katılaşır.",
+    "derin": "Isı proteinlerin katlanmasını açar (denatürasyon), açılan zincirler birbirine tutunup suyu hapseden bir ağ kurar (pıhtılaşma). Fazla ısı ağı sıkar, su dışarı sızar ve omlet lastikleşir.",
+    "kavramlar": ["denaturasyon", "pihtilasma"], "kaynaklar": [], "durum": "kaynak-araniyor",
+    "eksik": "Sık verilen 61 °C (ovotransferrin) ve 84 °C (ovalbümin) değerleri aramada doğrulanamadı; o yüzden yazılmadı."
+  },
+  "yumurta-cirpma": {
+    "kisa": "Çırpmak sarı ile akı karıştırır ve az miktarda hava katar.",
+    "derin": "Omlet için uzun çırpma gerekmez; amaç köpük değil, homojen karışımdır.",
+    "kavramlar": ["emulsiyon"], "kaynaklar": [], "durum": "kaynak-araniyor"
+  },
+  "tereyagi-kopurme": {
+    "kisa": "Tereyağının köpürmesi içindeki suyun buharlaşmasıdır; köpük dinince sıcaklık hızla yükselir.",
+    "derin": "Sonraki esmerleşme, süt proteinleri ile laktoz arasındaki Maillard reaksiyonundandır.",
+    "kavramlar": ["buharlasma", "maillard"], "kaynaklar": [], "durum": "kaynak-araniyor"
+  }
+}

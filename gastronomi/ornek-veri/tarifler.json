@@ -1,0 +1,49 @@
+{
+  "_not": "Tarifler bu proje için yazıldı, hiçbir siteden veya veri setinden alınmadı. Miktar ve süreler başlangıç taslağıdır, mutfakta DENENMEDİ. sicaklik_c alanındaki null: ölçülmedi, ocak ayarıyla tarif edildi.",
+  "tarifler": [
+    { "id": "kuru-fasulye", "ad": "Kuru fasulye", "kategori": "bakliyat", "mutfak": "turk", "porsiyon": 6, "durum": "taslak",
+      "malzemeler": [
+        { "id": "kuru-fasulye", "miktar": 500, "birim": "g" }, { "id": "sogan", "miktar": 150, "birim": "g", "ev_olcusu": "1 büyük" },
+        { "id": "zeytinyagi", "miktar": 45, "birim": "ml" }, { "id": "domates-salcasi", "miktar": 30, "birim": "g" },
+        { "id": "tuz", "miktar": 10, "birim": "g" }, { "id": "karbonat", "miktar": 1, "birim": "g", "istege_bagli": true } ],
+      "adimlar": [
+        { "no": 1, "metin": "Fasulyeyi yıka, bol suda 12 saat ıslat. İstersen suya karbonat ekle.", "islem": "islatma", "malzemeler": ["kuru-fasulye", "karbonat"], "sicaklik_c": null, "sure_dk": [480, 750], "bilim": ["fasulye-su-emilimi", "tuz-fasulye", "karbonat-pektin"], "hatalar": ["karbonat-fazlasi"] },
+        { "no": 2, "metin": "Suyunu dök. Taze suyla en az 10 dakika fokur fokur kaynat, sonra kısık ateşte yumuşayana kadar pişir.", "islem": "haslama", "malzemeler": ["kuru-fasulye"], "sicaklik_c": 100, "sure_dk": [60, 120], "bilim": ["fasulye-guvenlik", "fasulye-pektin", "nisasta-jelatinlesme"], "bitti_isareti": "Tane iki parmak arasında kolayca ezilir." },
+        { "no": 3, "metin": "Ayrı tavada soğanı yağda pembeleşene kadar kavur.", "islem": "kavurma", "malzemeler": ["sogan", "zeytinyagi"], "sicaklik_c": null, "sure_dk": [8, 12], "bilim": [] },
+        { "no": 4, "metin": "Salçayı ekle, kokusu çıkınca hepsini yumuşamış fasulyeye kat. Tuzunu ver, 20 dakika daha pişir.", "islem": "kaynatma", "malzemeler": ["domates-salcasi", "tuz", "kuru-fasulye"], "sicaklik_c": 100, "sure_dk": [20, 30], "bilim": ["asit-pektin"] } ] },
+    { "id": "pirinc-pilavi", "ad": "Pirinç pilavı", "kategori": "pilav", "mutfak": "turk", "porsiyon": 4, "durum": "taslak",
+      "malzemeler": [
+        { "id": "pirinc-baldo", "miktar": 300, "birim": "g" }, { "id": "su", "miktar": 480, "birim": "ml" },
+        { "id": "tereyagi", "miktar": 40, "birim": "g" }, { "id": "tuz", "miktar": 6, "birim": "g" } ],
+      "adimlar": [
+        { "no": 1, "metin": "Pirinci su berraklaşana kadar yıka ve süz.", "islem": "yikama", "malzemeler": ["pirinc-baldo"], "sicaklik_c": null, "sure_dk": [2, 3], "bilim": ["pirinc-yikama", "pirinc-amiloz"] },
+        { "no": 2, "metin": "Tereyağını erit, pirinci ekleyip taneler yağla kaplanana kadar kavur.", "islem": "eritme", "malzemeler": ["tereyagi", "pirinc-baldo"], "sicaklik_c": null, "sure_dk": [3, 5], "bilim": [] },
+        { "no": 3, "metin": "Kaynar su ve tuzu ekle. Kapağı kapalı, kısık ateşte suyunu çekene kadar pişir.", "islem": "haslama", "malzemeler": ["pirinc-baldo", "su", "tuz"], "sicaklik_c": 100, "sure_dk": [12, 15], "bilim": ["nisasta-jelatinlesme"] },
+        { "no": 4, "metin": "Ocağı kapat, kapağın altına bez koyup demlendir.", "islem": "demleme", "malzemeler": ["pirinc-baldo"], "sicaklik_c": null, "sure_dk": [10, 15], "bilim": ["demleme"] } ] },
+    { "id": "et-sote", "ad": "Et sote", "kategori": "et", "mutfak": "turk", "porsiyon": 4, "durum": "taslak",
+      "malzemeler": [
+        { "id": "dana-bonfile", "miktar": 600, "birim": "g" }, { "id": "sogan", "miktar": 150, "birim": "g" }, { "id": "yesil-biber", "miktar": 100, "birim": "g" },
+        { "id": "domates", "miktar": 200, "birim": "g" }, { "id": "aycicek-yagi", "miktar": 30, "birim": "ml" }, { "id": "tuz", "miktar": 7, "birim": "g" } ],
+      "adimlar": [
+        { "no": 1, "metin": "Eti liflere dik, 2 cm küpler halinde doğra. Yüzeyini kâğıt havluyla kurula.", "islem": "dograma", "malzemeler": ["dana-bonfile"], "sicaklik_c": null, "sure_dk": [5, 10], "bilim": ["et-kolajen"] },
+        { "no": 2, "metin": "Tavayı iyice ısıt. Eti azar azar, tavayı doldurmadan kızart ve kenara al.", "islem": "muhurleme", "malzemeler": ["dana-bonfile", "aycicek-yagi"], "sicaklik_c": null, "sure_dk": [4, 6], "bilim": ["et-su-kaybi"] },
+        { "no": 3, "metin": "Aynı tavada soğan ve biberi kavur.", "islem": "kavurma", "malzemeler": ["sogan", "yesil-biber"], "sicaklik_c": null, "sure_dk": [6, 8], "bilim": [] },
+        { "no": 4, "metin": "Domatesi ekle, suyu azalınca eti geri koy, tuzla ve ısınınca ocaktan al.", "islem": "soteleme", "malzemeler": ["domates", "dana-bonfile", "tuz"], "sicaklik_c": null, "sure_dk": [5, 7], "bilim": ["et-su-kaybi"] } ] },
+    { "id": "mercimek-corbasi", "ad": "Mercimek çorbası", "kategori": "corba", "mutfak": "turk", "porsiyon": 6, "durum": "taslak",
+      "malzemeler": [
+        { "id": "kirmizi-mercimek", "miktar": 250, "birim": "g" }, { "id": "sogan", "miktar": 120, "birim": "g" }, { "id": "bugday-unu", "miktar": 15, "birim": "g" },
+        { "id": "tereyagi", "miktar": 30, "birim": "g" }, { "id": "su", "miktar": 1500, "birim": "ml" }, { "id": "tuz", "miktar": 10, "birim": "g" }, { "id": "limon", "miktar": 1, "birim": "adet", "istege_bagli": true } ],
+      "adimlar": [
+        { "no": 1, "metin": "Soğanı tereyağında kavur.", "islem": "kavurma", "malzemeler": ["sogan", "tereyagi"], "sicaklik_c": null, "sure_dk": [5, 7], "bilim": ["tereyagi-kopurme"] },
+        { "no": 2, "metin": "Unu ekle, kokusu gidene kadar karıştır.", "islem": "kavurma", "malzemeler": ["bugday-unu"], "sicaklik_c": null, "sure_dk": [1, 2], "bilim": ["un-kavurma"] },
+        { "no": 3, "metin": "Yıkanmış mercimeği ve suyu ekle, mercimek dağılana kadar pişir.", "islem": "haslama", "malzemeler": ["kirmizi-mercimek", "su"], "sicaklik_c": 100, "sure_dk": [20, 30], "bilim": ["mercimek-yumusama", "nisasta-jelatinlesme"] },
+        { "no": 4, "metin": "Blenderdan geçir, tuzunu ver. Limonu tabakta sık.", "islem": "ezme", "malzemeler": ["kirmizi-mercimek", "tuz", "limon"], "sicaklik_c": null, "sure_dk": [2, 3], "bilim": ["mercimek-yumusama"] } ] },
+    { "id": "omlet", "ad": "Omlet", "kategori": "kahvalti", "mutfak": "dunya", "porsiyon": 1, "durum": "taslak",
+      "malzemeler": [
+        { "id": "yumurta", "miktar": 3, "birim": "adet" }, { "id": "tereyagi", "miktar": 15, "birim": "g" }, { "id": "tuz", "miktar": 1.5, "birim": "g" } ],
+      "adimlar": [
+        { "no": 1, "metin": "Yumurtaları tuzla, ak ile sarı karışana kadar çırp.", "islem": "cirpma", "malzemeler": ["yumurta", "tuz"], "sicaklik_c": null, "sure_dk": [0.5, 1], "bilim": ["yumurta-cirpma"] },
+        { "no": 2, "metin": "Orta ateşte tereyağını erit, köpüğü dinince yumurtayı dök.", "islem": "eritme", "malzemeler": ["tereyagi"], "sicaklik_c": null, "sure_dk": [1, 2], "bilim": [] },
+        { "no": 3, "metin": "Kenarları ortaya çekerek pişir. Üstü hafif nemliyken katla ve hemen tabağa al.", "islem": "kizartma", "malzemeler": ["yumurta"], "sicaklik_c": null, "sure_dk": [1.5, 3], "bilim": ["yumurta-pihtilasma"] } ] }
+  ]
+}

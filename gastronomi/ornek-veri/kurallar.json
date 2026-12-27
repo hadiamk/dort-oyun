@@ -1,0 +1,10 @@
+{
+  "_not": "Genel bağlantılar: bir adımda bu işlem ve bu malzeme varsa iddia kendiliğinden gösterilir. Adımın kendi 'bilim' listesi her zaman önce gelir.",
+  "kurallar": [
+    { "islem": "kavurma", "malzeme": "sogan", "iddialar": ["sogan-su-kaybi", "maillard", "karamelizasyon"] },
+    { "islem": "islatma", "malzeme_grubu": "kuru-baklagil", "iddialar": ["fasulye-su-emilimi"] },
+    { "islem": "haslama", "malzeme": "kuru-fasulye", "iddialar": ["fasulye-guvenlik", "fasulye-pektin", "nisasta-jelatinlesme"] },
+    { "islem": "muhurleme", "malzeme_grubu": "et", "iddialar": ["muhurleme", "maillard"] },
+    { "islem": "eritme", "malzeme": "tereyagi", "iddialar": ["tereyagi-kopurme"] }
+  ]
+}
