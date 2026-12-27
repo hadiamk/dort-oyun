@@ -4,7 +4,7 @@ const Okey = (() => {
   const WHO = ['Sen', 'Ayşe', 'Kemal', 'Selin'], INK = ['kirmizi', 'siyahi', 'mavi', 'sari'], SAY = ['Kırmızı', 'Siyah', 'Mavi', 'Sarı'];
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let root, tool, S = null, saved = null, run = 0, setup = false, pick = null, warn = null, note = '', give = null, drag = null;
+  let root, tool, S = null, saved = null, run = 0, setup = false, pick = null, warn = null, note = '', give = null, drag = null, fresh = null;
 
   /* Okey yıldızla işaretlenir; sahte okey yerine geçtiği taşın sayısını gösterir. */
   const label = id => { const f = K.face(id, S.ok), t = id > 103 ? S.ok : K.print(id); return `${!f ? 'Okey, ' : id > 103 ? 'Sahte okey, ' : ''}${SAY[t.c]} ${t.n}`; };
@@ -53,28 +53,30 @@ const Okey = (() => {
     if (!h.includes(pick)) pick = null;
     const best = K.solve(h, S.ok), two = K.pairs(h, S.ok), inSet = new Set((S.sort === 'p' ? two : best.melds).flatMap(m => m.ids));
     give = playing ? K.offer(S, 0, S.sort) : null;
-    const open = S.opened[0], can = playing && open && pick !== null && h.length > 1 && K.spot(S, pick) >= 0, n = K.need(S);
+    const open = S.opened[0], fits = playing && open && pick !== null && h.length > 1, can = fits && K.live(S, pick), n = K.need(S);
 
     [1, 2, 3].forEach(p => {
-      const el = $('ok-p' + p), o = S.opened[p];
-      el.className = `oyuncu${S.turn === p && S.phase !== 'end' ? ' sira' : ''}`;
-      el.innerHTML = `<b>${WHO[p]}</b><span>${S.hands[p].length} taş${o ? o === 's' ? ', açtı' : ', çift açtı' : ''}</span><small>Ceza ${S.total[p] + (S.gain ? 0 : S.pen[p])}</small>`;
+      const el = $('ok-p' + p), o = S.opened[p], d = S.disc[p].at(-1);
+      el.className = `koltuk${S.turn === p && S.phase !== 'end' ? ' sira' : ''}`;
+      el.innerHTML = `<i class="yuz${o ? ' acti' : ''}" aria-hidden="true">${WHO[p][0]}</i><b>${WHO[p]}</b><span>${S.hands[p].length} taş${o ? o === 's' ? ', açtı' : ', çift' : ''}</span><small>Ceza ${S.total[p] + (S.gain ? 0 : S.pen[p])}</small>${d === undefined ? '' : `<span class="tas mini" role="img" aria-label="Son attığı ${label(d)}">${tile(d)}</span>`}`;
     });
-    $('ok-melds').innerHTML = S.melds.length ? S.melds.map((m, i) => `<div class="per${can && K.canAdd(m, pick, S.ok) ? ' uygun' : ''}" data-m="${i}" role="group" aria-label="${m.ids.map(label).join(', ')}">${m.ids.map(id => `<span class="tas">${tile(id)}</span>`).join('')}</div>`).join('')
+    $('ok-melds').innerHTML = S.melds.length ? S.melds.map((m, i) => `<div class="per${fits && K.canAdd(m, pick, S.ok) ? ' uygun' : ''}" data-m="${i}" role="group" aria-label="${m.ids.map(label).join(', ')}">${m.ids.map(id => `<span class="tas">${tile(id)}</span>`).join('')}</div>`).join('')
       : `<p>Henüz kimse açmadı.<br>Açmak için en az ${n.s} puanlık per ya da ${n.p} çift gerekir.</p>`;
     const from = S.disc[3].at(-1), wantDraw = mine && S.phase === 'draw';
-    $('ok-stock').innerHTML = `<span class="tas kapali">${S.stock.length}</span><small>Desteden çek</small>`;
+    $('ok-stock').innerHTML = `<span class="tas kapali">${S.stock.length}</span><small>Taş çek</small>`;
     $('ok-stock').disabled = !wantDraw;
-    $('ok-take').innerHTML = `<span class="tas${from === undefined ? ' bos' : ''}">${from === undefined ? '' : tile(from)}</span><small>Selin'in attığı</small>`;
+    $('ok-stock').setAttribute('aria-label', `Desteden taş çek, ${S.stock.length} taş kaldı`);
+    $('ok-take').innerHTML = `<span class="tas${from === undefined ? ' bos' : ''}">${from === undefined ? '' : tile(from)}</span><small>Yerden al</small>`;
     $('ok-take').disabled = !wantDraw || from === undefined;
     $('ok-take').setAttribute('aria-label', from === undefined ? 'Yerde taş yok' : `Yerden al: ${label(from)}`);
     $('ok-ind').innerHTML = `<span class="tas">${tile(S.ind)}</span><small>Gösterge</small>`;
     $('ok-okey').innerHTML = `<span class="tas"><b class="${INK[S.ok.c]}">${S.ok.n}</b><i class="${INK[S.ok.c]}">★</i></span><small>Okey</small>`;
-    const last = S.disc[0].at(-1);
-    $('ok-mine').innerHTML = `<span class="tas${last === undefined ? ' bos' : ''}">${last === undefined ? '' : tile(last)}</span><small>Senin attığın</small>`;
+    const last = S.disc[0].at(-1), ready = playing && S.must === null;
+    $('ok-mine').className = ready ? 'hazir' : '';
+    $('ok-mine').innerHTML = `<span class="tas${last === undefined ? ' bos' : ''}">${last === undefined ? '' : tile(last)}</span><small>${ready ? 'Buraya at' : 'Attığın'}</small>`;
 
     $('ok-rack').innerHTML = S.rack.map((id, i) => id === null ? `<span class="yuva" data-i="${i}"></span>`
-      : `<button type="button" class="tas${inSet.has(id) ? ' perde' : ''}${id === pick ? ' secili' : ''}${id === S.must ? ' alinan' : ''}${playing && open && K.live(S, id) ? ' islek' : ''}" data-i="${i}" data-id="${id}" aria-pressed="${id === pick}" aria-label="${label(id)}">${tile(id)}</button>`).join('');
+      : `<button type="button" class="tas${inSet.has(id) ? ' perde' : ''}${id === pick ? ' secili' : ''}${id === S.must ? ' alinan' : ''}${id === fresh ? ' yenitas' : ''}${playing && open && K.live(S, id) ? ' islek' : ''}" data-i="${i}" data-id="${id}" aria-pressed="${id === pick}" aria-label="${label(id)}">${tile(id)}${id === pick && playing && (can || S.must === null) ? `<em>${can ? 'İşle' : warn === id ? 'Yine de at' : 'At'}</em>` : ''}</button>`).join('');
 
     let msg = note;
     if (!msg) {
@@ -82,20 +84,16 @@ const Okey = (() => {
       else if (!mine) msg = `Sıra: ${WHO[S.turn]}`;
       else if (wantDraw) msg = 'Taş çek ya da yerden al';
       else if (S.must !== null) msg = 'Aldığın taşı kullanman gerekiyor';
-      else msg = 'Taş seç ve at';
+      else msg = pick === null ? 'Atmak için taşa iki kez dokun ya da sürükle' : can ? 'İşlemek için taşa bir daha dokun' : 'Atmak için taşa bir daha dokun';
     }
     if ($('ok-msg').textContent !== msg) $('ok-msg').textContent = msg;
     $('ok-sum').textContent = open ? (open === 's' ? `Açtın. Elinde ${h.length} taş` : `Çift açtın. Elinde ${h.length} taş`) : `Per ${best.sum} / ${n.s}, çift ${two.length} / ${n.p}`;
     $('ok-pen').textContent = `Ceza ${S.total[0] + (S.gain ? 0 : S.pen[0])}`;
 
     const act = $('ok-open');
-    act.dataset.do = can ? 'add' : 'lay';
-    act.textContent = can ? 'İşle' : !open ? give?.kind === 'p' ? `Çift aç (${give.sum})` : give ? `Aç (${give.sum})` : 'Aç' : 'Per indir';
-    act.disabled = !(can || give);
-    const back = playing && S.must !== null, out = $('ok-out');
-    out.dataset.do = back ? 'back' : 'out';
-    out.textContent = back ? 'Geri ver' : warn !== null && warn === pick ? 'Yine de at' : 'At';
-    out.disabled = !(back || (playing && pick !== null));
+    act.textContent = open ? 'Per indir' : give ? `${give.kind === 'p' ? 'Çift aç' : 'Aç'} (${give.sum})` : 'Aç';
+    act.disabled = !give;
+    $('ok-back').hidden = !(playing && S.must !== null);
 
     const end = S.phase === 'end', over = end && S.no >= HANDS;
     $('ok-dialog').hidden = !(end || setup);
@@ -145,35 +143,44 @@ const Okey = (() => {
     S = kat === undefined ? K.deal(S) : K.match(kat);
     S.rack = Array(SLOTS).fill(null); S.sort = 's';
     arrange('s');
-    pick = null; warn = null; note = ''; setup = false;
+    pick = null; warn = null; note = ''; fresh = null; setup = false;
     save(); go();
   }
 
-  function out() {
-    const id = pick, h = S.hands[0];
-    const bad = h.length > 1 && (K.face(id, S.ok) === null ? 'Bu okey. Atarsan 101 ceza yersin' : K.live(S, id) ? 'Bu taş yerdeki pere işliyor. Atarsan 101 ceza yersin' : '');
-    if (bad && warn !== id) { warn = id; note = bad; return draw(); }
-    if (h.length === 1 && !S.opened[0]) return;
-    warn = null; pick = null; note = '';
+  /* Cezalı taş ilk denemede atılmaz, uyarı çıkar */
+  function out(id) {
+    const h = S.hands[0];
+    if (S.must !== null) { note = 'Önce yerden aldığın taşı kullan ya da geri ver'; pick = id; return draw(); }
+    const bad = h.length > 1 && (K.face(id, S.ok) === null ? 'Bu okey, atarsan 101 ceza yersin' : K.live(S, id) ? 'İşlek taş, atarsan 101 ceza yersin' : '');
+    if (bad && warn !== id) { warn = id; pick = id; note = bad; return draw(); }
+    warn = null; pick = null; note = ''; fresh = null;
     K.discard(S, id); save(); go();
+  }
+  const canPlay = () => !setup && !S.turn && S.phase === 'play';
+
+  /* Taşı pere işler; to verilmezse uyan ilk pere */
+  function join(id, to) {
+    if (!S.opened[0]) note = 'Taş işlemek için önce açman gerekiyor';
+    else if (K.add(S, id, to)) { note = ''; pick = null; warn = null; save(); }
+    else note = 'Bu taş o pere uymuyor';
+    draw();
   }
 
   function press(what) {
     if (S.turn || setup || S.phase === 'end') return;
-    if (what === 'out') return out();
     note = ''; warn = null;
-    if (what === 'stock') { pick = K.draw(S); }
+    if (what === 'stock') { fresh = K.draw(S); }
     else if (what === 'take') {
-      if (K.canTake(S)) pick = K.take(S);
-      else { note = S.opened[0] ? 'Bu taşı şu an kullanamazsın' : 'Bu taşla açamıyorsun, desteden çek'; return draw(); }
+      if (K.canTake(S)) fresh = K.take(S);
+      else { note = S.opened[0] ? 'Bu taşı şu an kullanamazsın, desteden çek' : 'Bu taşla açamıyorsun, desteden çek'; return draw(); }
     }
     else if (what === 'back') { K.giveBack(S); pick = null; }
-    else if (what === 'add') { K.add(S, pick); pick = null; }
-    else if (what === 'lay' && give) { K.lay(S, give); pick = null; }
+    else if (what === 'lay' && give) { K.lay(S, give); pick = null; arrange(S.sort); }
     save(); draw();
   }
 
-  /* Istakada taş sürükleme; kısa dokunuş taşı seçer */
+  /* Taş sürükleme: ıstakada yer değiştirir, perin üstünde işler, orta şeritte atar.
+     Kısa dokunuş taşı seçer, seçili taşa ikinci dokunuş onu atar ya da işler. */
   function dragging(box) {
     const slot = e => {
       const r = box.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * ROW), y = Math.floor((e.clientY - r.top) / r.height * 3);
@@ -191,6 +198,7 @@ const Okey = (() => {
       drag.on = true;
       if (!drag.b.isConnected) drag.b = box.querySelector(`[data-id="${drag.id}"]`) || drag.b;
       drag.b.classList.add('tasinan');
+      root.classList.add('tasiyor');
       drag.b.style.transform = `translate(${dx}px,${dy}px)`;
     });
     const drop = e => {
@@ -200,7 +208,15 @@ const Okey = (() => {
       if (!d.on) return;
       box.dataset.moved = '1';
       setTimeout(() => delete box.dataset.moved, 0);
-      const to = e.type === 'pointerup' ? slot(e) : -1, from = S.rack.indexOf(d.id);
+      root.classList.remove('tasiyor');
+      d.b.style.pointerEvents = 'none';
+      const under = e.type === 'pointerup' ? document.elementFromPoint(e.clientX, e.clientY) : null;
+      if (under && canPlay() && S.hands[0].includes(d.id)) {
+        const m = under.closest('.per');
+        if (m) return join(d.id, +m.dataset.m);
+        if (under.closest('#ok-mid')) return out(d.id);
+      }
+      const to = under ? slot(e) : -1, from = S.rack.indexOf(d.id);
       if (to >= 0 && from >= 0 && to !== from) {
         /* Araya bırakılan taş, en yakın boşluğa kadar olanları kaydırır */
         const r = S.rack;
@@ -220,7 +236,12 @@ const Okey = (() => {
     box.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b || box.dataset.moved) return;
-      pick = pick === +b.dataset.id ? null : +b.dataset.id;
+      const id = +b.dataset.id;
+      if (id === pick && canPlay()) {
+        if (S.opened[0] && S.hands[0].length > 1 && K.live(S, id)) return join(id); /* okey yalnızca bilerek, perin üstüne konur */
+        return out(id);
+      }
+      pick = pick === id ? null : id;
       warn = null; if (!S.turn) note = '';
       draw();
     });
@@ -232,9 +253,9 @@ const Okey = (() => {
       <div id="ok-others">${[3, 2, 1].map(p => `<div id="ok-p${p}"></div>`).join('')}</div>
       <div id="ok-melds" aria-label="Yerdeki perler"></div>
       <div id="ok-mid"><button type="button" id="ok-take" data-do="take"></button><button type="button" id="ok-stock" data-do="stock"></button><div id="ok-ind"></div><div id="ok-okey"></div><div id="ok-mine"></div></div>
-      <div id="ok-info"><p id="ok-msg" role="status"></p><p><span id="ok-sum"></span><span id="ok-pen"></span></p></div>
+      <div id="ok-info"><p id="ok-msg" role="status"></p><p><span id="ok-sum"></span><span id="ok-pen"></span></p><button type="button" id="ok-back" hidden>Geri ver</button></div>
       <div id="ok-rack" role="group" aria-label="Istakan"></div>
-      <div id="ok-bar"><button type="button" data-sort="s">Per diz</button><button type="button" data-sort="p">Çift diz</button><button type="button" id="ok-open" data-do="lay"></button><button type="button" id="ok-out" data-do="out"></button></div>
+      <div id="ok-bar"><button type="button" data-sort="s">Per diz</button><button type="button" data-sort="p">Çift diz</button><button type="button" id="ok-open" data-do="lay"></button></div>
       <div id="ok-dialog" class="pencere" role="dialog" aria-label="101 Okey" hidden><div>
         <div id="ok-setup"><h2>Yeni maç</h2><p>${HANDS} el oynanır, en az cezası olan kazanır.</p>
           <button type="button" data-kat="0">Katlamasız<small>Herkes 101 ile açar</small></button>
@@ -257,6 +278,8 @@ const Okey = (() => {
       else if (b) { setup = false; go(); }
     });
     $('ok-next').addEventListener('click', () => { if (S.no >= HANDS) { setup = true; draw(); } else start(); });
+    $('ok-back').addEventListener('click', () => press('back'));
+    $('ok-melds').addEventListener('click', e => { const m = e.target.closest('.uygun'); if (m && pick !== null) join(pick, +m.dataset.m); });
     dragging($('ok-rack'));
   }
 
