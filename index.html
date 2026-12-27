@@ -2,15 +2,14 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Oyun Salonu</title>
-<meta name="claude:search" content="Oyun Salonu mobil oyun uygulaması. Tek oyunculu, internetsiz: Mayın Tarlası, Tavla, Batak, Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku. Turkish games: minesweeper, backgammon, spades, blackjack, poker, barbut, sudoku.">
+<title>Bilgi Yarışması</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Mayın Tarlası, Tavla, Batak, Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku. Tek oyunculu, internetsiz.">
-<meta name="theme-color" content="#1c0f0b">
+<meta name="description" content="Türkçe bilgi yarışması: altı konu, üç zorluk, jokerler. Yanında sekiz klasik oyun. İnternetsiz çalışır.">
+<meta name="theme-color" content="#10214a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Oyun Salonu">
+<meta name="apple-mobile-web-app-title" content="Bilgi Yarışması">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -19,12 +18,10 @@
 </head>
 <body>
 <main id="menu" class="screen">
-  <header>
-    <h1 tabindex="-1">Oyun Salonu</h1>
-    <p>Bir oyun seç</p>
-    <a class="harita" href="harita/">Türkiye haritası (internet ister)</a>
-  </header>
-  <nav aria-label="Oyunlar">
+  <section id="ev" aria-label="Bilgi yarışması"></section>
+  <section id="oyunlar" aria-label="Oyunlar" hidden>
+  <header><h1 tabindex="-1">Oyunlar</h1></header>
+  <div class="izgara">
     <a class="game" href="#mayin-tarlasi"><img src="resim/menu/mayin.webp" alt="" draggable="false"><span><b>Mayın Tarlası</b><small>Tek kişilik</small></span></a>
     <a class="game" href="#tavla"><img src="resim/menu/tavla.webp" alt="" draggable="false"><span><b>Tavla</b><small>Bilgisayara karşı</small></span></a>
     <a class="game" href="#batak"><img src="resim/menu/batak.webp" alt="" draggable="false"><span><b>Batak</b><small>3 rakibe karşı</small></span></a>
@@ -33,6 +30,12 @@
     <a class="game" href="#kilic"><img src="resim/menu/kilic.webp" alt="" draggable="false"><span><b>Kılıç</b><small>Kartla kumar</small></span></a>
     <a class="game" href="#barbut"><img src="resim/menu/barbut.webp" alt="" draggable="false"><span><b>Barbut</b><small>Zar kumarı</small></span></a>
     <a class="game" href="#sudoku"><img src="resim/menu/sudoku.webp" alt="" draggable="false"><span><b>Sudoku</b><small>Tek kişilik</small></span></a>
+  </div>
+  <a class="harita" href="harita/">Türkiye haritası (internet ister)</a>
+  </section>
+  <nav id="sekmeler" aria-label="Sekmeler">
+    <a href="#yarisma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300M12 18h.01M12 2.500l2.800 2.700 3.900-.1-.1 3.900L21.500 12l-2.900 3 .1 3.900-3.900-.1L12 21.500l-2.800-2.700-3.900.1.100-3.900L2.500 12l2.900-3-.1-3.900 3.900.1z"/></svg>Yarışma</a>
+    <a href="#oyunlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/></svg>Oyunlar</a>
   </nav>
 </main>
 
@@ -40,9 +43,10 @@
   <header>
     <button id="back" type="button">
       <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Ana menü
+      <span id="back-text">Oyunlar</span>
     </button>
   </header>
+  <section id="yr" aria-label="Yarış" hidden></section>
   <section id="mayin" aria-label="Mayın Tarlası" hidden></section>
   <section id="tv" aria-label="Tavla" hidden></section>
   <section id="bt" aria-label="Batak" hidden></section>
@@ -54,6 +58,9 @@
 </main>
 <script src="js/art.js"></script>
 <script src="js/ortak.js"></script>
+<script src="js/sorular.js"></script>
+<script src="js/yaris-kural.js"></script>
+<script src="js/yaris.js"></script>
 <script src="js/mayin.js"></script>
 <script src="js/tavla-kural.js"></script>
 <script src="js/tavla.js"></script>

@@ -1,18 +1,18 @@
 {
   "id": "./",
-  "name": "Oyun Salonu",
-  "short_name": "Oyun Salonu",
-  "description": "Mayın Tarlası, Tavla, Batak, Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku",
+  "name": "Bilgi Yarışması",
+  "short_name": "Bilgi Yarışması",
+  "description": "Türkçe bilgi yarışması ve sekiz klasik oyun, internetsiz",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#1c0f0b",
-  "theme_color": "#1c0f0b",
-  "categories": ["games"],
+  "background_color": "#10214a",
+  "theme_color": "#10214a",
+  "categories": ["games", "education"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/icon-512-maske.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

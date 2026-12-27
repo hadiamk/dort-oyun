@@ -6,6 +6,7 @@ function yukle(dosyalar, ad) {
   const depo = new Map();
   const localStorage = { getItem: k => depo.get(k) ?? null, setItem: (k, v) => depo.set(k, String(v)), removeItem: k => depo.delete(k) };
   const kapsam = vm.createContext({ crypto: globalThis.crypto, localStorage, structuredClone, setTimeout, console });
+  kapsam.window = kapsam;
   return vm.runInContext(`${dosyalar.map(oku).join('\n;')}\n;${ad}`, kapsam);
 }
 module.exports = { KOK, oku, yukle };
