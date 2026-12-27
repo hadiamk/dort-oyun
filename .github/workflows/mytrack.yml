@@ -1,0 +1,19 @@
+name: MyTrack
+on:
+  push:
+    paths: ["MyTrack/**", ".github/workflows/mytrack.yml"]
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ortam
+        run: |
+          sw_vers; ls /Applications | grep Xcode; xcodebuild -version; swift --version; xcrun simctl list devices available | head -40
+          echo "::notice title=ortam::$(xcodebuild -version | tr '\n' ' ')"
+      - run: xcrun simctl list runtimes > envinfo.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: envinfo.txt }
