@@ -118,7 +118,7 @@
     }
 
     .kat-btn {
-      flex: 1 1 0;
+      flex: 1 1 auto;
       padding: 6px 2px;
       border-radius: 8px;
       font-size: 12px;
@@ -189,13 +189,15 @@
 
       <!-- Arazi görünümü ve yükseklik katı -->
       <div class="flex items-center gap-1.5 pointer-events-auto">
-        <button id="btnArazi" aria-pressed="false" class="glass shrink-0 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 active:scale-95 transition">Arazi</button>
+        <button id="btnArazi" aria-pressed="true" class="glass shrink-0 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 active:scale-95 transition">Arazi</button>
         <div role="group" aria-label="Yükseklik abartma" class="glass flex flex-1 max-w-md rounded-xl p-1">
           <button data-kat="1" class="kat-btn">Gerçek</button>
-          <button data-kat="2" class="kat-btn">2 kat</button>
-          <button data-kat="3" class="kat-btn">3 kat</button>
-          <button data-kat="4" class="kat-btn">4 kat</button>
-          <button data-kat="5" class="kat-btn">5 kat</button>
+          <button data-kat="2" class="kat-btn">2x</button>
+          <button data-kat="3" class="kat-btn">3x</button>
+          <button data-kat="4" class="kat-btn">4x</button>
+          <button data-kat="5" class="kat-btn">5x</button>
+          <button data-kat="10" class="kat-btn">10x</button>
+          <button data-kat="20" class="kat-btn">20x</button>
         </div>
       </div>
     </div>
@@ -269,9 +271,9 @@
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs text-slate-300 font-medium">Altlık Katman</span>
           <div class="flex bg-slate-900/80 p-1 rounded-xl border border-slate-700/60">
-            <button id="btnLayerOsm" class="px-3 py-1 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition">Sokak / Topo</button>
+            <button id="btnLayerOsm" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition">Sokak / Topo</button>
             <button id="btnLayerSat" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition">Uydu</button>
-            <button id="btnLayerArazi" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition">Arazi</button>
+            <button id="btnLayerArazi" class="px-3 py-1 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition">Arazi</button>
           </div>
         </div>
 
@@ -281,7 +283,7 @@
             <span class="text-slate-300 font-medium">Yükseklik Abartma (3D)</span>
             <span id="exagVal" class="text-sky-400 font-bold tabular-nums">2.0x</span>
           </div>
-          <input id="sliderExag" type="range" min="1" max="5" step="0.1" value="2" class="custom-slider" />
+          <input id="sliderExag" type="range" min="1" max="20" step="0.1" value="2" class="custom-slider" />
         </div>
 
         <!-- Eğim (Pitch) ve Yön (Bearing) -->
@@ -359,7 +361,7 @@
       // Uygulama Durumu
       let state = {
         is3D: true,
-        layer: 'osm', // 'osm' | 'sat' | 'arazi'
+        layer: 'arazi', // 'osm' | 'sat' | 'arazi'
         mode: 'query', // 'query' | 'profile'
         sheetOpen: false,
         exaggeration: 2,
@@ -538,9 +540,9 @@
             }
           },
           layers: [
-            { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'visible' } },
+            { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'none' } },
             { id: 'sat-layer', type: 'raster', source: 'sat', layout: { visibility: 'none' } },
-            { id: 'arazi-layer', type: 'raster', source: 'arazi', layout: { visibility: 'none' } },
+            { id: 'arazi-layer', type: 'raster', source: 'arazi', layout: { visibility: 'visible' } },
             {
               id: 'hillshade-layer',
               type: 'hillshade',
@@ -548,7 +550,7 @@
               paint: {
                 'hillshade-shadow-color': '#0b1120',
                 'hillshade-highlight-color': '#e2e8f0',
-                'hillshade-exaggeration': 0.35
+                'hillshade-exaggeration': 0.6
               }
             }
           ],
@@ -783,6 +785,9 @@
         sheetChevron.style.transform = state.sheetOpen ? 'rotate(180deg)' : 'rotate(0deg)';
       });
 
+      // 5 katın üstünde kamera dağın içinde kalmasın diye uzaklaşma miktarı
+      const katUzakligi = (kat) => (kat > 5 ? Math.log2(kat / 5) * 1.2 : 0);
+
       // Hızlı Bölge Seçiciler
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -790,7 +795,7 @@
           if (!p) return;
           map.flyTo({
             center: p.center,
-            zoom: p.zoom,
+            zoom: p.zoom - (state.is3D ? katUzakligi(state.exaggeration) : 0),
             pitch: state.is3D ? p.pitch : 0,
             bearing: p.bearing,
             duration: 1400,
@@ -880,8 +885,12 @@
       }
       sliderExag.addEventListener('input', (e) => setExaggeration(parseFloat(e.target.value)));
       katButtons.forEach(b => b.addEventListener('click', () => {
+        const eski = state.is3D ? katUzakligi(state.exaggeration) : 0;
+        const pitch = state.is3D ? map.getPitch() : 58;
         setExaggeration(Number(b.dataset.kat));
         if (!state.is3D) set3D(true); // kat farkı yalnızca 3D'de görünür
+        const fark = eski - katUzakligi(state.exaggeration);
+        if (fark) map.easeTo({ zoom: map.getZoom() + fark, pitch, duration: 600 });
       }));
       setExaggeration(state.exaggeration);
 
