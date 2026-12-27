@@ -17,7 +17,7 @@
 | **Turkish Recipe Corpus** (Ethosoft) | 74.768 Türkçe tarif; adındaki "30K" güncel değil | Parquet, açık indirme | CC BY 4.0 yazıyor, tariflerin nereden geldiği yazmıyor | Yalnızca yerel analiz |
 | **Turkish Recipes 175K** (mmkocak) | 174.975 Türkçe tarif | JSONL, yaklaşık 474 MB, açık indirme | Apache 2.0 yazıyor, kaynak siteler ve yazarlar bilerek silinmiş | Yalnızca yerel analiz |
 | **Turkish Cuisine Canonical Dataset** | Bu adla bir set bulamadım (Hugging Face, Kaggle, GitHub, Zenodo, web) | - | - | Bağlantısı sende varsa gönder |
-| **GOS** | 534 yemek kartı (çoğu Kolombiya, Çin, Peru), 144 malzeme, 30 aroma maddesi. Dosya adlarında Türk yemeği yok | Markdown ve JSON, GitHub | AGPL 3.0 veya sonrası; lisansı 2026'da üç kez değişmiş | İçeri alınmayacak, şemasından fikir alınabilir |
+| **GOS** | 534 yemek kartı (en çok Kolombiya, Meksika, Amerika, Brezilya), 144 malzeme, 30 aroma maddesi. Türk yemeği bulamadım | Markdown ve JSON, GitHub | AGPL 3.0 veya sonrası; lisansı 2026'da üç kez değişmiş | İçeri alınmayacak, şemasından fikir alınabilir |
 | **FooDB** | Gıdaların kimyasal bileşenleri; pişirme süreci bilgisi değil | CSV, JSON, XML, SQL olduğu belirtiliyor | Ticari kullanım izne bağlı; kendi lisans sayfasını okuyamadım | Sonraki aşamada aroma bileşikleri için aday |
 | **Food Material Properties Database** | Depoda **yalnızca README var**, veri dosyası yok | - | CC0 yazıyor | Şu an kullanılamaz, şeması iyi bir örnek |
 
