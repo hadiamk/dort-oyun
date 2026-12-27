@@ -128,6 +128,14 @@
       white-space: nowrap;
       color: #cbd5e1;
     }
+    .konum-nokta {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25), 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
     .ad-btn {
       padding: 10px 9px;
       white-space: nowrap;
@@ -174,6 +182,12 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnKonum" aria-label="Konumuma git"
+                  class="glass rounded-xl p-2 text-sky-300 active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m3 11 19-9-9 19-2-8-8-2z"/>
+            </svg>
+          </button>
           <button id="btnViewToggle"
                   class="glass rounded-xl px-3 py-2 text-xs font-semibold text-sky-300 active:scale-95 transition flex items-center gap-1.5">
             <span id="viewToggleLabel">3D</span>
@@ -242,7 +256,7 @@
            class="fixed bottom-0 left-0 right-0 z-20 max-w-2xl mx-auto sheet-transition"
            style="padding-bottom: calc(var(--sab) + 8px); padding-left: calc(var(--sal) + 10px); padding-right: calc(var(--sar) + 10px);">
     <!-- Harita sağlayıcılarının zorunlu tuttuğu kaynak gösterimi -->
-    <p class="text-[10px] text-right mb-1"><span class="glass rounded-lg px-2 py-0.5 text-slate-200"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · © Esri · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen / AWS</a> · <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a></span></p>
+    <p class="text-[10px] text-right mb-1"><span class="glass rounded-lg px-2 py-0.5 text-slate-200"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · © Esri · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen / AWS</a> · <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> · <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet</a></span></p>
     <div class="glass rounded-3xl overflow-hidden">
       <!-- Tutamaç ve Özet Satırı -->
       <div id="sheetHeader" class="px-4 py-3 flex items-center justify-between cursor-pointer select-none">
@@ -332,6 +346,9 @@
         </div>
         <p>
           Yerleşim, dağ, ova, vadi ve akarsu adları tüm Türkiye için <a class="text-sky-300 underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL, Overture Maps üzerinden) ve <a class="text-sky-300 underline" href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) kayıtlarından alınmıştır. Kaynaklarda adı olmayan tepeler yalnızca rakımıyla gösterilir. 2x üstünde 3D yüzey yumuşatılır; rakım ve profil her zaman ham veriden okunur.
+        </p>
+        <p>
+          Deniz derinliği, dokunulan noktanın koordinatı <a class="text-sky-300 underline" href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet Bathymetry</a> servisine sorularak alınır. Seyir (denizcilik) için kullanılmaz. Konumun kaydedilmez.
         </p>
         <p class="text-amber-300/90">
           <strong>Not:</strong> İstanbul Büyükşehir Belediyesi (İBB) 1m DTM/DSM ve LiDAR nokta bulutu verileri kamuya açık doğrudan indirme olarak sunulmadığından, erişilebilen en iyi ücretsiz açık veri entegre edilmiştir. Sahte/rastgele rakım verisi yoktur.
@@ -834,6 +851,24 @@
         mobileElev.textContent = 'Rakım: -- m';
         mobileCoord.textContent = 'Haritada bir noktaya dokunun';
       }
+      // Deniz derinliği (m, artı değer). Önce EMODnet, olmazsa kaba küresel veri; bilinmiyorsa null
+      async function getDepthAt(lng, lat) {
+        try {
+          const kes = new AbortController();
+          const sure = setTimeout(() => kes.abort(), 8000);
+          const geom = encodeURIComponent(`POINT(${lng.toFixed(5)} ${lat.toFixed(5)})`);
+          const yanit = await fetch(`https://rest.emodnet-bathymetry.eu/depth_sample?geom=${geom}`, { signal: kes.signal })
+            .finally(() => clearTimeout(sure));
+          if (!yanit.ok) throw new Error('EMODnet yanıt vermedi');
+          const d = await yanit.json();
+          if (typeof d.avg !== 'number') throw new Error('EMODnet verisi yok');
+          return d.avg < -0.5 ? { metre: -d.avg, olcum: d.interpolationType === false } : null;
+        } catch (err) {
+          const e = await getElevationAt(lng, lat, 10); // 10. kademede deniz tabanı da var
+          return e < -0.5 ? { metre: -e, olcum: false } : null;
+        }
+      }
+
       async function handleQueryPoint(lngLat) {
         const seq = ++querySeq;
         try {
@@ -841,12 +876,32 @@
           badgeElev.textContent = '...';
           const elev = await getElevationAt(lngLat.lng, lngLat.lat);
           if (seq !== querySeq) return; // bu arada başka noktaya dokunuldu
-          const elevStr = `${Math.round(elev)} m`;
           const coordStr = `${lngLat.lat.toFixed(5)}°K, ${lngLat.lng.toFixed(5)}°D`;
+          let baslik = 'Gerçek Rakım (Terrarium)', deger = `${elev.toFixed(1)} metre`, not = '';
+          let kisa = `${Math.round(elev)} m`, ozet = `Rakım: ${kisa}`;
 
-          badgeElev.textContent = elevStr;
+          if (elev <= 0) { // veride deniz yüzeyi 0 m'dir
+            mobileElev.textContent = 'Derinlik soruluyor...';
+            const derinlik = await getDepthAt(lngLat.lng, lngLat.lat);
+            if (seq !== querySeq) return;
+            baslik = 'Deniz Derinliği';
+            if (derinlik) {
+              const m = derinlik.metre < 10 ? derinlik.metre.toFixed(1) : Math.round(derinlik.metre);
+              deger = `${m} metre`;
+              not = derinlik.olcum ? 'Ölçüme dayalı (EMODnet)' : 'Yaklaşık değer';
+              kisa = `-${m} m`;
+              ozet = `Derinlik: ${m} m`;
+            } else {
+              deger = 'Veri yok';
+              not = 'Bu noktanın derinliği bilinmiyor';
+              kisa = '-- m';
+              ozet = 'Derinlik: veri yok';
+            }
+          }
+
+          badgeElev.textContent = kisa;
           badgeCoord.textContent = coordStr;
-          mobileElev.textContent = `Rakım: ${elevStr}`;
+          mobileElev.textContent = ozet;
           mobileCoord.textContent = coordStr;
 
           queryMarker = new maplibregl.Marker({ color: '#38bdf8' })
@@ -857,8 +912,9 @@
             .setLngLat(lngLat)
             .setHTML(`
               <div class="text-xs leading-snug">
-                <div class="text-[10px] text-sky-400 font-semibold uppercase tracking-wide">Gerçek Rakım (Terrarium)</div>
-                <div class="text-lg font-bold text-white">${elev.toFixed(1)} metre</div>
+                <div class="text-[10px] text-sky-400 font-semibold uppercase tracking-wide">${baslik}</div>
+                <div class="text-lg font-bold text-white">${deger}</div>
+                ${not && `<div class="text-[11px] text-slate-200">${not}</div>`}
                 <div class="text-[10px] text-slate-300 mt-0.5 tabular-nums">${coordStr}</div>
               </div>
             `)
@@ -1025,14 +1081,48 @@
       // 5 katın üstünde kamera dağın içinde kalmasın diye uzaklaşma miktarı
       const katUzakligi = (kat) => (kat > 5 ? Math.log2(kat / 5) * 1.2 : 0);
 
+      // Konumum: konum yalnızca bu sayfada kullanılır, kaydedilmez
+      let konumIsareti = null;
+      const btnKonum = document.getElementById('btnKonum');
+      btnKonum.addEventListener('click', () => {
+        if (!navigator.geolocation) { showToast('Bu tarayıcı konum vermiyor.'); return; }
+        btnKonum.disabled = true;
+        showToast('Konumun bulunuyor...', 15000);
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+          btnKonum.disabled = false;
+          const yer = new maplibregl.LngLat(coords.longitude, coords.latitude);
+          if (!konumIsareti) {
+            const nokta = document.createElement('div');
+            nokta.className = 'konum-nokta';
+            nokta.setAttribute('aria-label', 'Konumun');
+            konumIsareti = new maplibregl.Marker({ element: nokta }).setLngLat(yer).addTo(map);
+          }
+          konumIsareti.setLngLat(yer);
+          // flyTo değil: uçuşta kamera eski yerin yüksekliğinde kalıp dağın altında bitiyor
+          map.jumpTo({ center: yer, zoom: 14 - (state.is3D ? katUzakligi(state.exaggeration) : 0) });
+          showToast(`Buradasın (yaklaşık ${Math.round(coords.accuracy)} m hata payı)`);
+          if (state.mode === 'query') {
+            clearQuery();
+            handleQueryPoint(yer);
+          }
+        }, (hata) => {
+          btnKonum.disabled = false;
+          showToast(hata.code === hata.PERMISSION_DENIED
+            ? 'Konum izni kapalı. Ayarlar > Gizlilik > Konum Servisleri > Safari'
+            : 'Konum bulunamadı, tekrar deneyin.', 5000);
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+      });
+
       // 3D / 2D Geçişi
       const viewToggleLabel = document.getElementById('viewToggleLabel');
+      // freezeElevation olmazsa MapLibre 4 yükseklik kilidini animasyon sonunda açmıyor;
+      // sonra yüksek bir yere gidilince kamera yerin altında kalıyor
       function set3D(on) {
         state.is3D = on;
         viewToggleLabel.textContent = on ? '3D' : '2D';
         if (on) {
           map.setTerrain({ source: araziKaynagi(state.exaggeration), exaggeration: state.exaggeration });
-          map.easeTo({ pitch: 58, duration: 600 });
+          map.easeTo({ pitch: 58, duration: 600, freezeElevation: true });
         } else {
           map.setTerrain(null);
           map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
@@ -1107,7 +1197,7 @@
         setExaggeration(Number(b.dataset.kat));
         if (!state.is3D) set3D(true); // kat farkı yalnızca 3D'de görünür
         const fark = eski - katUzakligi(state.exaggeration);
-        if (fark) map.easeTo({ zoom: map.getZoom() + fark, pitch, duration: 600 });
+        if (fark) map.easeTo({ zoom: map.getZoom() + fark, pitch, duration: 600, freezeElevation: true });
       }));
       setExaggeration(state.exaggeration);
 
