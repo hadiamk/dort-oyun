@@ -23,6 +23,10 @@ h1:focus,h2:focus{outline:none}
 header{background:var(--red);padding:calc(var(--t) + 14px) calc(var(--r) + 20px) 14px var(--l)}
 #menu header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 16px}
 h1{font-size:36px;line-height:1.05;font-weight:700}
+.harita{flex-basis:100%;margin-top:10px;padding:11px 14px;border-radius:6px;background:#0003;color:#fff;font-weight:700;text-decoration:none}
+.harita::after{content:"›";float:right}
+.harita:active{background:#0005}
+.harita:focus-visible{outline:3px solid #ffd84a}
 
 /* Ana menü: her oyun kendi masasının renginde bir şerit */
 nav{flex:1;display:grid;grid-template-rows:repeat(4,minmax(112px,1fr))}
