@@ -129,14 +129,15 @@
       color: #cbd5e1;
     }
     .ad-btn {
-      padding: 8px 12px;
+      padding: 10px 9px;
+      white-space: nowrap;
       border-radius: 12px;
       font-size: 12px;
       font-weight: 600;
       color: #e2e8f0;
     }
     .ad-btn[aria-pressed="true"]::before { content: "✓ "; }
-    .kat-btn[aria-pressed="true"], #btnArazi[aria-pressed="true"], .ad-btn[aria-pressed="true"] {
+    .kat-btn[aria-pressed="true"], .ad-btn[aria-pressed="true"] {
       background: #38bdf8;
       color: #020617;
     }
@@ -187,10 +188,9 @@
         </div>
       </div>
 
-      <!-- Arazi görünümü ve yükseklik katı -->
+      <!-- Yükseklik katı -->
       <div class="flex items-center gap-1.5 pointer-events-auto">
-        <button id="btnArazi" aria-pressed="true" class="glass shrink-0 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 active:scale-95 transition">Arazi</button>
-        <div role="group" aria-label="Yükseklik abartma" class="glass flex flex-1 max-w-md rounded-xl p-1">
+        <div role="group" aria-label="Yükseklik abartma" class="glass flex flex-1 rounded-xl p-1">
           <button data-kat="1" class="kat-btn">Gerçek</button>
           <button data-kat="2" class="kat-btn">2x</button>
           <button data-kat="3" class="kat-btn">3x</button>
@@ -201,10 +201,15 @@
         </div>
       </div>
 
-      <!-- Ad tuşları: her harita türünde geçerli -->
+      <!-- Harita türü ve her türde geçerli ad tuşları -->
       <div class="flex items-center gap-1.5 pointer-events-auto">
-        <button id="btnYerAd" aria-pressed="true" class="ad-btn glass">Yer adları</button>
-        <button id="btnDogaAd" aria-pressed="true" class="ad-btn glass">Dağ, tepe, su adları</button>
+        <div role="group" aria-label="Harita türü" class="glass flex flex-1 rounded-xl p-1">
+          <button id="btnLayerArazi" aria-pressed="true" class="kat-btn">Arazi</button>
+          <button id="btnLayerSat" aria-pressed="false" class="kat-btn">Uydu</button>
+          <button id="btnLayerOsm" aria-pressed="false" class="kat-btn">Sokak</button>
+        </div>
+        <button id="btnYerAd" aria-pressed="true" aria-label="Yer adları" class="ad-btn glass">Yerler</button>
+        <button id="btnDogaAd" aria-pressed="true" aria-label="Dağ, tepe ve su adları" class="ad-btn glass">Dağ, su</button>
       </div>
     </div>
   </header>
@@ -271,16 +276,6 @@
                   class="py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-slate-800/60 border-slate-700 text-slate-300">
             📈 Profil Analizi (2 Nokta)
           </button>
-        </div>
-
-        <!-- Altlık Harita Seçimi -->
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs text-slate-300 font-medium">Altlık Katman</span>
-          <div class="flex bg-slate-900/80 p-1 rounded-xl border border-slate-700/60">
-            <button id="btnLayerOsm" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition">Sokak / Topo</button>
-            <button id="btnLayerSat" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-300 transition">Uydu</button>
-            <button id="btnLayerArazi" class="px-3 py-1 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition">Arazi</button>
-          </div>
         </div>
 
         <!-- Yükseklik Abartma (Exaggeration) -->
@@ -1062,26 +1057,21 @@
       document.getElementById('btnClearProfile').addEventListener('click', clearProfile);
 
       // Altlık Katman Değiştirme
-      const btnArazi = document.getElementById('btnArazi');
       const layerButtons = {
         osm: document.getElementById('btnLayerOsm'),
         sat: document.getElementById('btnLayerSat'),
         arazi: document.getElementById('btnLayerArazi')
       };
-      let oncekiAltlik = 'osm';
       function setLayer(name) {
-        if (name !== 'arazi') oncekiAltlik = name;
         state.layer = name;
         Object.entries(layerButtons).forEach(([key, btn]) => {
           const on = key === name;
           map.setLayoutProperty(`${key}-layer`, 'visibility', on ? 'visible' : 'none');
-          btn.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold transition ' +
-            (on ? 'bg-sky-500 text-slate-950' : 'text-slate-300');
+          btn.setAttribute('aria-pressed', on);
         });
         gorunurluk();
         Object.entries(GOLGE[name === 'arazi' ? 'arazi' : 'diger']).forEach(([ozellik, deger]) =>
           map.setPaintProperty('hillshade-layer', ozellik, deger));
-        btnArazi.setAttribute('aria-pressed', name === 'arazi');
       }
       // Stil yüklenmeden dokunulursa seçim yüklenince uygulanır
       const chooseLayer = (name) => {
@@ -1089,7 +1079,6 @@
         else map.once('style.load', () => setLayer(name));
       };
       Object.keys(layerButtons).forEach(key => layerButtons[key].addEventListener('click', () => chooseLayer(key)));
-      btnArazi.addEventListener('click', () => chooseLayer(state.layer === 'arazi' ? oncekiAltlik : 'arazi'));
 
       // Yükseklik katı: üstteki tuşlar ve paneldeki sürgü birlikte çalışır
       const sliderExag = document.getElementById('sliderExag');
