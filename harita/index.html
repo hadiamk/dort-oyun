@@ -562,7 +562,12 @@
           'hillshade-shadow-color': '#6b6354', 'hillshade-highlight-color': '#fffdf6',
           'hillshade-accent-color': '#8a8070', 'hillshade-exaggeration': 0.5
         },
-        diger: {
+        // Uydunun kendi gölgesi var; üstüne koyu gölge binip netliği bozmasın
+        sat: {
+          'hillshade-shadow-color': '#0b1120', 'hillshade-highlight-color': '#e2e8f0',
+          'hillshade-accent-color': '#000000', 'hillshade-exaggeration': 0.1
+        },
+        osm: {
           'hillshade-shadow-color': '#0b1120', 'hillshade-highlight-color': '#e2e8f0',
           'hillshade-accent-color': '#000000', 'hillshade-exaggeration': 0.35
         }
@@ -590,9 +595,11 @@
             },
             sat: {
               type: 'raster',
-              tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-              tileSize: 256,
-              maxzoom: 18,
+              tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false'],
+              // 128: iPhone'un sık noktalı ekranı için bir kademe daha ayrıntılı karo yüklenir.
+              // Şehirlerde 19, kırsalda 18. kademeye kadar görüntü var; olmayan karo 404 döner, alt kademe gösterilir.
+              tileSize: 128,
+              maxzoom: 19,
               attribution: '© Esri'
             },
             arazi: {
@@ -1070,7 +1077,7 @@
           btn.setAttribute('aria-pressed', on);
         });
         gorunurluk();
-        Object.entries(GOLGE[name === 'arazi' ? 'arazi' : 'diger']).forEach(([ozellik, deger]) =>
+        Object.entries(GOLGE[name]).forEach(([ozellik, deger]) =>
           map.setPaintProperty('hillshade-layer', ozellik, deger));
       }
       // Stil yüklenmeden dokunulursa seçim yüklenince uygulanır
@@ -1083,7 +1090,7 @@
       // Yükseklik katı: üstteki tuşlar ve paneldeki sürgü birlikte çalışır
       const sliderExag = document.getElementById('sliderExag');
       const exagVal = document.getElementById('exagVal');
-      const katButtons = document.querySelectorAll('.kat-btn');
+      const katButtons = document.querySelectorAll('[data-kat]');
       function setExaggeration(val) {
         state.exaggeration = val;
         sliderExag.value = val;
