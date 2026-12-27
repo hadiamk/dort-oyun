@@ -163,9 +163,9 @@ const OkeyKural = (() => {
       if (S.opened.every(x => x === 'p')) finish(S, -1, false, true);
     }
   }
-  function add(S, id) {
-    const i = spot(S, id), p = S.turn;
-    if (i < 0 || S.hands[p].length < 2) return false;
+  function add(S, id, to = spot(S, id)) {
+    const i = to, p = S.turn;
+    if (i < 0 || !canAdd(S.melds[i], id, S.ok) || S.hands[p].length < 2) return false;
     const m = S.melds[i], f = face(id, S.ok), ids = m.ids.slice();
     let s = m.s;
     if (m.t === 'run' && (f ? f.n === m.s - 1 : m.s + ids.length > 13)) { ids.unshift(id); s--; } else ids.push(id);

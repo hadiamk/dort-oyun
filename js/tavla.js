@@ -7,9 +7,9 @@ const Tavla = (() => {
   const $ = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  let root, tool, S, saved = null, H = 430, u = 1, run = 0, pick = 0, moves = [], targets = new Map(), men = [], busy = false, setup = false;
+  let root, tool, count, info = false, S, saved = null, H = 430, u = 1, run = 0, pick = 0, moves = [], targets = new Map(), men = [], busy = false, setup = false;
 
-  const fresh = level => ({ me: K.start(), op: K.start(), turn: 0, phase: 'first', dice: [], by: 0, left: [], undo: [], score: [0, 0], level, msg: 'Zarı büyük atan başlar', won: null });
+  const fresh = level => ({ me: K.start(), op: K.start(), turn: 0, phase: 'first', dice: [], by: 0, left: [], undo: [], score: [0, 0], stat: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], level, msg: 'Zarı büyük atan başlar', won: null });
 
   function save() {
     saved = JSON.stringify(S);
@@ -20,7 +20,10 @@ const Tavla = (() => {
     try {
       const d = JSON.parse(saved);
       const ok = a => Array.isArray(a) && a.length === 26 && a.every(n => n >= 0) && a.reduce((x, y) => x + y) === 15;
-      if (d && ok(d.me) && ok(d.op) && Array.isArray(d.left) && Array.isArray(d.dice) && Array.isArray(d.undo) && Array.isArray(d.score)) return d;
+      if (d && ok(d.me) && ok(d.op) && Array.isArray(d.left) && Array.isArray(d.dice) && Array.isArray(d.undo) && Array.isArray(d.score)) {
+        d.stat ??= fresh().stat;
+        return d;
+      }
     } catch {}
     return null;
   }
@@ -123,6 +126,21 @@ const Tavla = (() => {
     }
   }
 
+  const one = (v, side, x, cls) => `<svg class="${cls}" viewBox="-15 -15 30 30" style="left:${(x - 19) * u}px;top:${(TRAY + H / 2 - 19) * u}px"><rect x="-13" y="-12" width="26" height="26" rx="6" fill="#0005"/><rect x="-13" y="-13" width="26" height="26" rx="6" fill="${side ? '#8f1a20' : '#fffdf6'}" stroke="#0006"/>${PIPS[v].map(([a, b]) => `<circle cx="${a * 7}" cy="${b * 7}" r="2.800" fill="${side ? '#fff' : '#111'}"/>`).join('')}</svg>`;
+
+  /* Oyuncunun o an yapacağı iş: zar atmak, sırayı bitirmek ya da hiçbiri */
+  function action() {
+    if (busy || setup || S.phase === 'over') return '';
+    if (S.phase === 'first' || (S.phase === 'roll' && !S.turn)) return 'Zar at';
+    return S.phase === 'move' && !S.turn && !moves.length ? 'Bitir' : '';
+  }
+  function act() {
+    const a = action();
+    if (S.phase === 'first' && a) first();
+    else if (a === 'Zar at') roll();
+    else if (a) endTurn();
+  }
+
   function dice() {
     const el = $('tv-dice');
     const used = S.left.slice(), n = S.dice.length;
@@ -131,9 +149,16 @@ const Tavla = (() => {
       if (at >= 0) used.splice(at, 1);
       const side = S.phase === 'first' || S.pair ? i : S.by;
       const c = S.pair ? 2.500 : 2.500 + i - (n - 1) / 2;
-      const x = EDGE + (side ? 0 : 6 * COL + BAR) + (c + .5) * COL + (S.pair ? 0 : (i - (n - 1) / 2) * 4);
-      return `<svg class="${on ? '' : 'used'}" viewBox="-15 -15 30 30" style="left:${(x - 15) * u}px;top:${(TRAY + H / 2 - 15) * u}px"><rect x="-13" y="-13" width="26" height="26" rx="5" fill="${side ? '#8f1a20' : '#fff'}" stroke="#0006"/>${PIPS[v].map(([a, b]) => `<circle cx="${a * 7}" cy="${b * 7}" r="2.800" fill="${side ? '#fff' : '#111'}"/>`).join('')}</svg>`;
+      const x = EDGE + (side ? 0 : 6 * COL + BAR) + (c + .5) * COL + (S.pair ? 0 : (i - (n - 1) / 2) * 11);
+      return one(v, side, x, on ? '' : 'used');
     }).join('');
+    /* Sıra sendeyken bekleyen zarlar: üstüne dokununca atılır */
+    const label = action(), hit = $('tv-roll');
+    if (label === 'Zar at') el.innerHTML += [6, 5].map((v, i) => one(v, 0, EDGE + 6 * COL + BAR + 3 * COL + (i ? 21 : -21), 'bekler')).join('');
+    hit.hidden = !label;
+    hit.setAttribute('aria-label', label === 'Zar at' ? 'Zarları at' : 'Sırayı bitir');
+    const wide = Math.max(2, label === 'Zar at' ? 2 : n) * 40 + 24;
+    hit.style.cssText = `left:${(EDGE + 6 * COL + BAR + 3 * COL - wide / 2) * u}px;top:${(TRAY + H / 2 - 32) * u}px;width:${wide * u}px;height:${64 * u}px`;
     el.setAttribute('aria-label', n ? 'Zarlar: ' + S.dice.join(', ') : '');
   }
 
@@ -160,14 +185,21 @@ const Tavla = (() => {
     }
     if ($('tv-msg').textContent !== S.msg) $('tv-msg').textContent = S.msg;
     const main = $('tv-main');
-    const label = busy || S.phase === 'over' ? '' : S.phase === 'first' || (S.phase === 'roll' && !S.turn) ? 'Zar at' : mine && !moves.length ? 'Bitir' : '';
+    const label = action();
     main.textContent = label || 'Zar at';
     main.disabled = !label;
     $('tv-undo').disabled = !(mine && S.undo.length);
     const over = S.phase === 'over' && !busy;
-    $('tv-dialog').hidden = !(over || setup);
-    $('tv-over').hidden = !over || setup;
-    $('tv-setup').hidden = !setup;
+    $('tv-dialog').hidden = !(over || setup || info);
+    $('tv-info').hidden = !info;
+    $('tv-over').hidden = !over || setup || info;
+    $('tv-setup').hidden = !setup || info;
+    if (info) {
+      const sum = S.stat.map(x => x.slice(0, 6).reduce((a, n) => a + n, 0) / 2), avg = i => sum[i] ? (S.stat[i].slice(0, 6).reduce((a, n, v) => a + n * (v + 1), 0) / sum[i]).toFixed(1).replace('.', ',') : '-';
+      const row = (t, a, b) => `<tr><td>${t}</td><td>${a}</td><td>${b}</td></tr>`;
+      $('tv-stat').innerHTML = '<tr><th>Zar</th><th>Sen</th><th>Bilgisayar</th></tr>' + [0, 1, 2, 3, 4, 5].map(v => row(`${v + 1} gelen`, S.stat[0][v], S.stat[1][v])).join('')
+        + row('Çift atış', S.stat[0][6], S.stat[1][6]) + row('Toplam atış', sum[0], sum[1]) + row('Atış ortalaması', avg(0), avg(1));
+    }
     $('tv-cancel').hidden = !S.live;
     if (over) {
       const match = Math.max(...S.score) >= GOAL, w = S.won;
@@ -207,7 +239,10 @@ const Tavla = (() => {
   /* Zar, atıldığı anda kaydedilir: çıkıp girmek zarı değiştirmez. */
   async function roll() {
     const id = run, a = die(), b = die();
-    const result = { dice: a === b ? [a, a, a, a] : [a, b], by: S.turn, phase: 'move', undo: [] };
+    const stat = S.stat.map(x => x.slice());
+    stat[S.turn][a - 1]++; stat[S.turn][b - 1]++;
+    if (a === b) stat[S.turn][6]++;
+    const result = { stat, dice: a === b ? [a, a, a, a] : [a, b], by: S.turn, phase: 'move', undo: [] };
     const who = S.turn ? 'Bilgisayar: ' : '';
     const kept = { ...S, ...result, left: result.dice, live: true, msg: who + rollName(result.dice) };
     const now = S; S = kept; save(); S = now;
@@ -302,7 +337,7 @@ const Tavla = (() => {
     S = fresh(S.level);
     if (match) { setup = true; }
     else {
-      S.live = true; S.score = old.score; S.turn = old.won.side; S.phase = 'roll';
+      S.live = true; S.score = old.score; S.stat = old.stat; S.turn = old.won.side; S.phase = 'roll';
       S.msg = S.turn ? 'Kazanan başlar: bilgisayar' : 'Kazanan başlar: sıra sende';
     }
     save(); draw(); go();
@@ -319,10 +354,12 @@ const Tavla = (() => {
         <div id="tv-marks" aria-hidden="true"></div>
         <div id="tv-dice" role="img"></div>
         <div id="tv-keys">${[25, ...Array.from({ length: 24 }, (_, i) => 24 - i), 0].map(p => `<button type="button" data-p="${p}"></button>`).join('')}</div>
+        <button type="button" id="tv-roll" hidden></button>
         <div id="tv-dialog" role="dialog" aria-label="Tavla" hidden><div>
           <div id="tv-over"><h2 id="tv-title"></h2><p id="tv-text"></p><button type="button" id="tv-next"></button></div>
+          <div id="tv-info"><h2>Bu maçın zarları</h2><table id="tv-stat"></table><button type="button" id="tv-shut">Kapat</button></div>
           <div id="tv-setup"><h2>Yeni maç</h2><p>${GOAL} puana ulaşan kazanır. Mars 2 puandır.</p>
-            <button type="button" data-lv="kolay">Kolay rakip</button><button type="button" data-lv="zor">Zor rakip</button><button type="button" id="tv-cancel">Vazgeç</button></div>
+            <button type="button" data-lv="kolay">Kolay rakip</button><button type="button" data-lv="orta">Orta rakip</button><button type="button" data-lv="zor">Zor rakip</button><button type="button" id="tv-cancel">Vazgeç</button></div>
         </div></div>
       </div>
       <div id="tv-bar"><button type="button" id="tv-undo">Geri al</button><p id="tv-msg" role="status"></p><button type="button" id="tv-main"></button></div>`;
@@ -333,13 +370,14 @@ const Tavla = (() => {
     });
     tool = document.createElement('button');
     tool.type = 'button'; tool.className = 'arac'; tool.textContent = 'Yeni maç';
-    tool.addEventListener('click', () => { run++; busy = false; S = load() || S; setup = true; draw(); });
+    tool.addEventListener('click', () => { run++; busy = false; S = load() || S; setup = true; info = false; draw(); });
     $('tv-keys').addEventListener('click', tap);
-    $('tv-main').addEventListener('click', () => {
-      if (S.phase === 'first') first();
-      else if (S.phase === 'roll') roll();
-      else endTurn();
-    });
+    $('tv-main').addEventListener('click', act);
+    $('tv-roll').addEventListener('click', act);
+    count = document.createElement('button');
+    count.type = 'button'; count.className = 'arac'; count.textContent = 'Zarlar';
+    count.addEventListener('click', () => { info = !info; draw(); });
+    $('tv-shut').addEventListener('click', () => { info = false; draw(); });
     $('tv-undo').addEventListener('click', () => { Object.assign(S, S.undo.pop()); pick = 0; save(); draw(); });
     $('tv-next').addEventListener('click', next);
     $('tv-setup').addEventListener('click', e => {
@@ -362,12 +400,12 @@ const Tavla = (() => {
     open(el) {
       el.hidden = false;
       if (!root) init(el);
-      run++; busy = false; pick = 0;
+      run++; busy = false; pick = 0; info = false;
       S = load() || fresh('zor');
       setup = !S.live;
-      $('back').parentElement.append(tool);
+      $('back').parentElement.append(count, tool);
       size(); resume();
     },
-    close() { run++; busy = false; tool.remove(); root.hidden = true; }
+    close() { run++; busy = false; tool.remove(); count.remove(); root.hidden = true; }
   };
 })();

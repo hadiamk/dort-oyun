@@ -103,11 +103,15 @@ const TavlaKural = (() => {
     return v;
   }
 
+  /* Seviyeler yalnızca hamle seçimini değiştirir; zarlar her seviyede aynı biçimde rastgeledir.
+     Dağınıklık büyüdükçe rakip daha sık zayıf hamle seçer. */
+  const NOISE = { kolay: 30, orta: 12, zor: 0 };
+
   function choose(me, op, dice, level) {
     const all = plays(me, op, dice);
     if (!all[0].moves.length) return [];
-    const list = all.map(s => ({ s, v: value(s.me, s.op) + (level === 'kolay' ? Math.random() * 30 : 0) })).sort((a, b) => b.v - a.v);
-    if (level === 'kolay' || list.length === 1 || list[0].s.me[0] === 15) return list[0].s.moves;
+    const list = all.map(s => ({ s, v: value(s.me, s.op) + Math.random() * (NOISE[level] ?? 0) })).sort((a, b) => b.v - a.v);
+    if (NOISE[level] || list.length === 1 || list[0].s.me[0] === 15) return list[0].s.moves;
     /* Zor: en iyi birkaç hamle için rakibin bütün zarlarına bakılır */
     let best = null, top = -Infinity;
     for (const { s } of list.slice(0, 4)) {

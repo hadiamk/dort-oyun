@@ -6,10 +6,14 @@ const Batak = (() => {
   const VAL = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let root, tool, S = null, saved = null, run = 0, setup = false, pick = [], koz = -1;
+  let root, tool, S = null, saved = null, run = 0, setup = false, pick = [], koz = -1, shown = false;
 
   const sign = s => `<svg class="isaret" viewBox="-11 -12 22 24" aria-hidden="true"><path fill="${SUIT[SUITS[s]][0]}" d="${SUIT[SUITS[s]][1]}"/></svg>`;
-  const face = c => `<b class="${K.suit(c) % 2 ? 'al' : ''}">${VAL[K.rank(c)]}</b>${sign(K.suit(c))}`;
+  /* İskambil kâğıdı: köşede sayı ve işaret, ortada büyük işaret ya da resimli kart çerçevesi */
+  const face = c => {
+    const v = K.rank(c), red = K.suit(c) % 2 ? ' al' : '', mark = sign(K.suit(c));
+    return `<span class="kose${red}"><b>${VAL[v]}</b>${mark}</span><span class="orta${red}${v > 8 && v < 12 ? ' resim' : v === 12 ? ' as' : ''}">${v > 8 && v < 12 ? `<b>${VAL[v]}</b>` : ''}${mark}</span>`;
+  };
   const say = c => `${SAY[K.suit(c)]} ${VAL[K.rank(c)]}`;
 
   function save() {
@@ -38,15 +42,17 @@ const Batak = (() => {
     const play = S.phase === 'play' && S.turn === 0, bury = S.phase === 'trump' && S.turn === 0;
     const ok = play ? K.legal(S.hands[0], S.trick, S.trump, S.broken) : [];
     const hand = S.hands[0].slice().sort((a, b) => K.suit(a) - K.suit(b) || b - a);
-    $('bt-hand').className = 'n' + Math.ceil((S.size === 12 && bury ? 16 : 13) / 2);
-    $('bt-hand').innerHTML = hand.map(c => `<button type="button" data-c="${c}" aria-label="${say(c)}" class="kart${play && !ok.includes(c) ? ' yok' : ''}${pick.includes(c) ? ' secili' : ''}">${face(c)}</button>`).join('');
+    const row = Math.max(Math.ceil(hand.length / 2), hand.length > 7 ? 0 : hand.length);
+    $('bt-hand').innerHTML = [hand.slice(0, row), hand.slice(row)].map(h => `<div style="--n:${Math.max(2, h.length)}">${h.map(c => `<button type="button" data-c="${c}" aria-label="${say(c)}" class="kart${play && !ok.includes(c) ? ' yok' : ''}${pick.includes(c) ? ' secili' : ''}">${face(c)}</button>`).join('')}</div>`).join('');
     for (let p = 0; p < 4; p++) {
-      const said = S.said[p], role = S.phase === 'bid' ? said === null ? '' : said ? `${said} dedi` : 'Pas' : p === S.by ? `Aldı: ${S.won[p]} / ${S.bid}` : `Aldı: ${S.won[p]}`;
+      const said = S.said[p], mine = p === S.by && S.phase !== 'bid';
+      const text = S.phase === 'bid' ? said === null ? 'Bekliyor' : said ? `${said} dedi` : 'Pas' : mine ? `${S.won[p]} / ${S.bid} el` : `${S.won[p]} el`;
       const el = $('bt-p' + p);
-      el.className = `oyuncu${S.turn === p && S.phase !== 'end' ? ' sira' : ''}${p === S.by && S.phase !== 'bid' ? ' ihaleci' : ''}`;
-      el.innerHTML = `<b>${WHO[p]}</b><span>${role || '&nbsp;'}</span><small>Puan ${S.total[p]}</small>`;
+      el.className = `koltuk${S.turn === p && S.phase !== 'end' ? ' sira' : ''}${mine ? ' ihaleci' : ''}`;
+      el.innerHTML = `<i class="yuz" aria-hidden="true">${WHO[p][0]}</i><b>${WHO[p]}</b><span>${text}</span><small>${S.total[p]} puan</small>${p ? `<div class="sirtlar" aria-hidden="true">${'<i></i>'.repeat(S.hands[p].length)}</div>` : ''}`;
     }
-    $('bt-trick').innerHTML = S.trick.map(x => `<div class="kart y${x.p}${S.phase === 'show' && x.p === S.turn ? ' alan' : ''}" role="img" aria-label="${WHO[x.p]}: ${say(x.c)}">${face(x.c)}</div>`).join('');
+    $('bt-trick').innerHTML = S.trick.map((x, i) => `<div class="kart y${x.p}${i === S.trick.length - 1 && S.phase !== 'show' || (i === 3 && !shown) ? ' yeni' : ''}${S.phase === 'show' && x.p === S.turn ? ' alan' : ''}" role="img" aria-label="${WHO[x.p]}: ${say(x.c)}">${face(x.c)}</div>`).join('');
+    shown = S.phase === 'show';
     $('bt-koz').innerHTML = S.trump >= 0 ? `Koz ${sign(S.trump)} ${SAY[S.trump]}` : `El ${S.no} / ${HANDS}`;
     if ($('bt-msg').textContent !== message()) $('bt-msg').textContent = message();
 
@@ -99,7 +105,7 @@ const Batak = (() => {
     root = el;
     root.innerHTML = `
       <div id="bt-table">
-        ${[2, 3, 1].map(p => `<div id="bt-p${p}"></div>`).join('')}
+        <div class="cuha"></div>${[2, 3, 1].map(p => `<div id="bt-p${p}"></div>`).join('')}
         <div id="bt-koz"></div><div id="bt-trick"></div><div id="bt-ask" hidden></div>
       </div>
       <div id="bt-low"><div id="bt-p0"></div><p id="bt-msg" role="status"></p></div>
