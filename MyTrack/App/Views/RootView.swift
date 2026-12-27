@@ -36,7 +36,8 @@ struct RootView: View {
             guard model.isDemo else { return }
             model.tab = UserDefaults.standard.integer(forKey: "tab")
             let y = Calendar.tr.date(byAdding: .day, value: -1, to: Calendar.tr.startOfDay(for: Date()))!
-            model.playback.requested = y.addingTimeInterval(8 * 3600)...y.addingTimeInterval(20 * 3600)
+            model.playback.requested = UserDefaults.standard.bool(forKey: "besSaat")
+                ? y.addingTimeInterval(10 * 3600)...y.addingTimeInterval(15 * 3600) : y.addingTimeInterval(8 * 3600)...y.addingTimeInterval(20 * 3600)
         }
         #endif
     }
@@ -77,7 +78,7 @@ struct TodayView: View {
                 if model.isDemo { Text("Örnek veri gösteriliyor").foregroundStyle(.orange) }
                 PermissionRows()
                 Section("Kayıt") { RecorderCard() }
-                DaySections(day: Date())
+                DaySections(day: model.isDemo ? Date().addingTimeInterval(-86_400) : Date())
             }
             .navigationTitle("Bugün")
             .refreshable { await model.refresh() }

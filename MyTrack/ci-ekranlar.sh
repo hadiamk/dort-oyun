@@ -13,11 +13,18 @@ shot() { # ad, bekleme, argümanlar
 shot ilk-acilis 6
 shot bugun 8 -demo -tab 0
 shot harita 14 -demo -tab 1 -seek 0.42
-shot oynatma 14 -demo -tab 1 -seek 0.02 -autoplay
+# 5 saatlik aralık 1 dakikada bitmeli; süre günlükten ölçülür.
+xcrun simctl spawn $D log stream --predicate 'eventMessage CONTAINS "OYNATMA"' > /tmp/oynatma.log 2>/dev/null & LOGPID=$!
+sleep 2
+shot oynatma 25 -demo -tab 1 -besSaat YES -seek 0 -autoplay
+for i in $(seq 1 60); do grep -q "OYNATMA rota" /tmp/oynatma.log && break; sleep 1; done
+grep "OYNATMA rota" /tmp/oynatma.log || { echo "ÇÖKTÜ: oynatma tamamlanmadı"; fail=1; }
+kill $LOGPID
 shot gecmis 7 -demo -tab 2
 shot istatistik 7 -demo -tab 3
 shot katlar 7 -demo -tab 4 -page floors
 shot sorgu 7 -demo -tab 4 -page query
+shot saglik 7 -demo -tab 4 -page health
 shot ayarlar 6 -demo -tab 4 -page settings
 ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i mytrack && { head -c 6000 ~/Library/Logs/DiagnosticReports/MyTrack*.ips; fail=1; }
 exit $fail

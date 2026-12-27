@@ -14,6 +14,23 @@ final class StopAnnotation: MKPointAnnotation { var stop: Stop! }
 final class PickAnnotation: MKPointAnnotation {}
 final class MarkerAnnotation: MKPointAnnotation {}
 
+/// Boyut değiştiğinde (ilk yerleşim, oynatma panelinin açılması) kullanıcı haritaya dokunmadıysa rotayı yeniden sığdırır.
+final class FittingMapView: MKMapView {
+    var target: MKMapRect? { didSet { touched = false; fit() } }
+    private var touched = false
+    private var fitted = CGSize.zero
+    func userMoved() { touched = true }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if bounds.size != fitted { fit() }
+    }
+    private func fit() {
+        guard let target, !touched, bounds.width > 100, bounds.height > 100 else { return }
+        fitted = bounds.size
+        setVisibleMapRect(target, edgePadding: .init(top: 24, left: 24, bottom: 24, right: 60), animated: false)
+    }
+}
+
 /// MKMapView sarmalayıcısı. Çizilen rota `strokeEnd` ile ilerler; kare başına yeni çizgi oluşturulmaz.
 struct RouteMapView: UIViewRepresentable {
     let track: PlaybackTrack?
@@ -31,7 +48,7 @@ struct RouteMapView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> MKMapView {
-        let m = MKMapView()
+        let m = FittingMapView()
         m.delegate = context.coordinator
         m.showsCompass = true
         m.showsScale = true
@@ -82,7 +99,7 @@ struct RouteMapView: UIViewRepresentable {
 
     final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         var parent: RouteMapView!
-        weak var map: MKMapView?
+        weak var map: FittingMapView?
         var key: Key?
         var picks: [Coordinate] = []
         var satellite: Bool?
@@ -141,7 +158,7 @@ struct RouteMapView: UIViewRepresentable {
                 var r = MKMapRect.null
                 for p in track.points { r = r.union(MKMapRect(origin: MKMapPoint(p.coordinate.cl), size: .init())) }
                 let pad = max(r.size.width, r.size.height, 3000) * 0.05
-                map.setVisibleMapRect(r.insetBy(dx: -pad, dy: -pad), edgePadding: .init(top: 60, left: 36, bottom: 36, right: 36), animated: false)
+                map.target = r.insetBy(dx: -pad, dy: -pad)
             }
         }
 
@@ -163,6 +180,7 @@ struct RouteMapView: UIViewRepresentable {
                 let p = map.convert(s.coordinate.cl, toPointTo: map)
                 // Her karede kaydırmak yerine işaretçi orta bölgeden çıkınca ortala.
                 if !map.bounds.insetBy(dx: map.bounds.width * 0.25, dy: map.bounds.height * 0.25).contains(p) {
+                    map.userMoved()
                     map.setCenter(s.coordinate.cl, animated: true)
                 }
             }
@@ -226,6 +244,12 @@ struct RouteMapView: UIViewRepresentable {
             guard let s = v.annotation as? StopAnnotation else { return }
             m.deselectAnnotation(s, animated: false)
             parent.onStop?(s.stop)
+        }
+
+        func mapView(_ m: MKMapView, regionWillChangeAnimated animated: Bool) {
+            // Yalnız kullanıcının sürüklemesi/yakınlaştırması sayılır.
+            let active = m.subviews.first?.gestureRecognizers?.contains { $0.state == .began || $0.state == .changed || $0.state == .ended } ?? false
+            if active { map?.userMoved() }
         }
 
         @objc func tapped(_ g: UITapGestureRecognizer) {

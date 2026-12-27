@@ -1,3 +1,4 @@
+import Foundation
 import QuartzCore
 import Observation
 import TrackModels
@@ -17,6 +18,10 @@ final class PlaybackController {
     @ObservationIgnored private var clock: PlaybackClock?
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var lastPublish = 0.0
+    #if DEBUG
+    @ObservationIgnored private var demoStart = (0.0, Date())
+    @ObservationIgnored private var demoFrames = 0
+    #endif
 
     func load(_ t: PlaybackTrack?) {
         pause()
@@ -28,6 +33,10 @@ final class PlaybackController {
     func play() {
         guard clock != nil else { return }
         clock!.play(at: CACurrentMediaTime())
+        #if DEBUG
+        demoStart = (CACurrentMediaTime(), clock!.position)
+        demoFrames = 0
+        #endif
         isPlaying = true
         if link == nil {
             let l = CADisplayLink(target: LinkTarget { [weak self] in self?.frame() }, selector: #selector(LinkTarget.fire))
@@ -52,7 +61,17 @@ final class PlaybackController {
     private func frame() {
         clock?.tick(at: CACurrentMediaTime())
         publish(force: false)
-        if clock?.isPlaying == false { pause(); publish(force: true) }
+        #if DEBUG
+        demoFrames += 1
+        #endif
+        if clock?.isPlaying == false {
+            #if DEBUG
+            let wall = CACurrentMediaTime() - demoStart.0
+            NSLog("OYNATMA rota=%.0f sn duvar=%.2f sn hız=%.0f kare=%d", clock!.end.timeIntervalSince(demoStart.1), wall, speed, demoFrames)
+            #endif
+            pause()
+            publish(force: true)
+        }
     }
     private func publish(force: Bool) {
         guard let c = clock, let t = track else { state = nil; progress = 0; return }

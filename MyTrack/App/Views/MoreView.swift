@@ -112,7 +112,7 @@ struct QueryView: View {
 }
 
 struct FloorsView: View {
-    @State private var day = Date()
+    @State private var day = AppModel.shared.isDemo ? Date().addingTimeInterval(-86_400) : Date()
     var body: some View {
         let (a, b) = Calendar.tr.dayRange(day)
         List {
