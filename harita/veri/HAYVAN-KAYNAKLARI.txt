@@ -1,8 +1,5 @@
 HAYVAN VERİLERİNİN KAYNAKLARI
 
-kuslar.json: Adojaan K, Sellis U, Väli Ü, Ojaste I, Denac K, Lõhmus A, Ķuze J. BirdMap Data - GPS tracking of Storks, Cranes and birds of prey, breeding in Northern and Eastern Europe. PlutoF. https://doi.org/10.15468/vnwmrx (GBIF.org üzerinden, 27 Aralık 2026). Lisans: CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
-Değişiklik: kayıtlar göç yolculuklarına bölündü, sık noktalar seyreltildi.
-
 hayvanlar.json: GBIF.org üzerinden alınan görülme kayıtları (27 Aralık 2026). Kayıtların lisansı CC0, CC BY 4.0 veya CC BY-NC 4.0; dosya bir bütün olarak ticari amaçla kullanılamaz.
 Değişiklik: 2000 öncesi, müze ve köpek kayıtları çıkarıldı; bütün konumlar yuvarlandı, avlanan ve nadir türlerinki yaklaşık 10 km'ye.
 
