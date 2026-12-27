@@ -336,7 +336,7 @@
           rakım = (R * 256 + G + B / 256) - 32768
         </div>
         <p>
-          Yerleşim, dağ, ova, vadi ve akarsu adları tüm Türkiye için <a class="text-sky-300 underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL, Overture Maps üzerinden) ve <a class="text-sky-300 underline" href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) kayıtlarından alınmıştır. Kaynaklarda adı olmayan tepeler yalnızca rakımıyla gösterilir.
+          Yerleşim, dağ, ova, vadi ve akarsu adları tüm Türkiye için <a class="text-sky-300 underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL, Overture Maps üzerinden) ve <a class="text-sky-300 underline" href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) kayıtlarından alınmıştır. Kaynaklarda adı olmayan tepeler yalnızca rakımıyla gösterilir. 2x üstünde 3D yüzey yumuşatılır; rakım ve profil her zaman ham veriden okunur.
         </p>
         <p class="text-amber-300/90">
           <strong>Not:</strong> İstanbul Büyükşehir Belediyesi (İBB) 1m DTM/DSM ve LiDAR nokta bulutu verileri kamuya açık doğrudan indirme olarak sunulmadığından, erişilebilen en iyi ücretsiz açık veri entegre edilmiştir. Sahte/rastgele rakım verisi yoktur.
@@ -426,7 +426,7 @@
         // Başarısız istek önbellekte kalmasın ki tekrar denenebilsin
         promise.catch(() => tileCache.delete(key));
         // Bellek kontrolü
-        if (tileCache.size > 60) {
+        if (tileCache.size > 150) {
           const firstKey = tileCache.keys().next().value;
           tileCache.delete(firstKey);
         }
@@ -458,10 +458,11 @@
       // Arazi görünümü: yükseklik karolarını rakıma göre renklendirir
       // Veride deniz yüzeyi 0 m'dir: 0 ve altı mavi, üstü kara rengidir
       const ARAZI_RENK = [
-        [-1500, 16, 52, 96], [-100, 38, 98, 150], [0, 74, 140, 186],
-        [0.01, 84, 142, 84], [60, 134, 176, 98], [150, 196, 204, 122], [300, 222, 194, 122],
-        [600, 188, 138, 84], [1200, 140, 98, 70], [1900, 176, 164, 156], [2500, 250, 250, 250]
+        [-2000, 118, 172, 210], [-100, 150, 197, 226], [0, 168, 211, 234],
+        [0.01, 184, 212, 160], [150, 200, 221, 170], [500, 222, 228, 184], [1000, 235, 225, 188],
+        [1500, 228, 208, 172], [2100, 213, 192, 166], [2700, 224, 216, 208], [3300, 252, 252, 252]
       ];
+      const yukseklik = (d, i) => d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768;
       function araziRengi(e) {
         const t = ARAZI_RENK;
         if (e <= t[0][0]) return t[0].slice(1);
@@ -477,12 +478,17 @@
       maplibregl.addProtocol('arazi', async ({ url }) => {
         const [z, x, y] = url.slice('arazi://'.length).split('/');
         const src = await loadTerrariumTile(z, x, y);
+        return karoPng((i) => araziRengi(yukseklik(src, i)));
+      });
+
+      // 256x256 PNG karosu üretir; renk(i) dört baytlık dizideki i konumunun [R, G, B] değeridir
+      async function karoPng(renk) {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 256;
         const ctx = canvas.getContext('2d');
         const out = ctx.createImageData(256, 256);
-        for (let i = 0; i < src.length; i += 4) {
-          const c = araziRengi(src[i] * 256 + src[i + 1] + src[i + 2] / 256 - 32768);
+        for (let i = 0; i < out.data.length; i += 4) {
+          const c = renk(i);
           out.data[i] = c[0];
           out.data[i + 1] = c[1];
           out.data[i + 2] = c[2];
@@ -490,9 +496,82 @@
         }
         ctx.putImageData(out, 0, 0);
         const blob = await new Promise((ok, hata) =>
-          canvas.toBlob(b => (b ? ok(b) : hata(new Error('Arazi karosu çizilemedi'))), 'image/png'));
+          canvas.toBlob(b => (b ? ok(b) : hata(new Error('Karo çizilemedi'))), 'image/png'));
         return { data: await blob.arrayBuffer() };
+      }
+
+      // Yüksek katlarda tepeler iğne gibi olmasın: 3D yüzey yuvarlatılır.
+      // Yalnızca görüntü içindir; rakım ve profil ham veriden okunur.
+      const YUMUSATMA = [
+        { kat: 2, kaynak: 'terrainSource' },
+        { kat: 5, kaynak: 'yumusak5', metre: 200, enAz: 1 },
+        { kat: 10, kaynak: 'yumusak10', metre: 350, enAz: 2 },
+        { kat: 20, kaynak: 'yumusak20', metre: 550, enAz: 3 }
+      ];
+      const araziKaynagi = (kat) => YUMUSATMA.find(k => kat <= k.kat).kaynak;
+
+      // Üç geçişli kutu bulanıklığı (yaklaşık Gauss), n x n dizide
+      function bulaniklastir(h, n, r) {
+        let a = h, b = new Float32Array(n * n);
+        const w = 2 * r + 1;
+        for (let gecis = 0; gecis < 6; gecis++) {
+          const [adim, satir] = gecis % 2 ? [n, 1] : [1, n];
+          for (let j = 0; j < n; j++) {
+            const bas = j * satir;
+            let t = a[bas] * (r + 1);
+            for (let k = 0; k < r; k++) t += a[bas + k * adim];
+            for (let k = 0; k < n; k++) {
+              t += a[bas + Math.min(n - 1, k + r) * adim];
+              if (k > 0) t -= a[bas + Math.max(0, k - r - 1) * adim];
+              else t -= a[bas];
+              b[bas + k * adim] = t / w;
+            }
+          }
+          [a, b] = [b, a];
+        }
+        return a;
+      }
+      maplibregl.addProtocol('yumusak', async ({ url }) => {
+        const [ad, z, x, y] = url.slice('yumusak://'.length).split('/').map((v, i) => (i ? Number(v) : v));
+        const { metre, enAz } = YUMUSATMA.find(k => k.kaynak === ad);
+        const r = Math.max(enAz, Math.round(metre * 2 ** z / 121600)); // piksel boyu, 39. enlemde
+        const m = 3 * r, n = 256 + 2 * m;
+        // Karo kenarları birbirini tutsun diye komşular da okunur
+        const merkez = await loadTerrariumTile(z, x, y);
+        const komsu = await Promise.all([-1, 0, 1].flatMap(dy => [-1, 0, 1].map(dx =>
+          (dx || dy) ? loadTerrariumTile(z, x + dx, y + dy).catch(() => null) : merkez)));
+        const h = new Float32Array(n * n);
+        for (let j = 0; j < n; j++) {
+          for (let i = 0; i < n; i++) {
+            const px = i - m, py = j - m;
+            const tx = px < 0 ? 0 : px > 255 ? 2 : 1, ty = py < 0 ? 0 : py > 255 ? 2 : 1;
+            const src = komsu[ty * 3 + tx];
+            const k = src
+              ? (((py + 256) % 256) * 256 + ((px + 256) % 256)) * 4
+              : (Math.min(255, Math.max(0, py)) * 256 + Math.min(255, Math.max(0, px))) * 4;
+            h[j * n + i] = Math.max(0, yukseklik(src || merkez, k));
+          }
+        }
+        const duz = bulaniklastir(h, n, r);
+        return karoPng((i) => {
+          const p = i / 4;
+          // Deniz düz kalsın
+          const e = yukseklik(merkez, i) <= 0 ? 0 : duz[((p >> 8) + m) * n + (p & 255) + m];
+          const v = Math.round((e + 32768) * 256);
+          return [v >> 16, (v >> 8) & 255, v & 255];
+        });
       });
+
+      const GOLGE = {
+        arazi: {
+          'hillshade-shadow-color': '#6b6354', 'hillshade-highlight-color': '#fffdf6',
+          'hillshade-accent-color': '#8a8070', 'hillshade-exaggeration': 0.5
+        },
+        diger: {
+          'hillshade-shadow-color': '#0b1120', 'hillshade-highlight-color': '#e2e8f0',
+          'hillshade-accent-color': '#000000', 'hillshade-exaggeration': 0.35
+        }
+      };
 
       // --- 3. MapLibre GL JS 3D Harita Kurulumu ---
       const map = new maplibregl.Map({
@@ -534,6 +613,13 @@
               encoding: 'terrarium',
               maxzoom: 14
             },
+            ...Object.fromEntries(YUMUSATMA.slice(1).map(({ kaynak }) => [kaynak, {
+              type: 'raster-dem',
+              tiles: [`yumusak://${kaynak}/{z}/{x}/{y}`],
+              tileSize: 256,
+              encoding: 'terrarium',
+              maxzoom: 12
+            }])),
             hillshadeSource: {
               type: 'raster-dem',
               tiles: [TERRARIUM_URL],
@@ -543,6 +629,7 @@
             }
           },
           layers: [
+            { id: 'zemin', type: 'background', paint: { 'background-color': '#dfe9ee' } },
             { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'none' } },
             { id: 'sat-layer', type: 'raster', source: 'sat', layout: { visibility: 'none' } },
             { id: 'arazi-layer', type: 'raster', source: 'arazi', layout: { visibility: 'visible' } },
@@ -551,9 +638,7 @@
               type: 'hillshade',
               source: 'hillshadeSource',
               paint: {
-                'hillshade-shadow-color': '#0b1120',
-                'hillshade-highlight-color': '#e2e8f0',
-                'hillshade-exaggeration': 0.6
+                ...GOLGE.arazi
               }
             }
           ],
@@ -562,9 +647,9 @@
             exaggeration: 2
           },
           sky: {
-            'sky-color': '#090d16',
-            'horizon-color': '#1e293b',
-            'fog-color': '#0f172a',
+            'sky-color': '#8fbfe3',
+            'horizon-color': '#e4eff5',
+            'fog-color': '#e4eff5',
             'sky-horizon-blend': 0.5,
             'horizon-fog-blend': 0.4,
             'fog-ground-blend': 0.25
@@ -644,13 +729,13 @@
 
         map.addLayer({
           id: 'goller', type: 'fill', source: 'turkiye', 'source-layer': 'goller',
-          paint: { 'fill-color': '#4a8cba' }
+          paint: { 'fill-color': '#a8d3ea' }
         }, 'hillshade-layer');
         map.addLayer({
           id: 'akarsular', type: 'line', source: 'turkiye', 'source-layer': 'akarsular',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#2f7fc1',
+            'line-color': '#4b9bd0',
             'line-width': ['interpolate', ['linear'], ['zoom'],
               8, ['match', ['get', 'c'], 'r', 1.2, 0.2],
               12, ['match', ['get', 'c'], 'r', 3, 1.2],
@@ -944,7 +1029,7 @@
         state.is3D = on;
         viewToggleLabel.textContent = on ? '3D' : '2D';
         if (on) {
-          map.setTerrain({ source: 'terrainSource', exaggeration: state.exaggeration });
+          map.setTerrain({ source: araziKaynagi(state.exaggeration), exaggeration: state.exaggeration });
           map.easeTo({ pitch: 58, duration: 600 });
         } else {
           map.setTerrain(null);
@@ -994,7 +1079,8 @@
             (on ? 'bg-sky-500 text-slate-950' : 'text-slate-300');
         });
         gorunurluk();
-        map.setPaintProperty('hillshade-layer', 'hillshade-exaggeration', name === 'arazi' ? 0.6 : 0.35);
+        Object.entries(GOLGE[name === 'arazi' ? 'arazi' : 'diger']).forEach(([ozellik, deger]) =>
+          map.setPaintProperty('hillshade-layer', ozellik, deger));
         btnArazi.setAttribute('aria-pressed', name === 'arazi');
       }
       // Stil yüklenmeden dokunulursa seçim yüklenince uygulanır
@@ -1015,7 +1101,7 @@
         exagVal.textContent = `${val.toFixed(1)}x`;
         katButtons.forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.kat) === val));
         if (state.is3D && map.getLayer('arazi-layer')) {
-          map.setTerrain({ source: 'terrainSource', exaggeration: val });
+          map.setTerrain({ source: araziKaynagi(val), exaggeration: val });
         }
       }
       sliderExag.addEventListener('input', (e) => setExaggeration(parseFloat(e.target.value)));
