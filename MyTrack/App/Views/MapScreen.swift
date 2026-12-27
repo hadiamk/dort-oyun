@@ -58,7 +58,11 @@ struct MapScreen: View {
         }
     }
 
-    private struct LoadKey: Equatable { var from: Date, to: Date, version: Int }
+    private struct LoadKey: Equatable {
+        var from: Date
+        var to: Date
+        var version: Int
+    }
 
     private var title: String {
         let c = Calendar.tr

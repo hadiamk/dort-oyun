@@ -71,7 +71,14 @@ struct RouteMapView: UIViewRepresentable {
         if animated, let s = controller?.state { c.apply(s) }
     }
 
-    struct Key: Equatable { var start: Date?, end: Date?, count: Int, raw: Int, segments: [MovementType], animated: Bool }
+    struct Key: Equatable {
+        var start: Date?
+        var end: Date?
+        var count: Int
+        var raw: Int
+        var segments: [MovementType]
+        var animated: Bool
+    }
 
     final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         var parent: RouteMapView!
