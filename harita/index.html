@@ -190,6 +190,12 @@
         <button id="btnYerAd" aria-pressed="true" aria-label="Yer adları" class="ad-btn glass">Yerler</button>
         <button id="btnDogaAd" aria-pressed="true" aria-label="Dağ, tepe ve su adları" class="ad-btn glass">Dağ, su</button>
       </div>
+
+      <!-- İsteğe bağlı katmanlar: başta kapalı -->
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button id="btnKus" aria-pressed="false" class="ad-btn glass flex-1">Kuş göçü</button>
+        <button id="btnHayvan" aria-pressed="false" class="ad-btn glass flex-1">Yabani hayvan</button>
+      </div>
     </div>
   </header>
 
@@ -235,6 +241,9 @@
         <p>
           Deniz derinliği, dokunulan noktanın koordinatı <a class="text-sky-300 underline" href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet Bathymetry</a> servisine sorularak alınır. Seyir (denizcilik) için kullanılmaz. Konumun kaydedilmez.
         </p>
+        <p>
+          Kuş göçü: vericiyle izlenen kuşların gerçek yolları, <a class="text-sky-300 underline" href="https://doi.org/10.15468/vnwmrx" target="_blank" rel="noopener">BirdMap</a> (CC BY-NC 4.0). Bütün sürülerin değil, izlenen kuşların yollarıdır. Yabani hayvanlar: <a class="text-sky-300 underline" href="https://www.gbif.org" target="_blank" rel="noopener">GBIF</a> görülme kayıtları; nüfus sayımı değildir, avlanan ve nadir türlerin yeri yaklaşık gösterilir. <a class="text-sky-300 underline" href="veri/HAYVAN-KAYNAKLARI.txt" target="_blank" rel="noopener">Tüm kaynaklar</a>
+        </p>
         <p class="text-amber-300/90">
           <strong>Not:</strong> İstanbul Büyükşehir Belediyesi (İBB) 1m DTM/DSM ve LiDAR nokta bulutu verileri kamuya açık doğrudan indirme olarak sunulmadığından, erişilebilen en iyi ücretsiz açık veri entegre edilmiştir. Sahte/rastgele rakım verisi yoktur.
         </p>
@@ -246,7 +255,7 @@
 
   <!-- Toast Bildirim -->
   <div id="toast" class="fixed left-1/2 -translate-x-1/2 z-40 hidden glass px-4 py-2 rounded-full text-xs font-medium text-sky-200 border border-sky-400/40 pointer-events-none"
-       style="top: calc(var(--sat) + 162px);"></div>
+       style="top: calc(var(--sat) + 210px);"></div>
 
   <script>
     (function () {
@@ -264,6 +273,8 @@
         exaggeration: 2,
         yerAd: true,
         dogaAd: true,
+        kus: false,
+        hayvan: false,
         profilePoints: [],
         profileMarkers: []
       };
@@ -925,9 +936,182 @@
         }
       }
 
+      // --- Kuş göçü ve yabani hayvan katmanları ---
+      const KUSLAR = {
+        leylek: 'Leylek', karaleylek: 'Kara leylek', kucukorman: 'Küçük orman kartalı',
+        buyukorman: 'Büyük orman kartalı', turna: 'Turna', balikkartali: 'Balık kartalı'
+      };
+      const HAYVANLAR = {
+        kurt: ['Kurt', '#475569'], ayi: ['Boz ayı', '#7c2d12'], domuz: ['Yaban domuzu', '#be185d'],
+        tilki: ['Tilki', '#ea580c'], cakal: ['Çakal', '#ca8a04'], vasak: ['Vaşak', '#7e22ce'],
+        karakulak: ['Karakulak', '#dc2626'], sirtlan: ['Çizgili sırtlan', '#111827'],
+        yabankecisi: ['Yaban keçisi', '#0f766e'], cengelboynuzlu: ['Çengel boynuzlu dağ keçisi', '#0369a1'],
+        geyik: ['Kızıl geyik', '#15803d'], karaca: ['Karaca', '#65a30d']
+      };
+      const ILKBAHAR = '#ea580c', SONBAHAR = '#1d4ed8';
+      const MEVSIM_RENGI = ['match', ['get', 'm'], 'i', ILKBAHAR, SONBAHAR];
+      const noktalar = (features) => ({ type: 'FeatureCollection', features });
+      const nokta = (coordinates, properties) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates } });
+      const veriAl = async (ad) => {
+        const yanit = await fetch(`veri/${ad}.json`);
+        if (!yanit.ok) throw new Error(`${ad} alınamadı`);
+        return yanit.json();
+      };
+      let yolculuklar = [];
+
+      const KATMANLAR = {
+        kus: {
+          idler: ['kus-kenar', 'kus-yol', 'kus-nokta'],
+          uzaklik: 4.7,
+          bilgi: 'Turuncu: ilkbahar, kuzeye. Mavi: sonbahar, güneye. Çizgiye dokun.',
+          async ekle() {
+            yolculuklar = await veriAl('kuslar');
+            map.addSource('kus-yol', {
+              type: 'geojson',
+              data: noktalar(yolculuklar.map(({ p, ...bilgi }) => ({
+                type: 'Feature',
+                properties: bilgi,
+                geometry: { type: 'LineString', coordinates: p.map(n => [n[0], n[1]]) }
+              })))
+            });
+            map.addSource('kus-nokta', { type: 'geojson', data: noktalar([]) });
+            const cizgi = (id, paint) => map.addLayer({
+              id, type: 'line', source: 'kus-yol', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint
+            }, map.getLayer('ad-kucuk-tepe') ? 'ad-kucuk-tepe' : undefined);
+            cizgi('kus-kenar', { 'line-color': '#ffffff', 'line-width': 3, 'line-opacity': 0.25 });
+            cizgi('kus-yol', { 'line-color': MEVSIM_RENGI, 'line-width': 1.4, 'line-opacity': 0.6 });
+            map.addLayer({
+              id: 'kus-nokta', type: 'circle', source: 'kus-nokta',
+              paint: { 'circle-radius': 4, 'circle-color': MEVSIM_RENGI, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 }
+            });
+          }
+        },
+        hayvan: {
+          idler: ['hayvan-nokta', 'hayvan-ad'],
+          uzaklik: 5.6,
+          bilgi: 'Noktalar hayvanın görüldüğü yerler. Nokta olmayan yerde de yaşıyor olabilir.',
+          async ekle() {
+            const kayitlar = await veriAl('hayvanlar');
+            map.addSource('hayvan', {
+              type: 'geojson',
+              data: noktalar(kayitlar.map(([t, boylam, enlem, yil, ay, yaklasik]) =>
+                nokta([boylam, enlem], { t, ad: HAYVANLAR[t][0], renk: HAYVANLAR[t][1], yil, ay, yaklasik })))
+            });
+            map.addLayer({
+              id: 'hayvan-nokta', type: 'circle', source: 'hayvan',
+              paint: {
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 4, 10, 8],
+                'circle-color': ['get', 'renk'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5
+              }
+            });
+            map.addLayer({
+              id: 'hayvan-ad', type: 'symbol', source: 'hayvan', minzoom: 5.5,
+              layout: {
+                'text-field': ['get', 'ad'], 'text-font': ['Inter'], 'text-size': 12,
+                'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.8
+              },
+              paint: { 'text-color': ['get', 'renk'], 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 }
+            });
+          }
+        }
+      };
+
+      // Kuşlar kayıtlı yollarında, gerçek hızlarıyla orantılı ilerler: 1 gün = 1,5 saniye
+      const GUN_MS = 1500, DURAK_MS = 4000;
+      const azHareket = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let sonKare = 0, ucusAcik = false;
+      function kuslariUcur(simdi) {
+        ucusAcik = state.kus && !azHareket.matches;
+        if (!ucusAcik) {
+          const src = map.getSource('kus-nokta');
+          if (src) src.setData(noktalar([]));
+          return;
+        }
+        requestAnimationFrame(kuslariUcur);
+        if (simdi - sonKare < 80) return;
+        sonKare = simdi;
+        const yerler = [];
+        yolculuklar.forEach(({ p, m }, i) => {
+          const sure = p[p.length - 1][2] / 24 * GUN_MS;
+          const saat = ((simdi + i * 977) % (sure + DURAK_MS)) / GUN_MS * 24;
+          const s = p.findIndex(n => n[2] >= saat);
+          if (s < 1) return; // iki uçuş arasında görünmez
+          const [a, b] = [p[s - 1], p[s]], o = (saat - a[2]) / (b[2] - a[2] || 1);
+          yerler.push(nokta([a[0] + (b[0] - a[0]) * o, a[1] + (b[1] - a[1]) * o], { m }));
+        });
+        map.getSource('kus-nokta').setData(noktalar(yerler));
+      }
+
+      [['btnKus', 'kus'], ['btnHayvan', 'hayvan']].forEach(([id, ad]) => {
+        const btn = document.getElementById(id), k = KATMANLAR[ad];
+        btn.addEventListener('click', async () => {
+          if (!map.getLayer('arazi-layer')) return; // harita daha açılmadı
+          const ac = !state[ad];
+          if (ac && !k.hazir) {
+            btn.disabled = true;
+            try {
+              await k.ekle();
+              k.hazir = true;
+            } catch (err) {
+              showToast('Veri alınamadı, tekrar deneyin.');
+              return;
+            } finally {
+              btn.disabled = false;
+            }
+          }
+          state[ad] = ac;
+          btn.setAttribute('aria-pressed', ac);
+          k.idler.forEach(x => map.setLayoutProperty(x, 'visibility', ac ? 'visible' : 'none'));
+          clearQuery();
+          if (!ac) return;
+          showToast(k.bilgi, 6000);
+          // Yakından bakılıyorsa Türkiye görünümüne uzaklaş, yoksa katman fark edilmez
+          if (map.getZoom() > 8) map.jumpTo({ center: [32, 38.8], zoom: k.uzaklik, pitch: Math.min(map.getPitch(), 30), bearing: 0 });
+          if (ad === 'kus' && !ucusAcik) requestAnimationFrame(kuslariUcur);
+        });
+      });
+
+      const tarih = (gun) => new Date(`${gun}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+      const AYLAR = ['', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+      // Dokunulan yerde kuş yolu ya da hayvan kaydı varsa kartını açar
+      function katmanKarti({ point, lngLat }) {
+        const idler = [...(state.hayvan ? ['hayvan-nokta'] : []), ...(state.kus ? ['kus-yol'] : [])];
+        if (!idler.length) return false;
+        const pay = 10;
+        const bulunan = map.queryRenderedFeatures([[point.x - pay, point.y - pay], [point.x + pay, point.y + pay]], { layers: idler });
+        const f = bulunan.find(x => x.layer.id === 'hayvan-nokta') || bulunan[0];
+        if (!f) return false;
+        const v = f.properties;
+        const kus = f.layer.id === 'kus-yol';
+        // Araştırmacıların verdiği ad: "164.Karl II.192595" -> Karl II
+        const isim = kus ? String(v.k).replace(/^\d+\.|\.\d+$/g, '') : '';
+        const satirlar = kus
+          ? [v.m === 'i' ? 'İlkbahar göçü, kuzeye' : 'Sonbahar göçü, güneye', `${tarih(v.b)} – ${tarih(v.e)}`, 'Kaynak: BirdMap']
+          : [`${AYLAR[v.ay]} ${v.yil} tarihinde görüldü`, v.yaklasik ? 'Yeri yaklaşık gösterilir' : '', 'Kaynak: GBIF'];
+        const kutu = document.createElement('div');
+        kutu.className = 'text-xs leading-snug';
+        const ekle = (metin, sinif) => {
+          if (!metin) return;
+          const el = document.createElement('div');
+          el.className = sinif;
+          el.textContent = metin;
+          kutu.append(el);
+        };
+        ekle(kus ? KUSLAR[v.t] : v.ad, 'text-lg font-bold text-white');
+        ekle(isim && `Takip adı: ${isim}`, 'text-[11px] text-sky-400 font-semibold');
+        satirlar.forEach(x => ekle(x, 'text-[11px] text-slate-200'));
+        activePopup = new maplibregl.Popup({ offset: 12, closeOnClick: false })
+          .setLngLat(kus ? lngLat : f.geometry.coordinates)
+          .setDOMContent(kutu)
+          .addTo(map);
+        activePopup.on('close', () => { if (activePopup) clearQuery(); });
+        return true;
+      }
+
       map.on('click', (e) => {
         if (state.mode === 'query') {
           if (activePopup) clearQuery(); // kart açıkken dokunmak onu kapatır
+          else if (katmanKarti(e)) querySeq++; // bekleyen rakım sorgusu varsa geçersiz olsun
           else handleQueryPoint(e.lngLat);
         }
         else handleProfilePoint(e.lngLat);
