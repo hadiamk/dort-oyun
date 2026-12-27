@@ -103,7 +103,7 @@
       color: #f8fafc;
       border: 1px solid rgba(56, 189, 248, 0.4);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 10px 40px 10px 12px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
       font-family: 'Inter', sans-serif;
     }
@@ -113,8 +113,9 @@
     }
     .maplibregl-popup-close-button {
       color: #94a3b8;
-      font-size: 16px;
-      padding: 4px 8px;
+      font-size: 22px;
+      line-height: 1;
+      padding: 6px 10px;
     }
 
     .kat-btn {
@@ -126,7 +127,15 @@
       white-space: nowrap;
       color: #cbd5e1;
     }
-    .kat-btn[aria-pressed="true"], #btnArazi[aria-pressed="true"] {
+    .ad-btn {
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .ad-btn[aria-pressed="true"]::before { content: "✓ "; }
+    .kat-btn[aria-pressed="true"], #btnArazi[aria-pressed="true"], .ad-btn[aria-pressed="true"] {
       background: #38bdf8;
       color: #020617;
     }
@@ -144,7 +153,7 @@
   <!-- 3D Harita Konteyneri -->
   <div id="map"></div>
 
-  <!-- Üst Bilgi & Hızlı Bölge Seçici Çubuğu -->
+  <!-- Üst Bilgi, Kat ve Ad Tuşları -->
   <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none"
           style="padding-top: calc(var(--sat) + 10px); padding-left: calc(var(--sal) + 10px); padding-right: calc(var(--sar) + 10px);">
     <div class="max-w-4xl mx-auto flex flex-col gap-2">
@@ -177,16 +186,6 @@
         </div>
       </div>
 
-      <!-- Hızlı Bölge Seçiciler -->
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-1">
-        <button data-preset="bogazici" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Boğaziçi</button>
-        <button data-preset="camlica" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Çamlıca Tepesi</button>
-        <button data-preset="aydos" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Aydos Tepesi</button>
-        <button data-preset="tarihi" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Tarihi Yarımada</button>
-        <button data-preset="belgrad" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Belgrad Ormanı</button>
-        <button data-preset="uludag" class="preset-btn glass whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 hover:border-sky-400/60 active:scale-95 transition">Uludağ / Yalova</button>
-      </div>
-
       <!-- Arazi görünümü ve yükseklik katı -->
       <div class="flex items-center gap-1.5 pointer-events-auto">
         <button id="btnArazi" aria-pressed="true" class="glass shrink-0 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 active:scale-95 transition">Arazi</button>
@@ -199,6 +198,12 @@
           <button data-kat="10" class="kat-btn">10x</button>
           <button data-kat="20" class="kat-btn">20x</button>
         </div>
+      </div>
+
+      <!-- Ad tuşları: her harita türünde geçerli -->
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button id="btnYerAd" aria-pressed="true" class="ad-btn glass">Yer adları</button>
+        <button id="btnDogaAd" aria-pressed="true" class="ad-btn glass">Dağ, tepe, su adları</button>
       </div>
     </div>
   </header>
@@ -330,7 +335,7 @@
           rakım = (R * 256 + G + B / 256) - 32768
         </div>
         <p>
-          Dağ, ova, vadi ve akarsu adları İstanbul, Yalova, Bursa ve Kocaeli çevresi için <a class="text-sky-300 underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL, Overture Maps üzerinden) ve <a class="text-sky-300 underline" href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) kayıtlarından alınmıştır. Kaynaklarda adı olmayan tepeler yalnızca rakımıyla gösterilir.
+          Yerleşim, dağ, ova, vadi ve akarsu adları İstanbul, Yalova, Bursa ve Kocaeli çevresi için <a class="text-sky-300 underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL, Overture Maps üzerinden) ve <a class="text-sky-300 underline" href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) kayıtlarından alınmıştır. Kaynaklarda adı olmayan tepeler yalnızca rakımıyla gösterilir.
         </p>
         <p class="text-amber-300/90">
           <strong>Not:</strong> İstanbul Büyükşehir Belediyesi (İBB) 1m DTM/DSM ve LiDAR nokta bulutu verileri kamuya açık doğrudan indirme olarak sunulmadığından, erişilebilen en iyi ücretsiz açık veri entegre edilmiştir. Sahte/rastgele rakım verisi yoktur.
@@ -348,18 +353,9 @@
     (function () {
       'use strict';
 
-      // --- 1. Sabitler ve Ön Tanımlı Bölgeler ---
+      // --- 1. Sabitler  ---
       const TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
       const DEFAULT_ZOOM_DEM = 12; // ~30m çözünürlük için ideal okuma seviyesi
-
-      const PRESETS = {
-        bogazici: { name: 'Boğaziçi', center: [29.0550, 41.0780], zoom: 12.2, pitch: 60, bearing: -18 },
-        camlica:  { name: 'Çamlıca Tepesi', center: [29.0692, 41.0277], zoom: 13.5, pitch: 65, bearing: -35 },
-        aydos:    { name: 'Aydos Tepesi', center: [29.2569, 40.9422], zoom: 13.2, pitch: 62, bearing: 20 },
-        tarihi:   { name: 'Tarihi Yarımada', center: [28.9784, 41.0082], zoom: 13.3, pitch: 58, bearing: 10 },
-        belgrad:  { name: 'Belgrad Ormanı', center: [28.9850, 41.1860], zoom: 12.4, pitch: 58, bearing: -10 },
-        uludag:   { name: 'Uludağ / Yalova', center: [29.2220, 40.0720], zoom: 10.6, pitch: 64, bearing: 15 }
-      };
 
       // Uygulama Durumu
       let state = {
@@ -368,6 +364,8 @@
         mode: 'query', // 'query' | 'profile'
         sheetOpen: false,
         exaggeration: 2,
+        yerAd: true,
+        dogaAd: true,
         profilePoints: [],
         profileMarkers: []
       };
@@ -611,8 +609,25 @@
         x.fill();
         return x.getImageData(0, 0, boy, boy);
       }
+      function gorunurluk() {
+        const goster = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+        const arazi = state.layer === 'arazi';
+        ['yer-kucuk', 'yer-mahalle', 'yer-koy', 'yer-ilce', 'yer-il'].forEach(id => goster(id, state.yerAd));
+        ['ad-kucuk-tepe', 'ad-akarsu', 'ad-su', 'ad-tepe', 'ad-arazi', 'ad-genis'].forEach(id => goster(id, state.dogaAd));
+        // Uydu ve sokakta gölün kendisi zaten görünür; arazide su her zaman çizilir
+        goster('goller', arazi);
+        goster('akarsular', arazi || state.dogaAd);
+      }
+      [['btnYerAd', 'yerAd'], ['btnDogaAd', 'dogaAd']].forEach(([id, ad]) => {
+        const btn = document.getElementById(id);
+        btn.addEventListener('click', () => {
+          state[ad] = !state[ad];
+          btn.setAttribute('aria-pressed', state[ad]);
+          gorunurluk();
+        });
+      });
       function adlariEkle() {
-        ['adlar', 'akarsular', 'goller'].forEach(ad =>
+        ['adlar', 'akarsular', 'goller', 'yerler'].forEach(ad =>
           map.addSource(ad, { type: 'geojson', data: `veri/${ad}.json` }));
         map.addImage('tepe', ucgen(28, '#7c2d12'), { pixelRatio: 2 });
         map.addImage('kucuk-tepe', ucgen(20, '#78716c'), { pixelRatio: 2 });
@@ -624,8 +639,7 @@
 
         map.addLayer({
           id: 'goller', type: 'fill', source: 'goller',
-          // Göl dolgusu yalnızca arazide: uydu ve sokakta gölün kendisi zaten görünür
-          layout: { visibility: state.layer === 'arazi' ? 'visible' : 'none' }, paint: { 'fill-color': '#4a8cba' }
+          paint: { 'fill-color': '#4a8cba' }
         }, 'hillshade-layer');
         map.addLayer({
           id: 'akarsular', type: 'line', source: 'akarsular',
@@ -687,6 +701,22 @@
           layout: { 'text-field': ['get', 'n'], 'text-font': font, 'text-size': 15, 'text-letter-spacing': 0.08, 'text-max-width': 8 },
           paint: yazi(['match', ['get', 't'], 'ova', '#14532d', 'dag', '#431407', '#1f2937'])
         });
+
+        // Yerleşim adları: il, ilçe, köy ve mahalle
+        const yerKatmani = (id, turler, minzoom, boy, renk, once) => map.addLayer({
+          id, type: 'symbol', source: 'yerler', minzoom, filter: tur(...turler),
+          layout: {
+            'text-field': ['get', 'n'], 'text-font': font, 'text-size': boy, 'text-max-width': 8, 'text-padding': 1,
+            'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'p'], 0]]
+          },
+          paint: yazi(renk)
+        }, once);
+        yerKatmani('yer-kucuk', ['kucuk'], 13.5, 11, '#4b5563', 'ad-tepe');
+        yerKatmani('yer-mahalle', ['mah'], 11.5, 11.5, '#374151', 'ad-tepe');
+        yerKatmani('yer-koy', ['koy'], 10, 12, '#111827', 'ad-tepe');
+        yerKatmani('yer-ilce', ['ilce'], 7.5, 14.5, '#000000');
+        yerKatmani('yer-il', ['il'], 0, 18, '#000000');
+        gorunurluk();
       }
 
       // --- 4. Rakım Sorgulama ve Profil Analizi ---
@@ -699,6 +729,19 @@
       const profileCanvas = document.getElementById('profileCanvas');
 
       let querySeq = 0;
+      // Rakım kartını ve işaretini kaldırır
+      function clearQuery() {
+        querySeq++;
+        const popup = activePopup;
+        activePopup = null;
+        if (popup) popup.remove();
+        if (queryMarker) queryMarker.remove();
+        queryMarker = null;
+        badgeElev.textContent = '-- m';
+        badgeCoord.textContent = 'Haritaya dokunun';
+        mobileElev.textContent = 'Rakım: -- m';
+        mobileCoord.textContent = 'Haritada bir noktaya dokunun';
+      }
       async function handleQueryPoint(lngLat) {
         const seq = ++querySeq;
         try {
@@ -714,9 +757,6 @@
           mobileElev.textContent = `Rakım: ${elevStr}`;
           mobileCoord.textContent = coordStr;
 
-          if (queryMarker) queryMarker.remove();
-          if (activePopup) activePopup.remove();
-
           queryMarker = new maplibregl.Marker({ color: '#38bdf8' })
             .setLngLat(lngLat)
             .addTo(map);
@@ -731,6 +771,7 @@
               </div>
             `)
             .addTo(map);
+          activePopup.on('close', () => { if (activePopup) clearQuery(); }); // çarpıya basıldı
         } catch (err) {
           if (seq !== querySeq) return;
           showToast('Rakım okunamadı, tekrar deneyin.');
@@ -873,7 +914,10 @@
       }
 
       map.on('click', (e) => {
-        if (state.mode === 'query') handleQueryPoint(e.lngLat);
+        if (state.mode === 'query') {
+          if (activePopup) clearQuery(); // kart açıkken dokunmak onu kapatır
+          else handleQueryPoint(e.lngLat);
+        }
         else handleProfilePoint(e.lngLat);
       });
 
@@ -888,23 +932,6 @@
 
       // 5 katın üstünde kamera dağın içinde kalmasın diye uzaklaşma miktarı
       const katUzakligi = (kat) => (kat > 5 ? Math.log2(kat / 5) * 1.2 : 0);
-
-      // Hızlı Bölge Seçiciler
-      document.querySelectorAll('.preset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const p = PRESETS[btn.dataset.preset];
-          if (!p) return;
-          map.flyTo({
-            center: p.center,
-            zoom: p.zoom - (state.is3D ? katUzakligi(state.exaggeration) : 0),
-            pitch: state.is3D ? p.pitch : 0,
-            bearing: p.bearing,
-            duration: 1400,
-            essential: true
-          });
-          showToast(`${p.name} görünümüne geçiliyor`);
-        });
-      });
 
       // 3D / 2D Geçişi
       const viewToggleLabel = document.getElementById('viewToggleLabel');
@@ -935,6 +962,7 @@
 
       btnModeProfile.addEventListener('click', () => {
         state.mode = 'profile';
+        clearQuery();
         modeIndicator.textContent = 'Profil Analizi';
         btnModeProfile.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-sky-500/20 border-sky-400/60 text-sky-200';
         btnModeQuery.className = 'py-2 rounded-xl text-xs font-semibold border transition active:scale-95 bg-slate-800/60 border-slate-700 text-slate-300';
@@ -960,7 +988,7 @@
           btn.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold transition ' +
             (on ? 'bg-sky-500 text-slate-950' : 'text-slate-300');
         });
-        if (map.getLayer('goller')) map.setLayoutProperty('goller', 'visibility', name === 'arazi' ? 'visible' : 'none');
+        gorunurluk();
         map.setPaintProperty('hillshade-layer', 'hillshade-exaggeration', name === 'arazi' ? 0.6 : 0.35);
         btnArazi.setAttribute('aria-pressed', name === 'arazi');
       }
