@@ -593,8 +593,7 @@
         showToast('Harita ve gerçek 3D yükselti verisi hazır');
       });
 
-      // Arazi görünümündeki dağ, ova, vadi ve akarsu adları (veri/ klasöründe)
-      const AD_KATMANLARI = ['goller', 'akarsular', 'ad-kucuk-tepe', 'ad-akarsu', 'ad-su', 'ad-tepe', 'ad-arazi', 'ad-genis'];
+      // Dağ, ova, vadi ve akarsu adları her altlıkta görünür (veri/ klasöründe)
       function ucgen(boy, renk) {
         const c = document.createElement('canvas');
         c.width = c.height = boy;
@@ -618,7 +617,6 @@
         map.addImage('tepe', ucgen(28, '#7c2d12'), { pixelRatio: 2 });
         map.addImage('kucuk-tepe', ucgen(20, '#78716c'), { pixelRatio: 2 });
 
-        const visibility = state.layer === 'arazi' ? 'visible' : 'none';
         const font = ['Inter'];
         const yazi = (renk) => ({ 'text-color': renk, 'text-halo-color': 'rgba(255,255,255,0.9)', 'text-halo-width': 1.6 });
         const tur = (...t) => ['in', ['get', 't'], ['literal', t]];
@@ -626,11 +624,12 @@
 
         map.addLayer({
           id: 'goller', type: 'fill', source: 'goller',
-          layout: { visibility }, paint: { 'fill-color': '#4a8cba' }
+          // Göl dolgusu yalnızca arazide: uydu ve sokakta gölün kendisi zaten görünür
+          layout: { visibility: state.layer === 'arazi' ? 'visible' : 'none' }, paint: { 'fill-color': '#4a8cba' }
         }, 'hillshade-layer');
         map.addLayer({
           id: 'akarsular', type: 'line', source: 'akarsular',
-          layout: { visibility, 'line-cap': 'round', 'line-join': 'round' },
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
             'line-color': '#2f7fc1',
             'line-width': ['interpolate', ['linear'], ['zoom'],
@@ -645,7 +644,7 @@
           id: 'ad-kucuk-tepe', type: 'symbol', source: 'adlar', minzoom: 12,
           filter: ['all', tur('tepe'), ['!', adli]],
           layout: {
-            visibility, 'icon-image': 'kucuk-tepe', 'text-field': ['concat', ['to-string', ['get', 'e']], ' m'],
+            'icon-image': 'kucuk-tepe', 'text-field': ['concat', ['to-string', ['get', 'e']], ' m'],
             'text-font': font, 'text-size': 11, 'text-anchor': 'top', 'text-offset': [0, 0.5], 'text-optional': true,
             'symbol-sort-key': ['-', 0, ['get', 'e']]
           },
@@ -655,7 +654,7 @@
           id: 'ad-akarsu', type: 'symbol', source: 'adlar', minzoom: 8,
           filter: ['all', tur('akarsu'), ['any', ['==', ['get', 'k'], 0], ['>=', ['zoom'], 12]]],
           layout: {
-            visibility, 'text-field': ['get', 'n'], 'text-font': font, 'text-size': ['match', ['get', 'c'], 'r', 13, 12],
+            'text-field': ['get', 'n'], 'text-font': font, 'text-size': ['match', ['get', 'c'], 'r', 13, 12],
             'text-max-width': 8, 'symbol-sort-key': ['-', ['*', 1000, ['get', 'k']], ['get', 'u']]
           },
           paint: yazi('#0c4a8a')
@@ -663,7 +662,7 @@
         map.addLayer({
           id: 'ad-su', type: 'symbol', source: 'adlar', minzoom: 8, filter: tur('gol', 'koy', 'dere', 'selale'),
           layout: {
-            visibility, 'text-field': ['get', 'n'], 'text-font': font, 'text-size': 12, 'text-max-width': 7,
+            'text-field': ['get', 'n'], 'text-font': font, 'text-size': 12, 'text-max-width': 7,
             'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'a'], 0]]
           },
           paint: yazi('#0c4a8a')
@@ -671,7 +670,7 @@
         map.addLayer({
           id: 'ad-tepe', type: 'symbol', source: 'adlar', filter: ['all', tur('tepe'), adli],
           layout: {
-            visibility, 'icon-image': 'tepe', 'text-field': ['concat', ['get', 'n'], '\n', ['to-string', ['get', 'e']], ' m'],
+            'icon-image': 'tepe', 'text-field': ['concat', ['get', 'n'], '\n', ['to-string', ['get', 'e']], ' m'],
             'text-font': font, 'text-size': 12.5, 'text-max-width': 8, 'text-padding': 1, 'text-radial-offset': 0.7,
             'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-justify': 'auto',
             'symbol-sort-key': ['-', 0, ['get', 'e']]
@@ -680,12 +679,12 @@
         });
         map.addLayer({
           id: 'ad-arazi', type: 'symbol', source: 'adlar', minzoom: 9, filter: tur('sirt', 'vadi', 'gecit', 'ada', 'burun'),
-          layout: { visibility, 'text-field': ['get', 'n'], 'text-font': font, 'text-size': 12, 'text-max-width': 7 },
+          layout: { 'text-field': ['get', 'n'], 'text-font': font, 'text-size': 12, 'text-max-width': 7 },
           paint: yazi(['match', ['get', 't'], 'vadi', '#6b21a8', 'sirt', '#854d0e', '#1f2937'])
         });
         map.addLayer({
           id: 'ad-genis', type: 'symbol', source: 'adlar', filter: tur('dag', 'ova', 'yarimada'),
-          layout: { visibility, 'text-field': ['get', 'n'], 'text-font': font, 'text-size': 15, 'text-letter-spacing': 0.08, 'text-max-width': 8 },
+          layout: { 'text-field': ['get', 'n'], 'text-font': font, 'text-size': 15, 'text-letter-spacing': 0.08, 'text-max-width': 8 },
           paint: yazi(['match', ['get', 't'], 'ova', '#14532d', 'dag', '#431407', '#1f2937'])
         });
       }
@@ -961,8 +960,7 @@
           btn.className = 'px-3 py-1 rounded-lg text-[11px] font-semibold transition ' +
             (on ? 'bg-sky-500 text-slate-950' : 'text-slate-300');
         });
-        AD_KATMANLARI.filter(id => map.getLayer(id)).forEach(id =>
-          map.setLayoutProperty(id, 'visibility', name === 'arazi' ? 'visible' : 'none'));
+        if (map.getLayer('goller')) map.setLayoutProperty('goller', 'visibility', name === 'arazi' ? 'visible' : 'none');
         map.setPaintProperty('hillshade-layer', 'hillshade-exaggeration', name === 'arazi' ? 0.6 : 0.35);
         btnArazi.setAttribute('aria-pressed', name === 'arazi');
       }
