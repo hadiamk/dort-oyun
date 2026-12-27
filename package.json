@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "node --test testler/*.test.js",
-    "test:tarayici": "node testler/tarayici.js"
+    "test:tarayici": "node testler/tarayici.js",
+    "test:galeri": "node testler/galeri-tarayici.js"
   }
 }

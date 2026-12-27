@@ -1,5 +1,5 @@
 /* Dosyalar değişince SURUM'u artır: telefonlar yeni sürümü böyle alır. */
-const SURUM = 'dort-oyun-v12';
+const SURUM = 'dort-oyun-v13';
 const DOSYALAR = [
   './', 'index.html', 'css/style.css', 'js/art.js', 'js/ortak.js', 'js/sorular.js', 'js/sorular/tarih.js', 'js/sorular/cografya.js', 'js/sorular/bilim.js', 'js/sorular/edebiyat.js', 'js/sorular/sanat.js', 'js/sorular/spor.js', 'js/yaris-kural.js', 'js/yaris.js', 'js/mayin.js', 'js/tavla-kural.js', 'js/tavla.js',
   'js/batak-kural.js', 'js/batak.js', 'js/kutuphane/sudoku.js', 'js/kutuphane/pokersolver.js', 'js/blackjack-kural.js', 'js/blackjack.js',
@@ -31,6 +31,8 @@ self.addEventListener('activate', e => e.waitUntil(
 self.addEventListener('fetch', e => {
   // Harita çevrimdışı değildir ve parça parça (Range) indirir: araya girme
   if (new URL(e.request.url).pathname.includes('/harita/')) return;
+  // Galerinin kendi sw.js dosyası var
+  if (new URL(e.request.url).pathname.includes('/galeri/')) return;
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(SURUM)
     .then(c => c.match(e.request, { ignoreSearch: true }))
