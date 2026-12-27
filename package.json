@@ -1,0 +1,8 @@
+{
+  "name": "bilgi-yarismasi",
+  "private": true,
+  "scripts": {
+    "test": "node --test testler/*.test.js",
+    "test:tarayici": "node testler/tarayici.js"
+  }
+}
