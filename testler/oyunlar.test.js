@@ -39,16 +39,45 @@ for (const mod of ['ihale', 'gom']) test(`Batak (${mod}): 5 el kurallara uygun b
   }
 });
 
-test('Blackjack: sayım, ödeme ve bölme', () => {
+test('Blackjack: sayım, ödeme, sigorta, çekilme ve bölme', () => {
   const K = yukle(['js/ortak.js', 'js/blackjack-kural.js'], 'BlackjackKural');
-  assert.equal(K.total([12, 11]).n, 21);
-  assert.equal(K.total([12, 11, 10]).n, 21);
-  assert.equal(K.total([12, 25]).n, 12);
-  const el = (oyuncu, kasa) => { const S = { ...K.fresh(), bet: 100, hands: [{ c: oyuncu, bet: 100, aces: false }], dealer: kasa }; return K.settle(S); };
-  assert.equal(el([12, 11], [8, 7]), 250);
-  assert.equal(el([8, 9], [8, 7]), 200);
-  assert.equal(el([8, 9], [10, 11]), 100);
-  assert.equal(el([8, 9, 3], [8, 7]), 0);
+  assert.equal(K.total([12, 11]).n, 21); assert.equal(K.total([12, 11, 10]).n, 21); assert.equal(K.total([12, 25]).n, 12);
+  const kur = (c, dealer, ek = {}) => { const S = K.fresh(); S.seats = [{ here: true, hands: [{ c, bet: 100, aces: false }] }, ...[1, 2, 3].map(() => ({ here: false, hands: [] }))]; return Object.assign(S, { dealer, last: 100, phase: 'play' }, ek); };
+  const el = (c, d, ek) => K.settle(kur(c, d, ek));
+  assert.equal(el([12, 11], [8, 7]), 250); assert.equal(el([12, 11], [12, 10]), 100); assert.equal(el([8, 9], [8, 7]), 200); assert.equal(el([8, 9], [10, 11]), 100); assert.equal(el([8, 9, 3], [8, 7]), 0);
+  /* Sigorta kasa blackjack yaparsa bahsi kurtarır; 21 yapmış üç kart blackjack'e kaybeder */
+  assert.equal(el([8, 9], [12, 10], { ins: 50 }), 150); assert.equal(el([8, 9], [12, 6], { ins: 50 }), 200); assert.equal(el([5, 5, 5], [12, 10]), 0);
+  let S = kur([8, 6], [8, 7]); K.act(S, 'fold'); assert.equal(K.step(S), 50); assert.equal(S.dealer.length, 2);
+  /* Bölünen aslara tek kart gelir, 21 blackjack sayılmaz */
+  S = kur([12, 25], [5, 8]); S.shoe = [9, 9, 10, 11]; assert.equal(K.act(S, 'split'), -100); assert.equal(S.phase, 'dealer'); assert.deepEqual([...S.seats[0].hands.map(h => h.c.length)], [2, 2]);
+  assert.equal(K.step(S), 400);
+  /* Kasa yumuşak 17'de durur */
+  S = kur([8, 9], [12, 4]); S.phase = 'dealer'; assert.equal(K.step(S), 200);
+});
+
+test('Blackjack: masa boyunca kart ve fiş hesabı tutar, deste kesme kartında değişir', () => {
+  const K = yukle(['js/ortak.js', 'js/blackjack-kural.js'], 'BlackjackKural');
+  let girdi = 0, cikti = 0;
+  for (const deste of K.DESTE) {
+    const S = K.fresh(deste); let bank = 0, degisti = 0, onceki = S.shoe.length;
+    for (let r = 0; r < 400; r++) {
+      const dolu = [1, 2, 3].filter(p => S.seats[p].here).join(), azaldi = onceki <= K.kesme(deste);
+      S.bet = 100; const once = bank; bank += K.deal(S);
+      assert.equal(S.yeni, azaldi); degisti += S.yeni;
+      const yeni = [1, 2, 3].filter(p => S.seats[p].here).join(); if (yeni.length > dolu.length) girdi++; if (dolu.split(',').some(p => p && !yeni.includes(p))) cikti++;
+      const bas = [1, 2, 3].map(p => S.seats[p].chips);
+      while (S.phase !== 'end') {
+        if (K.bekler(S)) bank += K.step(S); else bank += S.phase === 'ins' ? K.insure(S, r % 2 === 0) : K.act(S, K.plan(S, 1e6));
+        /* Aynı kart destede olduğundan fazla görünmez */
+        const say = {}; for (const c of [...S.shoe, ...S.dealer, ...S.seats.flatMap(k => k.hands.flatMap(h => h.c))]) assert.ok((say[c] = (say[c] ?? 0) + 1) <= deste);
+        bas.forEach((x, i) => assert.ok(!(S.seats[i + 1].chips < 0)));
+      }
+      assert.equal(bank - once, S.net); assert.ok(K.total(S.dealer).n >= 17 || S.dealer.length === 2);
+      onceki = S.shoe.length;
+    }
+    assert.ok(degisti > 10);
+  }
+  assert.ok(girdi > 50 && cikti > 50);
 });
 
 test("Texas Hold'em: turnuva boyunca toplam fiş 5.000 kalır", () => {

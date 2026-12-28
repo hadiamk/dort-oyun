@@ -156,6 +156,33 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       for (const [oyun, dugme] of [['batak', '[data-mode=ihale]'], ['texas-holdem', '#hd-dialog button']]) { await p.goto(adres + '#' + oyun); await p.locator(dugme).first().click(); await p.waitForTimeout(500); await cek(oyun + '-oyun'); }
       await c.close();
     };
+    /* Blackjack masası: oyuncular, deste seçimi, dağıtma, sigorta ve kalabalık el */
+    const blackjack = async cihaz => {
+      const { c, p, cek, tasma } = await ac(cihaz);
+      /* Önceki sürümde yarım kalan elin bahsi geri gelir */
+      await p.goto(adres); await p.evaluate(() => { localStorage.setItem('dort-oyun.kasa', '{"chips":900}'); localStorage.setItem('dort-oyun.blackjack', '{"shoe":[],"hands":[{"bet":100}],"dealer":[1],"phase":"play"}'); });
+      await p.goto(adres + '#blackjack'); assert.match(await p.textContent('#bj-bank'), /1\.000/); await cek('bj-bahis');
+      await p.click('.arac'); await p.click('[data-d="8"]'); await cek('bj-deste'); await p.click('#bj-kapat');
+      const sigar = async ad => { await tasma(ad); assert.ok(await p.evaluate(() => [...document.querySelectorAll('#bj .tuslar')].filter(x => x.offsetParent).every(x => x.getBoundingClientRect().bottom <= innerHeight)), `${cihaz} ${ad}: düğmeler sığmıyor`);
+        assert.deepEqual(await p.evaluate(() => { const k = [...document.querySelectorAll('#bj>:not(.pencere)')].filter(x => x.offsetParent), o = []; k.slice(1).forEach((x, i) => { if (x.getBoundingClientRect().top < k[i].getBoundingClientRect().bottom - 1) o.push(x.id); }); for (const x of document.querySelectorAll('.koltuk')) if (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1) o.push('koltuk taştı'); return o; }), [], `${cihaz} ${ad}`); };
+      await sigar('bahis'); await p.click('#bj-chips [data-n="100"]'); await p.click('#bj-deal'); await p.waitForTimeout(700);
+      assert.match(await p.textContent('#bj-shoe'), /8 deste/);
+      for (let i = 0; i < 12; i++) {
+        await p.waitForFunction(() => ['bj-ins', 'bj-bet'].some(x => !document.getElementById(x).hidden) || !document.querySelector('[data-do=stand]').disabled);
+        if (await p.isVisible('#bj-bet')) break;
+        if (await p.isVisible('#bj-ins')) { await p.click('#bj-no'); continue; }
+        if (!i) await cek('bj-oyun'); await p.click('[data-do=stand]');
+      }
+      await p.waitForSelector('#bj-bet:not([hidden])'); assert.match(await p.textContent('#bj-msg'), /kazandın|kaybettin|geri geldi/); await cek('bj-son');
+      await p.evaluate(() => { const S = JSON.parse(localStorage.getItem('dort-oyun.blackjack')); S.phase = 'dealer'; S.dealer = [8, 5]; S.last = 100; S.seats[0].hands = [{ c: [8, 25], bet: 100, done: true, res: '' }]; localStorage.setItem('dort-oyun.blackjack', JSON.stringify(S)); });
+      await p.reload(); await p.waitForSelector('#bj-kutla b'); await p.waitForTimeout(350); await cek('bj-kutla'); await sigar('son');
+      const kur = async (ad, f) => { await p.evaluate(f); await p.reload(); await p.waitForSelector('#bj:not([hidden])'); await cek(ad); await sigar(ad); };
+      await kur('bj-sigorta', () => { const S = JSON.parse(localStorage.getItem('dort-oyun.blackjack')); S.phase = 'ins'; S.dealer = [12, 5]; S.last = 100; S.seats[0].hands = [{ c: [8, 21], bet: 100 }]; localStorage.setItem('dort-oyun.blackjack', JSON.stringify(S)); });
+      /* En kalabalık hal: herkes bölmüş, eller uzamış */
+      await kur('bj-dolu', () => { const S = JSON.parse(localStorage.getItem('dort-oyun.blackjack')), h = (n, d) => Array.from({ length: n }, () => ({ c: [0, 13, 1, 14, 2], bet: 100, done: d, res: d ? 'Kazandı' : '' }));
+        S.phase = 'play'; S.turn = 0; S.at = 1; S.dealer = [9, 5]; [4, 4, 2, 3].forEach((n, p) => S.seats[p] = { here: true, chips: 500, taban: 10, left: 3, bet: 100, hands: h(n, p > 0) }); localStorage.setItem('dort-oyun.blackjack', JSON.stringify(S)); });
+      await c.close();
+    };
     /* 101'in beş görünümü: aynı masa, iki rakip açmış, sıra bende */
     const gorunum = async cihaz => {
       const { c, p, cek, tasma } = await ac(cihaz); await p.goto(adres);
@@ -196,7 +223,7 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       await c.close();
     };
     /* Parçalar birbirinden bağımsızdır, birlikte koşar */
-    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, soliter, tavla, masa, gorunum].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
+    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, soliter, tavla, masa, gorunum, blackjack].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
     assert.deepEqual(hata, []);
   } finally { await b.close(); sunucu.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

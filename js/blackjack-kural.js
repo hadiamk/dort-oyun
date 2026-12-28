@@ -1,9 +1,20 @@
-/* Blackjack kuralları: 6 deste, kasa 17'de durur, blackjack 3'e 2 öder.
+/* Blackjack kasino kuralları: kasa her 17'de durur, as ya da onluda kapalı kartına bakar, blackjack 3'e 2, sigorta 2'ye 1 öder.
+   İlk iki kartta ikiye katlanır ya da yarı bahisle çekilinir; bölünce de katlanır, en çok 4 el olur, bölünen aslara tek kart gelir.
+   Kesme kartına gelinince el biter, sonra deste değişir. Koltuklar: 0 oyuncu, 1-3 bilgisayar; hepsi aynı desteden oynar.
    Fonksiyonlar oyuncunun fişindeki değişimi döndürür. */
 const BlackjackKural = (() => {
-  const DECKS = 6;
-  const shoe = () => Ortak.shuffle(Array.from({ length: 52 * DECKS }, (_, i) => i % 52));
-  const fresh = () => ({ shoe: shoe(), phase: 'bet', bet: 0, last: 0, hands: [], at: 0, dealer: [], net: 0 });
+  const DESTE = [2, 4, 6, 8], EN_AZ = 10, EN_COK = 5000, SIRA = [1, 2, 0, 3];
+  const kart = n => Ortak.shuffle(Array.from({ length: 52 * n }, (_, i) => i % 52));
+  /* Kesme kartının altında destenin dörtte biri kalır; iki destede bir ele yetecek kadar */
+  const kesme = n => Math.max(40, 13 * n);
+  function yeniDeste(S) { S.decks = S.want; S.shoe = kart(S.decks); S.shoe.pop(); S.yeni = true; }
+  const otur = () => ({ here: true, chips: 100 * (5 + Ortak.rnd(26)), taban: 10 * (1 + Ortak.rnd(10)), left: 3 + Ortak.rnd(10), bet: 0, hands: [] });
+  const bos = () => ({ here: false, hands: [] });
+  function fresh(decks = 6) {
+    const S = { decks, want: decks, shoe: [], phase: 'bet', bet: 0, last: 0, ins: 0, seats: [{ here: true, hands: [] }, otur(), bos(), otur()], turn: 0, at: 0, n: 0, dealer: [], net: 0, haber: '' };
+    yeniDeste(S); S.yeni = false;
+    return S;
+  }
   const worth = c => c % 13 === 12 ? 11 : Math.min(10, c % 13 + 2);
   /* {n: toplam, soft: as 11 sayılıyor mu} */
   function total(cards) {
@@ -12,71 +23,136 @@ const BlackjackKural = (() => {
     return { n, soft: aces > 0 };
   }
   const natural = cards => cards.length === 2 && total(cards).n === 21;
+  const hands = S => S.seats.flatMap(k => k.hands);
+  const oynayan = S => SIRA.filter(p => S.seats[p].hands.length);
+  const el = S => S.seats[S.turn].hands[S.at];
+
+  function cek(S) {
+    /* Deste el ortasında biterse masada olmayan kartlar yeniden karılır */
+    if (!S.shoe.length) {
+      const masa = [...S.dealer, ...hands(S).flatMap(h => h.c)];
+      S.shoe = kart(S.decks).filter(c => { const i = masa.indexOf(c); if (i >= 0) masa.splice(i, 1); return i < 0; });
+    }
+    return S.shoe.pop();
+  }
 
   function deal(S) {
-    if (S.shoe.length < 13 * DECKS) S.shoe = shoe();
-    const d = () => S.shoe.pop();
-    S.hands = [{ c: [d()], bet: S.bet, done: false, res: '', aces: false }]; S.dealer = [d()];
-    S.hands[0].c.push(d()); S.dealer.push(d());
-    S.at = 0; S.last = S.bet; S.net = 0; S.phase = 'play';
-    if (natural(S.hands[0].c) || natural(S.dealer)) return settle(S);
-    return 0;
+    S.yeni = false;
+    if (S.shoe.length <= kesme(S.decks) || S.want !== S.decks) yeniDeste(S);
+    const h = [];
+    for (const p of [1, 2, 3]) {
+      if (S.seats[p].gidiyor) S.seats[p] = bos();
+      else if (!S.seats[p].here && Ortak.rnd(3) === 0) { S.seats[p] = otur(); h.push(p); }
+      const k = S.seats[p];
+      if (!k.here) continue;
+      k.bet = Math.min(Math.floor(k.chips / 10) * 10, k.taban * (1 + (Ortak.rnd(4) === 0)));
+      k.chips -= k.bet;
+      k.hands = [{ c: [], bet: k.bet, done: false, res: '', aces: false }];
+    }
+    S.haber = h.length ? `${h.join(' ve ')} masaya oturdu` : '';
+    S.seats[0].hands = [{ c: [], bet: S.bet, done: false, res: '', aces: false }];
+    S.dealer = []; S.last = S.bet; S.net = 0; S.ins = 0; S.n = 0; S.turn = 0; S.at = 0; S.phase = 'deal';
+    return -S.bet;
   }
-  const same = h => h.c.length === 2 && worth(h.c[0]) === worth(h.c[1]);
-  const canDouble = (S, bank) => S.phase === 'play' && S.hands[S.at].c.length === 2 && !S.hands[S.at].aces && bank >= S.hands[S.at].bet;
-  const canSplit = (S, bank) => S.phase === 'play' && same(S.hands[S.at]) && !S.hands[S.at].aces && S.hands.length < 4 && bank >= S.hands[S.at].bet;
+  /* Kasa kapalı kartına bakar; blackjack varsa el hemen biter */
+  function bak(S) {
+    if (natural(S.dealer)) return settle(S);
+    for (const h of hands(S)) if (natural(h.c)) h.done = true;
+    S.phase = 'play'; S.turn = oynayan(S)[0]; S.at = 0;
+    return next(S);
+  }
+  function insure(S, yes) {
+    if (yes) S.ins = S.last / 2;
+    return bak(S) - (yes ? S.last / 2 : 0);
+  }
 
-  /* Sıradaki ele geçer; bütün eller bittiyse sıra kasadadır */
+  const kasa = (S, bank) => S.turn ? S.seats[S.turn].chips : bank;
+  const canDouble = (S, bank) => S.phase === 'play' && el(S).c.length === 2 && !el(S).aces && kasa(S, bank) >= el(S).bet;
+  const canSplit = (S, bank) => canDouble(S, bank) && worth(el(S).c[0]) === worth(el(S).c[1]) && S.seats[S.turn].hands.length < 4;
+  const canFold = S => S.phase === 'play' && el(S).c.length === 2 && S.seats[S.turn].hands.length === 1;
+
+  /* Sıradaki ele, sonra sıradaki oyuncuya geçer; herkes bittiyse sıra kasadadır */
   function next(S) {
-    while (S.at < S.hands.length && S.hands[S.at].done) S.at++;
-    if (S.at < S.hands.length) return;
-    S.at = S.hands.length - 1;
-    S.phase = 'dealer';
-  }
-  function hit(S) {
-    const h = S.hands[S.at];
-    h.c.push(S.shoe.pop());
-    if (total(h.c).n >= 21) h.done = true;
-    next(S);
+    const s = oynayan(S);
+    for (let i = s.indexOf(S.turn); i < s.length; i++) {
+      const at = S.seats[s[i]].hands.findIndex(h => !h.done);
+      if (at >= 0) { S.turn = s[i]; S.at = at; return 0; }
+    }
+    S.phase = 'dealer'; S.turn = 0; S.at = 0;
     return 0;
   }
-  function stand(S) { S.hands[S.at].done = true; next(S); return 0; }
-  function double(S) {
-    const h = S.hands[S.at], more = h.bet;
-    h.bet *= 2; h.c.push(S.shoe.pop()); h.done = true;
+  function act(S, what) {
+    const h = el(S), k = S.seats[S.turn], ben = !S.turn;
+    let d = 0;
+    if (what === 'stand') h.done = true;
+    else if (what === 'fold') { h.done = h.fold = true; h.res = 'Çekildi'; }
+    else if (what === 'hit') { h.c.push(cek(S)); h.done = total(h.c).n >= 21; }
+    else if (what === 'double') { d = -h.bet; h.bet *= 2; h.c.push(cek(S)); h.done = true; }
+    else if (what === 'split') {
+      const aces = worth(h.c[0]) === 11, b = { c: [h.c.pop()], bet: h.bet, done: false, res: '', aces };
+      d = -h.bet; h.aces = aces;
+      k.hands.splice(S.at + 1, 0, b);
+      for (const x of [h, b]) { x.c.push(cek(S)); x.done = aces || total(x.c).n === 21; }
+    }
+    if (total(h.c).n > 21) h.res = 'Battı';
+    if (!ben) { k.chips += d; d = 0; }
     next(S);
-    return -more;
+    return d;
   }
-  function split(S) {
-    const h = S.hands[S.at], aces = worth(h.c[0]) === 11;
-    const b = { c: [h.c.pop()], bet: h.bet, done: false, res: '', aces };
-    h.aces = aces;
-    S.hands.splice(S.at + 1, 0, b);
-    for (const x of [h, b]) { x.c.push(S.shoe.pop()); if (aces || total(x.c).n === 21) x.done = true; }
-    next(S);
-    return -b.bet;
+
+  /* Bilgisayarın kararı: kasanın açık kartına göre temel strateji */
+  function plan(S, bank) {
+    const h = el(S), { n, soft } = total(h.c), u = worth(S.dealer[0]), v = worth(h.c[0]), kat = canDouble(S, bank);
+    if (canSplit(S, bank) && (v === 11 || v === 8 || (v === 9 && u <= 9 && u !== 7) || (v === 7 && u <= 7) || (v === 6 && u <= 6) || (v === 4 && (u === 5 || u === 6)) || (v <= 3 && u <= 7))) return 'split';
+    if (canFold(S) && !soft && ((n === 16 && u >= 9 && v !== 8) || (n === 15 && u === 10))) return 'fold';
+    if (soft) {
+      if (kat && u <= 6 && n < 19 && u >= (n >= 17 ? 3 : n >= 15 ? 4 : 5)) return 'double';
+      return n >= 19 || (n === 18 && u <= 8) ? 'stand' : 'hit';
+    }
+    if (kat && ((n === 11 && u <= 10) || (n === 10 && u <= 9) || (n === 9 && u >= 3 && u <= 6))) return 'double';
+    return n >= 17 || (n >= 13 && u <= 6) || (n === 12 && u >= 4 && u <= 6) ? 'stand' : 'hit';
   }
-  /* Kasa kart çekmeli mi? Bütün eller battıysa çekmez */
-  const draws = S => S.hands.some(h => total(h.c).n <= 21) && total(S.dealer).n < 17;
-  const draw = S => { S.dealer.push(S.shoe.pop()); };
+
+  /* Oyuncunun beklemediği tek adım: kart dağıtma, bilgisayarın hamlesi ya da kasanın kartı */
+  const bekler = S => S.phase === 'deal' || S.phase === 'dealer' || (S.phase === 'play' && S.turn !== 0);
+  function step(S) {
+    if (S.phase === 'play') return act(S, plan(S, 0));
+    if (S.phase === 'dealer') {
+      /* Batan, çekilen ya da blackjack yapandan başkası kalmadıysa kasa çekmez */
+      if (total(S.dealer).n < 17 && S.seats.some(k => k.hands.some(h => !h.fold && total(h.c).n <= 21 && !(k.hands.length === 1 && natural(h.c))))) { S.dealer.push(cek(S)); return 0; }
+      return settle(S);
+    }
+    const s = oynayan(S), i = S.n++ % (s.length + 1);
+    (i < s.length ? S.seats[s[i]].hands[0].c : S.dealer).push(cek(S));
+    if (S.n < 2 * (s.length + 1)) return 0;
+    if (worth(S.dealer[0]) === 11) { S.phase = 'ins'; return 0; }
+    return bak(S);
+  }
 
   function settle(S) {
     const d = total(S.dealer).n, dn = natural(S.dealer);
-    let back = 0;
-    for (const h of S.hands) {
-      const n = total(h.c).n, bj = S.hands.length === 1 && natural(h.c);
-      let k;
-      if (bj && !dn) { k = 2.5; h.res = 'Blackjack!'; }
-      else if (n > 21) { k = 0; h.res = 'Battın'; }
-      else if (dn && !bj) { k = 0; h.res = 'Kaybettin'; }
-      else if (d > 21 || n > d) { k = 2; h.res = 'Kazandın'; }
-      else if (n === d) { k = 1; h.res = 'Berabere'; }
-      else { k = 0; h.res = 'Kaybettin'; }
-      h.done = true;
-      back += h.bet * k; S.net += h.bet * k - h.bet;
+    let back = dn ? S.ins * 3 : 0;
+    S.net = back - S.ins;
+    for (const p of oynayan(S)) {
+      const k = S.seats[p];
+      let al = 0, koy = 0;
+      for (const h of k.hands) {
+        const n = total(h.c).n, bj = k.hands.length === 1 && natural(h.c);
+        let x;
+        if (h.fold) x = .5;
+        else if (bj && !dn) { x = 2.5; h.res = 'Blackjack'; }
+        else if (n > 21) x = 0;
+        else if (dn && !bj) { x = 0; h.res = 'Kaybetti'; }
+        else if (d > 21 || n > d) { x = 2; h.res = 'Kazandı'; }
+        else if (n === d) { x = 1; h.res = 'Berabere'; }
+        else { x = 0; h.res = 'Kaybetti'; }
+        h.done = true; al += h.bet * x; koy += h.bet;
+      }
+      if (p) { k.chips += al; k.gidiyor = --k.left <= 0 || k.chips < EN_AZ; }
+      else { back += al; S.net += al - koy; }
     }
-    S.phase = 'end'; S.bet = 0;
+    S.phase = 'end'; S.bet = 0; S.turn = 0; S.at = 0;
     return back;
   }
-  return { fresh, total, natural, worth, deal, canDouble, canSplit, hit, stand, double, split, draws, draw, settle };
+  return { DESTE, EN_AZ, EN_COK, kesme, fresh, total, natural, worth, deal, insure, canDouble, canSplit, canFold, act, plan, bekler, step, settle };
 })();

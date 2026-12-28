@@ -191,7 +191,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 
 /* Kart masaları: ortak */
 #bj,#hd,#kl,#bb,#sd{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px var(--r) calc(var(--b) + 10px) env(safe-area-inset-left,0px)}
-#bj>*,#kl>:not(.pencere),#bb>*,#hd>:not(.pencere),#sd>:not(.pencere){width:min(100% - 20px,520px)}
+#bj>:not(.pencere),#kl>:not(.pencere),#bb>*,#hd>:not(.pencere),#sd>:not(.pencere){width:min(100% - 20px,520px)}
 .kapali-kart{background:50%/100% 100% url(../resim/kart/arka.svg)}
 .kart.yer{background:#0002;border:2px dashed #fff4;box-shadow:none}
 .tuslar{display:flex;gap:8px}
@@ -220,12 +220,54 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 .toplam{min-height:26px;font-size:17px;text-align:center}
 .toplam b{display:inline-block;min-width:34px;padding:2px 8px;border-radius:12px;background:#0007;font-size:19px;line-height:1.15}
 .toplam strong{color:#ffd84a}
-#bj-rule{margin:auto;font-size:15px;text-align:center;opacity:.85}
 #bj-hands{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin-bottom:auto}
 #bj .kac2 .kart{--w:min(66px,10vh)}#bj .kac3 .kart{--w:min(52px,8vh)}
 .bjel{padding:6px;border-radius:10px}
 .bjel.aktif{box-shadow:0 0 0 3px #ffd84a}
 #bj-msg{font-weight:700}
+#bj{gap:6px}#bj .kart{--w:min(66px,9vh)}#bj .fis{width:min(58px,8.200vh);height:min(58px,8.200vh)}#bj .fisler{margin-bottom:6px}#bj .bjel{padding:3px 6px}#bj .durum{margin-top:auto}#bj-hands{margin:0}
+#bj-shoe{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;font-size:14px}
+#bj-shoe small{grid-column:1/3;font-size:13px;opacity:.85}
+#bj-shoe i{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#f3e6c9 calc(var(--k)*100%),#0007 0)}
+#bj-shoe i::after{content:"";position:absolute;left:calc(var(--c)*100%);top:-3px;bottom:-3px;width:3px;background:#ffd84a}
+#bj-seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:auto 0}
+.koltuk{min-width:0;min-height:calc(min(38px,5.600vh)*1.420 + 58px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:5px 3px;border-radius:10px;background:#0003;text-align:center}
+.koltuk.sira{box-shadow:0 0 0 2.500px #ffd84a}.koltuk.bosta{justify-content:center;opacity:.6}
+#bj .koltuk .kart{--w:min(38px,5.600vh)}.koltuk .kart+.kart{margin-left:calc(var(--w)*-.4)}.koltuk .elim:has(:nth-child(4)) .kart+.kart{margin-left:calc(var(--w)*-.580)}
+.koltuk .eller:not(.e1):not(.e0){display:grid;grid-template-columns:auto auto}.koltuk .eller:not(.e1) b{min-width:32px;padding:5px;border-radius:5px;background:#fffaf0;color:#22120a}
+.koltuk .eller{display:flex;justify-content:center;gap:5px;max-width:100%}.koltuk .eller>div{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:5px}
+.koltuk .aktif{box-shadow:0 0 0 2px #ffd84a}.koltuk .eller b{font-size:15px;line-height:1}
+.koltuk>span{display:flex;align-items:center;gap:5px}.koltuk small{font-size:13px;white-space:nowrap}
+.koltuk .no{flex:none;width:20px;height:20px;border-radius:50%;background:#ffd84a;color:#22120a;font:700 14px/20px Zilla,Rockwell,Georgia,serif;font-variant-numeric:lining-nums}
+.koltuk em{min-height:15px;font-size:13px;font-style:normal;font-weight:700;line-height:15px}.koltuk .iyi{color:#ffd84a}
+.koltuk .kart .resim,.koltuk .kart .pipler{display:none}
+#bj .kac4 .kart{--w:min(36px,5.600vh)}#bj .kac4{gap:2px 12px}#bj .kac4 .bjel{padding:2px 6px;gap:3px}
+#bj:has(.kac4) .koltuk{min-height:0}#bj:has(.kac4) .koltuk em{display:none}#bj:has(.kac4) #bj-dealer .kart{--w:min(50px,7.200vh)}
+.koltuk .kart .kose{transform:scale(1.250);transform-origin:0 0}
+@media (max-height:600px){#bj{gap:4px;padding-top:6px}#bj-shoe small{display:none}#bj .kart{--w:min(50px,8.400vh)}#bj .fis{width:44px;height:44px}#bj .tuslar button{min-height:44px}
+#bj .toplam{line-height:1.1}#bj .koltuk{min-height:98px}#bj .koltuk .kart{--w:28px}#bj .bes{gap:5px}#bj .kac3 .kart,#bj .kac4 .kart{--w:29px}#bj .kac3,#bj .kac4{gap:2px 10px}#bj-hands .toplam{font-size:15px}
+.koltuk .kart .kose{transform:scale(1)}#bj:has(.kac4) #bj-dealer .kart{--w:40px}#bj .kac4 .bjel{padding:1px 6px;gap:2px}}
+#bj .yeni{animation:dagit .22s ease-out}
+@keyframes dagit{from{transform:translate(38vw,-32vh) rotate(130deg)}}
+#bj .cevir{animation:cevir .45s ease-out}
+@keyframes cevir{from{transform:rotateY(90deg) scale(1.15)}60%{transform:rotateY(0) scale(1.15)}}
+.kazandi{animation:kazandi .5s ease-in-out 3 alternate;box-shadow:0 0 0 3px #ffd84a,0 0 26px #ffd84a}
+@keyframes kazandi{from{box-shadow:0 0 0 3px #ffd84a,0 0 4px #ffd84a}}
+.batti{animation:batti .4s}.batti .kart{filter:brightness(.6)}
+@keyframes batti{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.bjel .toplam strong{display:inline-block;animation:sonuc .35s ease-out}
+@keyframes sonuc{from{transform:scale(2.2);opacity:0}}
+.parla:not(:disabled){background:linear-gradient(#ffe48c,#dca435)!important;color:#22120a!important;animation:parla .6s ease-in-out infinite alternate}
+@keyframes parla{to{transform:scale(1.06)}}
+#bj-kutla{padding:0;overflow:hidden;background:none;pointer-events:none}#bj-kutla:empty{display:none}
+#bj-kutla>*{grid-area:1/1}
+#bj-kutla b{font-size:46px;line-height:1.1;text-align:center;color:#ffd84a;text-shadow:0 2px 0 #22120a,0 0 16px #000;opacity:0;animation:kazanc 1.7s ease-out}
+@keyframes kazanc{from{transform:scale(.3)}15%{transform:scale(1.15);opacity:1}25%{transform:none}75%{opacity:1}to{transform:translateY(-70px);opacity:0}}
+#bj-kutla i{width:34px;height:34px;border-radius:50%;background:50%/100%;opacity:0;animation:sacil 1.1s var(--g) ease-out}
+@keyframes sacil{from{transform:rotate(var(--a)) scale(.3);opacity:1}60%{opacity:1}to{transform:rotate(var(--a)) translate(var(--u)) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){#bj *{animation-duration:.01s!important;animation-iteration-count:1!important}}
+.tuslar.bes{display:grid;grid-template-columns:repeat(6,1fr)}.bes button{grid-column:span 2;min-width:0}.bes .ana{grid-column:span 3}
+.pencere .kac.dortlu{grid-template-columns:repeat(4,1fr)}
 
 /* Texas Hold'em */
 #hd{background:#061d33;--f:#0f4f8c;gap:6px;padding-top:0}
