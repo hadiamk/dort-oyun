@@ -38,7 +38,7 @@ const Barbut = (() => {
     }
     const id = ++run;
     do {
-      const before = { S: structuredClone(S), bank: B.get() }, [a, b] = K.at(S, () => Ortak.rnd(6) + 1);
+      const before = { S: structuredClone(S), bank: B.get() }, a = Ortak.rnd(6) + 1, b = Ortak.rnd(6) + 1;
       /* Sonuç hemen kaydedilir; uygulama kapansa da atış değişmez */
       B.add(K.roll(S, a, b));
       if (S.phase === 'end') S.bet = S.last <= B.get() ? S.last : 0;

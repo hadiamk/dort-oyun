@@ -9,21 +9,8 @@ const BatakKural = (() => {
 
   const match = mode => deal({ mode, no: 0, dealer: Math.floor(Math.random() * 4), total: [0, 0, 0, 0] });
 
-  /* Dağıtım bilerek oyuncudan yanadır: üç dağıtımın en güçlü eli oyuncuya (ilk n kart) gelir */
-  function hileliDeste(n) {
-    let top = -1, res;
-    for (let k = 0; k < 3; k++) {
-      const d = shuffle([...Array(52).keys()]);
-      for (let p = 0; p < 4; p++) {
-        const el = d.slice(p * n, p * n + n), v = bestTrump(el)[0];
-        if (v > top) { top = v; res = [...el, ...d.slice(0, p * n), ...d.slice(p * n + n)]; }
-      }
-    }
-    return res;
-  }
-
   function deal(old) {
-    const n = old.mode === 'gom' ? 12 : 13, d = hileliDeste(n);
+    const d = shuffle([...Array(52).keys()]), n = old.mode === 'gom' ? 12 : 13;
     const dealer = old.no ? (old.dealer + 1) % 4 : old.dealer;
     return {
       mode: old.mode, no: old.no + 1, dealer, total: old.total, size: n,

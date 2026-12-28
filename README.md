@@ -2,7 +2,7 @@
 
 iPhone için internetsiz çalışan Türkçe bilgi yarışması (PWA). Altı konu, süreli sorular ve üç joker vardır. Sorular kolaydan zora gider; ilk yanlışta yarış biter, skor ve rekor telefona kaydedilir.
 
-"Oyunlar" sekmesinde sekiz klasik oyun bulunur: Mayın Tarlası, Tavla, Batak (ihaleli, gömmeli), Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku. Rakipler bilgisayardır. Zarlar ve kartlar bilerek oyuncudan yanadır: ona daha iyi, rakiplere daha kötü gelir. Fişler yalnızca oyun içindir, gerçek para yoktur.
+"Oyunlar" sekmesinde sekiz klasik oyun bulunur: Mayın Tarlası, Tavla, Batak (ihaleli, gömmeli), Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku. Rakipler bilgisayardır. Fişler yalnızca oyun içindir, gerçek para yoktur.
 
 HTML, CSS ve JavaScript ile yazıldı, derleme adımı yoktur. Dosya değişince `sw.js` içindeki `SURUM` artırılmalıdır, yoksa telefonlar yeni sürümü almaz. Yeni dosyalar oradaki `DOSYALAR` listesine de eklenir.
 

@@ -17,15 +17,5 @@ const BarbutKural = (() => {
     S.past = [S.won ? 1 : 0, ...S.past].slice(0, 12); S.phase = 'end'; S.bet = 0;
     return back;
   }
-  /* Zarlar bilerek oyuncudan yanadır: ona kaybettiren atış iki kez daha denenir. zar: 1-6 veren fonksiyon */
-  function at(S, zar) {
-    let z;
-    for (let k = 0; k < 3; k++) {
-      z = [zar(), zar()];
-      const r = judge(...z);
-      if (!r || (r > 0) === (S.who === 0)) break;
-    }
-    return z;
-  }
-  return { WIN, LOSE, judge, at, fresh, start, roll };
+  return { WIN, LOSE, judge, fresh, start, roll };
 })();
