@@ -268,6 +268,17 @@ test('Barbut klasik: kazanan, kaybeden ve boş zarlar, iki tarafa bahis, zarın 
   assert.ok(bos > 100);
 });
 
+test('101: çift açan yoksa çift, çift açan per indiremez', () => {
+  const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural'), tas = (c, n, x = 0) => (c * 13 + n - 1) * 2 + x, ok = { c: 0, n: 1 };
+  const per = [tas(1, 5), tas(1, 6), tas(1, 7)], cift = [tas(2, 9), tas(2, 9, 1)];
+  const tur = (opened, el) => { const S = { ok, turn: 0, must: null, kat: false, opened, hands: [[...el, tas(3, 12)]], melds: [] }; return ['s', 'p'].map(k => K.offer(S, 0, k)?.kind ?? null).concat(['s', 'p'].map(k => K.offer(S, 0, k, { per: K.solve(el, ok).melds, cift: K.pairs(el, ok) })?.kind ?? null)); };
+  assert.deepEqual(tur(['s', 's', null, null], cift), [null, null, null, null]);
+  assert.deepEqual(tur(['s', null, 'p', null], cift), ['p', 'p', 'p', 'p']);
+  assert.deepEqual(tur(['p', 's', null, null], per), [null, null, null, null]);
+  assert.deepEqual(tur(['p', 's', null, null], [...per, ...cift]), ['p', 'p', 'p', 'p']);
+  assert.deepEqual(tur(['s', null, null, null], per), ['s', 's', 's', 's']);
+});
+
 test('Sudoku: üretilen bulmaca mantıkla çözülür', () => {
   const K = yukle(['js/ortak.js', 'js/kutuphane/sudoku.js', 'js/sudoku-kural.js'], 'SudokuKural');
   for (const seviye of ['kolay', 'orta']) {

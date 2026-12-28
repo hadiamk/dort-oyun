@@ -103,6 +103,8 @@ const Okey = (() => {
       else if (!mine) msg = `Sıra: ${WHO[S.turn]}`;
       else if (wantDraw) msg = S.disc[3].length ? 'Taş çek ya da yerden al' : 'Desteden taş çek';
       else if (S.must !== null) msg = 'Aldığın taşı per yap ya da geri ver';
+      else if (pick === null && !give && open === 'p' && elle.melds.length) msg = 'Çift açtın, per indiremezsin';
+      else if (pick === null && !give && open === 's' && two.length && !S.opened.includes('p')) msg = 'Çift açan yok, çift indiremezsin';
       else msg = pick === null ? 'Taşı sağ alt köşeye sürükle' : can ? K.okeyYeri(S.melds[K.spot(S, pick)], pick, S.ok) >= 0 ? 'Bir daha dokun, okeyi al' : 'İşlemek için taşa bir daha dokun' : fits && okeyMi(pick) ? 'Okeyi koyacağın sarı pere dokun' : 'Atmak için taşa bir daha dokun';
     }
     if ($('ok-msg').textContent !== msg) $('ok-msg').textContent = msg;
@@ -114,7 +116,7 @@ const Okey = (() => {
     Oda.yay();
 
     const act = $('ok-open');
-    act.textContent = open ? give?.kind === 'p' ? 'Çift indir' : 'Per indir' : give ? `${give.kind === 'p' ? 'Çift aç' : 'Aç'} (${give.sum})` : 'Aç';
+    act.textContent = open ? open === 'p' || give?.kind === 'p' ? 'Çift indir' : 'Per indir' : give ? `${give.kind === 'p' ? 'Çift aç' : 'Aç'} (${give.sum})` : 'Aç';
     act.disabled = !give;
     $('ok-back').hidden = !(playing && S.must !== null);
 
@@ -146,7 +148,7 @@ const Okey = (() => {
     if (s.a === 'draw') return `${WHO[p]} taş çekti`;
     if (s.a === 'take') return `${WHO[p]} yerden ${label(s.id)} aldı`;
     if (s.a === 'open') return s.o.kind === 's' ? `${WHO[p]} ${s.o.sum} ile açtı` : `${WHO[p]} ${s.o.sum} çift açtı`;
-    if (s.a === 'lay') return `${WHO[p]} per indirdi`;
+    if (s.a === 'lay') return `${WHO[p]} ${s.o.kind === 'p' ? 'çift' : 'per'} indirdi`;
     if (s.a === 'okey') return `${WHO[p]} ${label(s.id)} koydu, okeyi aldı`;
     if (s.a === 'add') return `${WHO[p]} ${label(s.id)} işledi`;
     return `${WHO[p]} ${label(s.id)} attı${s.fine ? ', 101 ceza' : ''}`;
@@ -375,7 +377,7 @@ const Okey = (() => {
           <p><b>Per:</b> Aynı renk en az 3 sıralı taş ya da aynı sayıdan 3 veya 4 ayrı renk. 12-13-1 olmaz.</p>
           <p><b>Açmak:</b> Perlerin en az 101 etmeli ya da 5 çiftin olmalı. Katlamalıda bir öncekinden yüksek açılır.</p>
           <p><b>Yerden almak:</b> Solundakinin attığı taşı ancak o sırada kullanabiliyorsan alırsın.</p>
-          <p><b>İşlemek:</b> Açtıktan sonra yerdeki bütün perlere taş ekleyebilirsin. Çift açan yeni per indiremez ama taş işler. Per açan, masada çift açan varsa çift de indirir.</p>
+          <p><b>İşlemek:</b> Açtıktan sonra yerdeki bütün perlere taş ekleyebilirsin. Çift açan per indiremez; yalnız çift indirir ve taş işler. Per açan, masada çift açan varsa çift de indirir; çift açan yoksa indiremez.</p>
           <p><b>Yerdeki okeyi almak:</b> Açtıysan asıl taşı okeyin yerine koyar, okeyi eline alırsın. Aynı sayılı perde dört taş tamamsa alınır; üçlüde iki renk eksik olduğu için alınmaz.</p>
           <p><b>101 ceza:</b> İşlek taş ya da okey atmak. Elde kalan okey de 101 sayılır.</p>
           <p><b>El bitince:</b> Bitiren 101 düşer. Açan elindeki taşların toplamını, çift açan iki katını, açmayan 202 yazar. Okey atarak, çiftten ya da elden bitmek hepsini ikişer kat artırır.</p>
