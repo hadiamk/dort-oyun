@@ -4,16 +4,15 @@ const Kilic = (() => {
   const kayit = Ortak.store('dort-oyun.kilic', d => Array.isArray(d.deck) && Array.isArray(d.sides) && d.sides.length === 2 && Array.isArray(d.past));
   let root, tool, S = null, run = 0, fast = false, rules = false, seen = 0;
   const LAF = {
-    sec: ['Kartınızı seçin abi', 'Hangi kart abi?', 'Söyleyin abi, ne arıyoruz?'],
-    koy: ['Bahsi koyun abi', 'Ne kadar abi?'],
-    hazir: ['Açıyorum abi, hazır mısınız?', 'Kâğıtlar hazır abi, buyurun'],
-    cok: ['Ooo abi, büyük oynuyosunuz', 'Yürek var abi sizde'],
-    kasa: ['Bende abi', 'Bana abi', 'Bu bana'], sen: ['Sizde abi', 'Size abi', 'Bu size'],
-    al: ['Sizde abi! Helal olsun', 'Geldi abi, aldınız', 'Buyurun abi, sizin'],
-    ver: ['Bende kaldı abi, kısmet', 'Bana düştü abi, bi dahakine', 'Olmadı abi, bi daha?']
+    sec: ['Evet beyler, alışverişler', 'Kart seçin abi'],
+    koy: ['Evet beyler, alışverişler', 'Bahis abi'],
+    hazir: ['Açıyorum abi', 'Tamam abi, açıyorum'],
+    kasa: ['Bende abi', 'Bana abi'], sen: ['Sizde abi', 'Size abi'],
+    al: ['Sizde abi, aldınız', 'Aldınız abi'],
+    ver: ['Bende abi, aldım', 'Kasa aldı abi']
   };
   const soyle = k => { $('kl-laf').textContent = Ortak.laf(LAF[k]); };
-  const bekle = () => soyle(S.pick < 0 ? 'sec' : !S.bet ? 'koy' : S.bet >= 500 ? 'cok' : 'hazir');
+  const bekle = () => soyle(S.pick < 0 ? 'sec' : !S.bet ? 'koy' : 'hazir');
   const name = r => Kart.VAL[r], betting = () => S.phase !== 'open';
 
   const row = (cards, hit) => {

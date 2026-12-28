@@ -3,17 +3,16 @@ const Barbut = (() => {
   const K = BarbutKural, B = Ortak.kasa, fis = Ortak.fis, $ = id => document.getElementById(id), RAKIP = 'Rakip';
   const kayit = Ortak.store('dort-oyun.barbut', d => Array.isArray(d.dice) && Array.isArray(d.past) && typeof d.phase === 'string' && (d.who === 0 || d.who === 1));
   const LAF = {
-    basSen: ['Sizde abi, buyurun', 'Zar sizde abi, atıyosunuz', 'Atıyosunuz abi', 'Buyurun abi, zar sizin'],
-    basBen: ['Bende abi, atıyorum', 'Zar bende abi, koyun bahsi', 'Ben atıyorum abi, hayırlısı'],
-    cok: ['Ooo abi, büyük oynuyosunuz', 'Yürek var abi sizde', 'Emin misiniz abi?'],
-    atSen: ['Atıyosunuz abi', 'Sallayın abi, sallayın', 'Haydi abi, hayırlısı'],
-    atBen: ['Atıyorum abi', 'Geliyo abi, geliyo', 'Bismillah abi'],
-    bosSen: ['Boş abi, bi daha atın', 'Olmadı abi, sizde hâlâ', 'Yok abi, yine sizde'],
-    bosBen: ['Boş abi, yine bende', 'Olmadı abi, bi daha atıyorum'],
-    al: ['Aldınız abi, helal olsun', 'Sizde abi, güle güle harcayın', 'Güzel geldi abi, tebrikler'],
-    alZar: ['Düştüm abi, zar sizde', 'Benden gitti abi, atıyosunuz'],
-    ver: ['Bende abi, bi dahakine artık', 'Bana güldü abi bu sefer', 'Kısmet abi, yine gelir'],
-    verZar: ['Düştünüz abi, zar bana geçti', 'Olmadı abi, zar bende artık']
+    basSen: ['Evet beyler, alışverişler', 'Sıra sizde abi', 'Atıyosunuz abi'],
+    basBen: ['Evet beyler, alışverişler', 'Bende abi', 'Ben atıyorum abi'],
+    atSen: ['Atıyosunuz abi', 'Sizde abi'],
+    atBen: ['Atıyorum abi', 'Bende abi'],
+    bosSen: ['Boş abi, sizde', 'Boş abi, atıyosunuz'],
+    bosBen: ['Boş abi, bende', 'Boş abi, atıyorum'],
+    al: ['Aldınız abi', 'Sizin abi'],
+    alZar: ['Zar düşer abi, sıra sizde', 'Zar düştü abi, atıyosunuz'],
+    ver: ['Aldım abi', 'Benim abi'],
+    verZar: ['Zar düşer abi', 'Zar düştü abi, sıra bende']
   };
   const soyle = k => { $('bb-laf').textContent = Ortak.laf(LAF[k]); };
   /* Beklerken: zar kimdeyse ona göre */
@@ -89,8 +88,7 @@ const Barbut = (() => {
     $('bb-chips').addEventListener('click', e => {
       const n = +(e.target.closest('button')?.dataset.n ?? 0);
       if (!n || busy || S.phase === 'roll' || S.bet + n > B.get()) return;
-      S.phase = 'bet'; S.bet += n; save(); draw();
-      if (S.bet >= 500) soyle('cok'); else bekle();
+      S.phase = 'bet'; S.bet += n; save(); draw(); bekle();
     });
     $('bb-clear').addEventListener('click', () => { if (S.phase !== 'roll') { S.phase = 'bet'; S.bet = 0; save(); draw(); bekle(); } });
     $('bb-go').addEventListener('click', roll);

@@ -128,7 +128,7 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
     };
     const masa = async cihaz => {
       const { c, p, cek } = await ac(cihaz); await p.goto(adres + '#barbut');
-      assert.match(await p.textContent('#bb-laf'), /abi/); await p.click('#bb-chips [data-n="100"]'); await p.click('#bb-dice');
+      assert.match(await p.textContent("#bb-laf"), /abi|alışverişler/); await p.click('#bb-chips [data-n="100"]'); await p.click('#bb-dice');
       const atis = await p.textContent('#bb-laf'); assert.match(atis, /abi/); await cek('barbut-atis');
       await p.waitForFunction(x => document.getElementById('bb-laf').textContent !== x, atis); await cek('barbut-laf');
       await p.goto(adres + '#kilic'); await p.click('#kl-shut'); await p.click('#kl-ranks [data-r="5"]'); await p.click('#kl-chips [data-n="100"]'); await cek('kilic-laf');
