@@ -4,12 +4,6 @@ iPhone için dokuz klasik oyun (PWA), tek başına internetsiz ya da misafirlerl
 
 HTML, CSS ve JavaScript ile yazıldı, derleme adımı yoktur. Dosya değişince `sw.js` içindeki `SURUM` artırılmalıdır, yoksa telefonlar yeni sürümü almaz. Yeni dosyalar oradaki `DOSYALAR` listesine de eklenir.
 
-## Galerim (`galeri/`)
-
-Dört aracın üç boyutlu galerisi. Derleme adımı yok; `three.js` yerel (`galeri/kutuphane/`, MIT). Kendi `manifest.json` ve `sw.js` dosyası vardır; dosyalar değişince `galeri/sw.js` içindeki `SURUM` artırılır.
-
-**Araç modelleri bu depoda yoktur ve eklenmez.** Kullanıcı `galerim.paket` dosyasını (ya da herhangi bir `.glb`) uygulamada seçer; modeller yalnızca telefonun IndexedDB deposunda durur. Tarayıcı sınaması: `npm run test:galeri`. Ham modelleri küçültüp pakete çeviren betikler `hazirlik/` klasöründedir.
-
 ## Testler
 
 - `npm test`: oyun kuralları ve çevrimdışı dosya listesi
