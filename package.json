@@ -4,7 +4,6 @@
   "scripts": {
     "test": "node --test testler/*.test.js",
     "test:tarayici": "node testler/tarayici.js",
-    "test:misafir": "node testler/misafir-tarayici.js",
-    "test:galeri": "node testler/galeri-tarayici.js"
+    "test:misafir": "node testler/misafir-tarayici.js"
   }
 }

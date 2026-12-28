@@ -1,5 +1,5 @@
 /* Dosyalar değişince SURUM'u artır: telefonlar yeni sürümü böyle alır. */
-const SURUM = 'dort-oyun-v21';
+const SURUM = 'dort-oyun-v22';
 const DOSYALAR = [
   './', 'index.html', 'css/style.css', 'js/art.js', 'js/ortak.js', 'js/oda.js', 'js/tavla-kural.js', 'js/tavla.js',
   'js/batak-kural.js', 'js/batak.js', 'js/okey-kural.js', 'js/okey.js', 'js/kutuphane/sudoku.js', 'js/kutuphane/pokersolver.js', 'js/blackjack-kural.js', 'js/blackjack.js',
@@ -25,14 +25,14 @@ self.addEventListener('install', e => e.waitUntil(
 ));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('dort-oyun-') && k !== SURUM).map(k => caches.delete(k))))
+    // 'galeri-' ve 'sanal-galeri': kaldırılan bölümün telefonda kalan dosyaları
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('galeri-') || k.startsWith('dort-oyun-') && k !== SURUM).map(k => caches.delete(k))))
+    .then(() => { indexedDB.deleteDatabase('sanal-galeri'); })
     .then(() => self.clients.claim())
 ));
 self.addEventListener('fetch', e => {
   // Harita çevrimdışı değildir ve parça parça (Range) indirir: araya girme
   if (new URL(e.request.url).pathname.includes('/harita/')) return;
-  // Galerinin kendi sw.js dosyası var
-  if (new URL(e.request.url).pathname.includes('/galeri/')) return;
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(SURUM)
     .then(c => c.match(e.request, { ignoreSearch: true }))

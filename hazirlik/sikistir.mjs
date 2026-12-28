@@ -1,6 +1,0 @@
-import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {weld,simplifyPrimitive,meshopt,dedup,prune} from '@gltf-transform/functions';import {MeshoptEncoder,MeshoptSimplifier} from 'meshoptimizer';import fs from 'fs';
-await MeshoptEncoder.ready;await MeshoptSimplifier.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder});
-const oran={krom:.45,siyah:.6,ic:.7,alt:.5,kaliper:.5,disk:.5,doseme:.8,boya:.9,parlak:.6};
-for(const n of process.argv.slice(2)){const d=await io.read(`ham_${n}.glb`);await d.transform(weld());let a=0,b=0;const H=+(process.env.CARP||1);
-for(const m of d.getRoot().listMeshes()){const r=m.getName().split('.').pop();for(const p of m.listPrimitives()){a+=p.getIndices().getCount()/3;const o=Math.min(1,(oran[r]||.75)*H);if(p.getIndices().getCount()>1500)simplifyPrimitive(p,{simplifier:MeshoptSimplifier,ratio:o,error:.0008});b+=p.getIndices().getCount()/3}}
-await d.transform(dedup({propertyTypes:['Accessor']}),prune({keepAttributes:true,keepExtras:true,keepLeaves:true}),meshopt({encoder:MeshoptEncoder,level:'high',quantizePosition:15,quantizeNormal:10}));const u=await io.writeBinary(d);fs.writeFileSync(`${n}.glb`,u);console.log(n,'ucgen',a,'->',b,(u.length/1e6).toFixed(2)+'MB')}
