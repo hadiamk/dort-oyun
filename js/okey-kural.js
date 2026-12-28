@@ -121,6 +121,41 @@ const OkeyKural = (() => {
     return { melds, sum: melds.reduce((s, m) => s + value(m), 0) };
   }
 
+  /* Taşı ıstakada to yerine koyar; doluysa en yakın boşluğa kadar olanlar kayar. Taş eski perine değil, yeni konduğu taşlara ait olur:
+     arada iki perin ortasında kalırsa eskisinden bir boşlukla ayrılır, bir boşluk öteye bırakılmışsa yanına yapışır. Yeni dizilişi verir */
+  function yerlestir(rack, ok, id, to) {
+    const from = rack.indexOf(id), satir = 10;
+    if (from < 0 || to < 0 || from === to) return rack;
+    const peri = r => dizili(r, ok).melds.find(m => m.ids.includes(id))?.ids ?? [], toplam = r => dizili(r, ok).sum;
+    const eski = peri(rack), hedef = rack[to], r = rack.slice();
+    r[from] = null;
+    if (r[to] !== null) {
+      let gap = -1;
+      for (let k = 1; k < r.length && gap < 0; k++) { if (r[to + k] === null) gap = to + k; else if (r[to - k] === null) gap = to - k; }
+      r.splice(gap, 1); r.splice(to, 0, null);
+    }
+    r[to] = id;
+    if (hedef !== null && eski.includes(hedef)) return r;
+    const uyar = x => { const m = peri(x); return hedef !== null ? m.includes(hedef) : m.some(i => i !== id && !eski.includes(i)); };
+    const ayri = x => !peri(x).some(i => i !== id && eski.includes(i));
+    if (uyar(r) && ayri(r)) return r;
+    /* yer'in önüne v girer; açılan yer iki yandaki en yakın boşluktan gelir */
+    const sok = (x, yer, v) => {
+      const sag = x.indexOf(null, yer), sol = yer ? x.lastIndexOf(null, yer - 1) : -1, out = [];
+      if (sag >= 0) { const y = x.slice(); y.splice(sag, 1); y.splice(yer, 0, v); out.push(y); }
+      if (sol >= 0) { const y = x.slice(); y.splice(sol, 1); y.splice(yer - 1, 0, v); out.push(y); }
+      return out;
+    };
+    /* Taşın üstüne bırakıldıysa önü de arkası da denenir; gerekirse öbür perle araya boşluk girer */
+    const bos = rack.map(i => i === id ? null : i), aday = hedef === null ? [r] : [...sok(bos, to, id), ...sok(bos, to + 1, id)];
+    for (const x of aday.slice()) { const k = x.indexOf(id); aday.push(...sok(x, k, null), ...sok(x, k + 1, null)); }
+    if (hedef === null) for (const j of [to - 1, to + 1]) {
+      if (j < 0 || j >= r.length || j === from || Math.floor(j / satir) !== Math.floor(to / satir) || r[j] !== null) continue;
+      const x = r.slice(); x[to] = null; x[j] = id; aday.push(x);
+    }
+    return aday.filter(uyar).sort((a, b) => ayri(b) - ayri(a) || toplam(b) - toplam(a))[0] ?? r;
+  }
+
   /* Istakada yan yana duran çiftler */
   function ciftler(rack, ok) {
     const out = [];
@@ -155,14 +190,27 @@ const OkeyKural = (() => {
     return drop ? melds.filter(m => m !== drop) : [];
   }
 
+  /* Yerdeki okeyin yerine konabilecek taş: okeyin perdeki yeri, uymuyorsa -1.
+     Aynı sayılı perde okeyin rengi ancak dört taş tamamsa bellidir; üçlüde iki renk birden eksik olduğundan okey alınmaz */
+  function okeyYeri(m, id, ok) {
+    const f = face(id, ok), j = m.ids.findIndex(i => !face(i, ok));
+    if (!f || j < 0) return -1;
+    if (m.t === 'run') { const k = f.n - m.s; return f.c === m.c && k >= 0 && k < m.ids.length && !face(m.ids[k], ok) ? k : -1; }
+    const g = m.ids.map(i => face(i, ok)).filter(Boolean);
+    if (g.length !== m.ids.length - 1) return -1;
+    if (m.t === 'pair') return g[0].c === f.c && g[0].n === f.n ? j : -1;
+    return m.ids.length === 4 && f.n === m.n && !g.some(x => x.c === f.c) ? j : -1;
+  }
+  /* Taş bu pere eklenebilir ya da oradaki okeyin yerine geçebilir */
   function canAdd(m, id, ok) {
+    if (okeyYeri(m, id, ok) >= 0) return true;
     if (m.t === 'pair') return false;
     const f = face(id, ok);
     if (m.t === 'grp') return m.ids.length < 4 && (!f || (f.n === m.n && !m.ids.some(i => face(i, ok)?.c === f.c)));
     const last = m.s + m.ids.length - 1;
     return f ? f.c === m.c && (f.n === m.s - 1 || f.n === last + 1) : last < 13 || m.s > 1;
   }
-  const spot = (S, id) => S.melds.findIndex(m => canAdd(m, id, S.ok));
+  const spot = (S, id) => { const i = S.melds.findIndex(m => okeyYeri(m, id, S.ok) >= 0); return i >= 0 ? i : S.melds.findIndex(m => canAdd(m, id, S.ok)); };
   const live = (S, id) => face(id, S.ok) !== null && spot(S, id) >= 0;
 
   const need = S => ({ s: S.kat ? S.minS : 101, p: S.kat ? S.minP : 5 });
@@ -180,9 +228,10 @@ const OkeyKural = (() => {
     const twos = () => {
       const melds = trim(elle ? elle.cift : pairs(h, S.ok), h, must);
       if (!melds.length || (must !== null && !melds.some(m => m.ids.includes(must)))) return null;
-      return S.opened[p] === 'p' || melds.length >= n.p ? { kind: 'p', melds, sum: melds.length } : null;
+      return S.opened[p] || melds.length >= n.p ? { kind: 'p', melds, sum: melds.length } : null;
     };
-    if (S.opened[p]) return S.opened[p] === 's' ? series() : twos();
+    /* Seriyle açan, masada çift açan varsa çift de indirebilir */
+    if (S.opened[p]) return S.opened[p] === 'p' ? twos() : series() || (S.opened.includes('p') ? twos() : null);
     return prefer === 'p' ? twos() || series() : series() || twos();
   }
 
@@ -220,12 +269,22 @@ const OkeyKural = (() => {
       if (S.opened.every(x => x === 'p')) finish(S, -1, false, true);
     }
   }
-  function add(S, id, to = spot(S, id)) {
+  function add(S, id, to = spot(S, id), basa = false) {
     const i = to, p = S.turn;
-    if (i < 0 || !canAdd(S.melds[i], id, S.ok) || S.hands[p].length < 2) return false;
+    if (i < 0 || !canAdd(S.melds[i], id, S.ok)) return false;
+    /* Asıl taş okeyin yerine geçer, okey ele gelir */
+    const yer = okeyYeri(S.melds[i], id, S.ok);
+    if (yer >= 0) {
+      const okey = S.melds[i].ids[yer];
+      S.melds[i] = { ...S.melds[i], ids: S.melds[i].ids.map((x, k) => k === yer ? id : x) };
+      S.hands[p] = S.hands[p].map(x => x === id ? okey : x);
+      if (S.must === id) S.must = null;
+      return { okey };
+    }
+    if (S.hands[p].length < 2) return false;
     const m = S.melds[i], f = face(id, S.ok), ids = m.ids.slice();
     let s = m.s;
-    if (m.t === 'run' && (f ? f.n === m.s - 1 : m.s + ids.length > 13)) { ids.unshift(id); s--; } else ids.push(id);
+    if (m.t === 'run' && (f ? f.n === m.s - 1 : m.s + ids.length > 13 || (basa && m.s > 1))) { ids.unshift(id); s--; } else ids.push(id);
     S.melds[i] = { ...m, ids, s };
     S.hands[p] = S.hands[p].filter(x => x !== id);
     if (S.must === id) S.must = null;
@@ -284,15 +343,16 @@ const OkeyKural = (() => {
       if (canTake(S)) yield { a: 'take', id: take(S) };
       else { draw(S); yield { a: 'draw' }; }
     }
-    if (S.must !== null && S.opened[p] && spot(S, S.must) >= 0) { const id = S.must; add(S, id); yield { a: 'add', id }; }
-    const o = offer(S, p);
-    if (o) { const first = !S.opened[p]; lay(S, o); yield { a: first ? 'open' : 'lay', o }; if (S.phase === 'end') return; }
-    if (S.opened[p]) {
-      for (let more = true; more;) {
-        more = false;
+    if (S.must !== null && S.opened[p] && spot(S, S.must) >= 0) { const id = S.must, r = add(S, id); yield { a: r.okey === undefined ? 'add' : 'okey', id }; }
+    /* Yerden alınan okey yeni per çıkarabilir; yapacak iş kalmayana kadar sürer */
+    for (let more = true; more;) {
+      more = false;
+      const o = offer(S, p);
+      if (o) { const first = !S.opened[p]; more = true; lay(S, o); yield { a: first ? 'open' : 'lay', o }; if (S.phase === 'end') return; }
+      if (S.opened[p]) {
         for (const id of S.hands[p]) {
           if (S.hands[p].length > 1 && live(S, id)) {
-            add(S, id); more = true; yield { a: 'add', id }; break;
+            const r = add(S, id); more = true; yield { a: r.okey === undefined ? 'add' : 'okey', id }; break;
           }
         }
       }
@@ -300,5 +360,5 @@ const OkeyKural = (() => {
     const id = aiDiscard(S), fine = discard(S, id);
     yield { a: 'discard', id, fine };
   }
-  return { print, face, worth, match, deal, solve, per, dizili, ciftler, pairs, value, need, offer, canAdd, spot, live, draw, canTake, take, giveBack, lay, add, discard, ai, left };
+  return { print, face, worth, match, deal, solve, per, dizili, yerlestir, ciftler, pairs, value, need, offer, canAdd, okeyYeri, spot, live, draw, canTake, take, giveBack, lay, add, discard, ai, left };
 })();

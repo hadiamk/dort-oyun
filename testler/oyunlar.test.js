@@ -128,6 +128,52 @@ test('101: okeyli erkek per bütün sayılarda, renklerde ve sırada sayılır',
   }
 });
 
+test('101: okey yer değiştirince yeni konduğu perin taşı olur, eski yerine dönmez', () => {
+  const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural'), tas = (c, n, x = 0) => (c * 13 + n - 1) * 2 + x, ok = { c: 0, n: 1 }, O = tas(0, 1);
+  let n = 0;
+  /* Solda kırmızı bir seri, okey önce ona bağlı; sağda aynı sayıdan iki, üç ya da seri iki, üç, dört taş */
+  for (let a = 2; a < 13; a++) for (let s = 2; s < 14; s++) for (const [tur, kac] of [['grp', 2], ['grp', 3], ['run', 2], ['run', 3], ['run', 4]]) for (const ara of [0, 1, 2]) for (const once of ['son', 'bas']) {
+    if (tur === 'run' && s + kac > 14) continue;
+    const g = Array.from({ length: kac }, (_, i) => tur === 'grp' ? tas(i + 1, s) : tas(1, s + i)), sol = once === 'son' ? [tas(0, a), tas(0, a + 1), O] : [O, tas(0, a), tas(0, a + 1)];
+    const rack = Array(30).fill(null); [...sol, ...Array(ara).fill(null), ...g].forEach((x, i) => { rack[i] = x; });
+    const bas = 3 + ara;
+    /* Okey baştan sağdaki taşlarla aynı perdeyse taşınacak eski per yoktur */
+    if (K.dizili(rack, ok).melds.find(m => m.ids.includes(O))?.ids.some(x => g.includes(x)) ?? true) continue;
+    for (const [yer, to] of [['ön', bas], ['arka', bas + kac], ['ara', bas + 1], ...(ara ? [['ön boş', bas - 1]] : []), ['arka bir öte', bas + kac + 1]]) {
+      if (Math.floor(to / 10) !== Math.floor((bas + kac) / 10)) continue;
+      const y = K.yerlestir(rack, ok, O, to), m = K.dizili(y, ok).melds.find(m => m.ids.includes(O)), ad = `${a} ${s} ${tur} ${kac} ${ara} ${once} ${yer}`;
+      assert.deepEqual([...y].filter(x => x !== null).sort(), rack.filter(x => x !== null).sort(), ad);
+      assert.ok(m && m.ids.some(x => g.includes(x)) && !m.ids.some(x => x !== O && sol.includes(x)), ad);
+      assert.equal(m.t, tur, ad); if (tur === 'grp') assert.equal(m.n, s); n++;
+    }
+  }
+  assert.ok(n > 5000);
+  /* Yerdeki seriye okey başa da sona da konur */
+  for (const [basa, s] of [[true, 4], [false, 5]]) { const S = { ok, turn: 0, must: null, hands: [[O, 9]], melds: [{ t: 'run', c: 1, s: 5, ids: [tas(1, 5), tas(1, 6), tas(1, 7)] }] }; assert.ok(K.add(S, O, 0, basa)); assert.equal(S.melds[0].s, s); assert.equal(S.melds[0].ids.indexOf(O), basa ? 0 : 3); }
+});
+
+test('101: asıl taş konunca yerdeki okey ele gelir; seri açan çift indirir', () => {
+  const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural'), tas = (c, n, x = 0) => (c * 13 + n - 1) * 2 + x, ok = { c: 0, n: 1 }, O = tas(0, 1), O2 = tas(0, 1, 1);
+  const dene = (m, id, el = [id, 9]) => { const S = { ok, turn: 0, must: null, opened: ['s', null, null, null], hands: [el.slice()], melds: [m] }, r = K.add(S, id); return { r, S }; };
+  /* Seride okeyin başta, ortada, sonda durduğu her yer */
+  for (let s = 1; s < 12; s++) for (let k = 0; k < 3; k++) {
+    const ids = [0, 1, 2].map(i => i === k ? O : tas(1, s + i)), { r, S } = dene({ t: 'run', c: 1, s, ids }, tas(1, s + k, 1));
+    assert.equal(r.okey, O); assert.deepEqual([...S.hands[0]], [O, 9]); assert.equal(S.melds[0].ids[k], tas(1, s + k, 1)); assert.equal(S.melds[0].ids.length, 3);
+    assert.ok(!dene({ t: 'run', c: 1, s, ids }, tas(2, s + k)).r); /* başka renk olmaz */
+  }
+  /* Dörtlüde eksik renkle alınır; üçlüde taş eklenir, okey kalır, sonra son renk okeyi alır */
+  for (let n = 2; n < 14; n++) {
+    const { r, S } = dene({ t: 'grp', n, ids: [tas(1, n), O, tas(2, n)] }, tas(3, n), [tas(3, n), tas(0, n), 9]);
+    assert.equal(r, true); assert.ok(S.melds[0].ids.includes(O));
+    assert.equal(K.add(S, tas(0, n)).okey, O); assert.deepEqual([...S.hands[0]].sort(), [O, 9].sort()); assert.ok(!S.melds[0].ids.includes(O));
+    assert.ok(!dene({ t: 'grp', n, ids: [tas(1, n), O, O2, tas(2, n)] }, tas(3, n)).r); /* iki okeyle renk belli değil */
+    assert.equal(dene({ t: 'pair', ids: [tas(1, n), O] }, tas(1, n, 1)).r.okey, O); assert.ok(!dene({ t: 'pair', ids: [tas(1, n), O] }, tas(2, n)).r);
+  }
+  assert.equal(dene({ t: 'run', c: 1, s: 5, ids: [tas(1, 5), O, tas(1, 7)] }, O2).S.melds[0].ids[1], O); /* okey okeyle değişmez, seriyi uzatır */
+  const S = { ok, turn: 0, must: null, minS: 101, minP: 5, opened: ['s', null, null, null], hands: [[tas(1, 4), tas(1, 4, 1), tas(2, 9)]], melds: [] };
+  assert.equal(K.offer(S, 0), null); S.opened[2] = 'p'; assert.equal(K.offer(S, 0).kind, 'p');
+});
+
 test('Türk pokeri: el sıralaması', () => {
   const K = yukle(['js/ortak.js', 'js/kutuphane/pokersolver.js', 'js/holdem-kural.js', 'js/turk-kural.js'], 'TurkKural');
   const el = s => s.split(' ').map(x => 'SHCD'.indexOf(x.at(-1)) * 13 + ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'].indexOf(x.slice(0, -1)));
