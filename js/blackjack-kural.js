@@ -1,6 +1,7 @@
 /* Blackjack kasino kuralları: kasa her 17'de durur, as ya da onluda kapalı kartına bakar, blackjack 3'e 2, sigorta 2'ye 1 öder.
    İlk iki kartta ikiye katlanır ya da yarı bahisle çekilinir; bölünce de katlanır, en çok 4 el olur, bölünen aslara tek kart gelir.
    Kesme kartına gelinince el biter, sonra deste değişir. Koltuklar: 0 oyuncu, 1-3 bilgisayar; hepsi aynı desteden oynar.
+   Koltuktaki misafir (k.misafir) kendi bahsini (k.koy) ve kararını verir, fişi koltuğunda durur.
    Fonksiyonlar oyuncunun fişindeki değişimi döndürür. */
 const BlackjackKural = (() => {
   const DESTE = [2, 4, 6, 8], EN_AZ = 10, EN_COK = 5000, SIRA = [1, 2, 0, 3];
@@ -41,7 +42,13 @@ const BlackjackKural = (() => {
     if (S.shoe.length <= kesme(S.decks) || S.want !== S.decks) yeniDeste(S);
     const h = [];
     for (const p of [1, 2, 3]) {
-      if (S.seats[p].gidiyor) S.seats[p] = bos();
+      const m = S.seats[p];
+      if (m.misafir) {
+        m.bet = m.koy <= m.chips ? m.koy : 0; m.son = m.bet; m.net = 0; m.ins = 0; m.koy = 0; m.chips -= m.bet;
+        m.hands = m.bet ? [{ c: [], bet: m.bet, done: false, res: '', aces: false }] : [];
+        continue;
+      }
+      if (m.gidiyor) S.seats[p] = bos();
       else if (!S.seats[p].here && Ortak.rnd(3) === 0) { S.seats[p] = otur(); h.push(p); }
       const k = S.seats[p];
       if (!k.here) continue;
@@ -61,9 +68,14 @@ const BlackjackKural = (() => {
     S.phase = 'play'; S.turn = oynayan(S)[0]; S.at = 0;
     return next(S);
   }
-  function insure(S, yes) {
-    if (yes) S.ins = S.last / 2;
-    return bak(S) - (yes ? S.last / 2 : 0);
+  /* Sigorta sorusuna herkes cevap verince kasa kartına bakar */
+  function insure(S, yes, p = 0) {
+    const k = S.seats[p], n = p ? k.son / 2 : S.last / 2;
+    if (!S.sor.includes(p)) return 0;
+    S.sor = S.sor.filter(q => q !== p);
+    if (yes && p && k.chips >= n) { k.ins = n; k.chips -= n; }
+    else if (yes && !p) S.ins = n;
+    return (S.sor.length ? 0 : bak(S)) - (yes && !p ? n : 0);
   }
 
   const kasa = (S, bank) => S.turn ? S.seats[S.turn].chips : bank;
@@ -114,7 +126,17 @@ const BlackjackKural = (() => {
   }
 
   /* Oyuncunun beklemediği tek adım: kart dağıtma, bilgisayarın hamlesi ya da kasanın kartı */
-  const bekler = S => S.phase === 'deal' || S.phase === 'dealer' || (S.phase === 'play' && S.turn !== 0);
+  const bekler = S => S.phase === 'deal' || S.phase === 'dealer' || (S.phase === 'play' && S.turn !== 0 && !S.seats[S.turn].misafir);
+  /* Misafir oturur ya da kalkar; ortadaki el sürer, kalkanın yerine bilgisayar bitirir. Dönen değer fişteki değişimdir */
+  function misafir(S, p, geldi) {
+    const k = S.seats[p];
+    if (geldi) { S.seats[p] = { here: true, hands: k.hands, chips: 1000, koy: 0, son: k.hands[0]?.bet ?? 0, net: 0, ins: 0, misafir: true }; return 0; }
+    const sira = S.phase === 'ins' && S.sor.includes(p);
+    S.seats[p] = { ...otur(), hands: k.hands, bet: k.son ?? 0, left: 0, gidiyor: S.phase === 'bet' || S.phase === 'end' };
+    if (!sira) return 0;
+    S.sor = S.sor.filter(q => q !== p);
+    return S.sor.length ? 0 : bak(S);
+  }
   function step(S) {
     if (S.phase === 'play') return act(S, plan(S, 0));
     if (S.phase === 'dealer') {
@@ -125,7 +147,7 @@ const BlackjackKural = (() => {
     const s = oynayan(S), i = S.n++ % (s.length + 1);
     (i < s.length ? S.seats[s[i]].hands[0].c : S.dealer).push(cek(S));
     if (S.n < 2 * (s.length + 1)) return 0;
-    if (worth(S.dealer[0]) === 11) { S.phase = 'ins'; return 0; }
+    if (worth(S.dealer[0]) === 11) { S.phase = 'ins'; S.sor = s.filter(q => !q || S.seats[q].misafir); return 0; }
     return bak(S);
   }
 
@@ -148,11 +170,12 @@ const BlackjackKural = (() => {
         else { x = 0; h.res = 'Kaybetti'; }
         h.done = true; al += h.bet * x; koy += h.bet;
       }
-      if (p) { k.chips += al; k.gidiyor = --k.left <= 0 || k.chips < EN_AZ; }
+      if (k.misafir) { if (dn) al += k.ins * 3; k.chips += al; k.net = al - koy - k.ins; k.koy = k.son <= k.chips ? k.son : 0; }
+      else if (p) { k.chips += al; k.gidiyor = --k.left <= 0 || k.chips < EN_AZ; }
       else { back += al; S.net += al - koy; }
     }
     S.phase = 'end'; S.bet = 0; S.turn = 0; S.at = 0;
     return back;
   }
-  return { DESTE, EN_AZ, EN_COK, kesme, fresh, total, natural, worth, deal, insure, canDouble, canSplit, canFold, act, plan, bekler, step, settle };
+  return { DESTE, EN_AZ, EN_COK, kesme, fresh, total, natural, worth, deal, insure, canDouble, canSplit, canFold, act, plan, bekler, misafir, step, settle };
 })();

@@ -15,7 +15,7 @@ const Barbut = (() => {
     zarO: ['Zar düşer abi, sıra bende', 'Zar düştü abi, bende']
   };
   const soyle = k => { $('bb-laf').textContent = Ortak.laf(LAF[k]); };
-  let root, tool, kural = false, S = null, run = 0, busy = false, shown = null;
+  let root, tool, kural = false, S = null, run = 0, busy = false, shown = null, atis = null, sonAtis = 0;
 
   /* Önceki sürümde yarım kalan elin bahsi geri verilir */
   function eskiyiKapat() {
@@ -25,19 +25,19 @@ const Barbut = (() => {
 
   /* faces: zarlar yuvarlanırken görünen yüzler; shown: o sırada ekranda kalan eski durum */
   function draw(faces) {
-    const V = shown ? shown.S : S, bank = shown ? shown.bank : B.get(), bet = V.phase !== 'roll', broke = bet && bank < 10 && !busy, son = V.phase === 'end';
+    const V = shown ? shown.S : S, bank = Oda.misafir ? V.banka : shown ? shown.bank : B.get(), bet = V.phase !== 'roll', broke = bet && bank < 10 && !busy, son = V.phase === 'end';
     const atan = V.sira, [a, b] = faces || V.dice, ben = (son ? V.who : V.sira) === 0, zorla = K.zorunlu(V, 0), elde = busy ? V.sira : son ? V.who : V.sira;
     [1, 2, 3].forEach(p => {
       const k = V.seats[p], el = $('bb-p' + p);
       el.className = `yer3${!k.here ? ' bosta' : elde === p ? ' sira' : ''}`;
-      el.innerHTML = k.here ? `<i class="yuz">${p}</i><b>${fis(k.chips)}</b><small>${son ? `<span class="${k.son > 0 ? 'arti' : 'eksi'}">${k.son > 0 ? '+' : '−'}${fis(Math.abs(k.son))}</span>` : `${p === V.who ? '<em>Atan</em>' : p === V.kars ? '<em>Karşı</em>' : taraf(k.yan)} ${fis(k.bet)}`}</small>` : `<i class="yuz">${p}</i><small>Boş</small>`;
+      el.innerHTML = k.here ? `<i class="yuz${Oda.im(p)}">${p}</i><b>${fis(k.chips)}</b><small>${son ? !k.son ? 'Oynamadı' : `<span class="${k.son > 0 ? 'arti' : 'eksi'}">${k.son > 0 ? '+' : '−'}${fis(Math.abs(k.son))}</span>` : `${p === V.who ? '<em>Atan</em>' : p === V.kars ? '<em>Karşı</em>' : k.bet ? taraf(k.yan) : 'Bahis yok'} ${k.bet ? fis(k.bet) : ''}`}</small>` : `<i class="yuz">${p}</i><small>Boş</small>`;
     });
     $('bb-dice').className = busy ? `atiliyor k${atan}` : '';
     $('bb-dice').innerHTML = Ortak.zar(a, 0, 'a') + Ortak.zar(b, 0, 'b');
-    $('bb-dice').disabled = busy || (bet && !son && !V.bet);
+    $('bb-dice').disabled = kilit(V);
     $('bb-dice').setAttribute('aria-label', `Zarları at. Son atış ${V.dice.join(' ve ')}`);
     const [x, y] = V.dice;
-    $('bb-msg').textContent = busy ? atan ? `${atan} atıyor` : 'Zar atıyorsun'
+    $('bb-msg').textContent = son && !busy && !V.last ? `${x}-${y}. Bu eli oynamadın` : busy ? atan ? `${atan} atıyor` : 'Zar atıyorsun'
       : son ? `${x}-${y}. ${V.net > 0 ? `${fis(V.net)} kazandın` : `${fis(-V.net)} kaybettin`}`
       : V.phase === 'roll' && V.rolls ? `${x}-${y} boş, ${ben ? 'zar sana geçti' : `zar ${V.sira} numaraya geçti`}`
       : V.haber || (zorla > 0 ? 'Zar sende, sen atansın' : zorla ? `${V.who} atan, karşısında sen varsın` : `${V.who} atan, ${V.kars} karşı`);
@@ -49,22 +49,75 @@ const Barbut = (() => {
     $('bb-yan').hidden = broke || son || !!zorla;
     for (const d of $('bb-yan').children) { d.setAttribute('aria-pressed', +d.dataset.y === V.yan); d.disabled = !bet || busy; }
     $('bb-dialog').hidden = !kural;
+    Oda.yay();
     $('bb-bet').hidden = broke; $('bb-refill').hidden = !broke;
     $('bb-chips').innerHTML = Ortak.fisler(bet && !busy ? bank - V.bet : 0);
     $('bb-clear').disabled = !bet || !V.bet || busy;
-    $('bb-go').disabled = busy || (bet && !son && !V.bet);
-    $('bb-go').textContent = `${son ? 'Yeni el' : ben ? 'Zarı at' : `${V.sira} atsın`}${V.bet && !son ? ` (${fis(V.bet)})` : ''}`;
+    $('bb-go').disabled = kilit(V);
+    $('bb-go').textContent = `${son ? Oda.misafir ? 'Yeni el bekleniyor' : 'Yeni el' : ben ? 'Zarı at' : `${V.sira} atsın`}${V.bet && !son ? ` (${fis(V.bet)})` : ''}`;
   }
-  const save = () => kayit.save(S);
+  /* Zarı sırası gelen atar; bilgisayarın zarını masa sahibi attırır */
+  const kilit = V => busy || (V.phase === 'end' ? Oda.misafir : V.phase === 'roll' ? V.sira !== 0 && (Oda.misafir || Oda.insan(V.sira)) : Oda.misafir ? V.sira !== 0 || !V.bet || V.evBekle : Oda.insan(V.sira) || !V.bet);
+  const save = () => { if (!Oda.misafir) kayit.save(S); };
+  const evBekle = () => !!K.zorunlu(S, 0) && !S.bet;
+  function hamle(p, e) {
+    const k = S.seats[p];
+    if (busy || !k?.misafir) return;
+    if (e.a === 'zar' && S.sira === p && (S.phase === 'roll' || (S.phase === 'bet' && k.bet && !evBekle()))) return roll();
+    if (S.phase === 'roll') return;
+    if (e.a === 'koy' && [10, 50, 100, 500].includes(e.n) && k.bet + e.n <= k.chips) k.bet += e.n;
+    else if (e.a === 'sil') k.bet = 0;
+    else if (e.a === 'yan' && !K.zorunlu(S, p)) k.yan = e.y > 0 ? 1 : -1;
+    else if (e.a === 'doldur' && k.chips < 10) { k.chips = B.START; k.bet = 0; }
+    else return;
+    save(); draw();
+  }
+  const masa = {
+    id: 'barbut', yer: [2, 1, 3], hamle, esle: p => q => q === p ? 0 : q === 0 ? p : q,
+    degis(p, geldi) {
+      K.misafir(S, p, geldi); save();
+      if (!busy) draw();
+      if (!geldi && !busy && S.phase === 'roll' && S.sira === p) roll();
+    },
+    gorus(p) {
+      const V = shown ? shown.S : S, m = this.esle(p), k = V.seats[p], y = V.phase;
+      if (!k?.misafir) return null;
+      const ev = { here: true, chips: (shown ? shown.bank : B.get()) - (y === 'roll' ? 0 : V.bet), bet: y === 'roll' ? V.last : V.bet, yan: V.yan, son: y === 'end' ? V.net : 0 };
+      return { phase: y, bet: k.bet, last: y === 'end' ? Math.abs(k.son) : k.bet, yan: k.yan, who: m(V.who), kars: m(V.kars), sira: m(V.sira), atti: m(V.atti), dice: V.dice, rolls: V.rolls, past: k.past, seri: k.seri, net: k.son, won: k.son > 0, degisti: V.degisti, haber: V.haber,
+        banka: k.chips - (y === 'roll' ? k.bet : 0), evBekle: !shown && evBekle(), mesgul: busy, atis: shown ? atis : null, seats: V.seats.map((x, q) => q === p ? ev : q === 0 ? null : x) };
+    },
+    async goster(v) {
+      const id = ++run, once = S;
+      S = v; busy = v.mesgul;
+      if (v.atis && v.atis.n !== sonAtis) { sonAtis = v.atis.n; soyle(v.sira ? 'atO' : 'atSen'); draw(v.atis.z); return salla(v.atis.z, id); }
+      draw();
+      if (once && once.atis && !v.atis) sonuc(); else if (v.phase === 'bet' && once?.phase !== 'bet') soyle(v.sira ? 'basO' : 'basSen');
+    }
+  };
   /* Sonraki elin bahisleri; son bahis hazır bekler */
   function yeniEl() { if (S.phase !== 'end') return; K.hazirla(S); }
 
+  const sonuc = () => soyle(S.phase === 'roll' ? S.sira ? 'bosO' : 'bosSen' : S.degisti && !S.who ? 'zarSen' : S.won ? 'al' : 'ver');
+  /* Zarlar atanın yerinden masaya yuvarlanır; yüzler yavaşlayarak döner, sonunda gelen zar kalır */
+  async function salla(son, id) {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return true;
+    const z = $('bb-dice').children;
+    for (const ms of [60, 60, 70, 80, 90, 110, 140, 170]) {
+      for (const e of z) e.style.backgroundPosition = `${Ortak.rnd(6) * 20}% 0%`;
+      await Ortak.wait(ms);
+      if (id !== run) return false;
+    }
+    son.forEach((n, i) => { z[i].style.backgroundPosition = `${(n - 1) * 20}% 0%`; });
+    await Ortak.wait(320);
+    return id === run;
+  }
+  const dokun = () => { if (Oda.misafir) Oda.gonder({ a: 'zar' }); else if (!kilit(S)) roll(); };
   async function roll() {
     if (busy) return;
     /* Biten elden sonra önce masanın yeni bahisleri görünür */
     if (S.phase === 'end') { yeniEl(); save(); draw(); return soyle(S.who ? 'basO' : 'basSen'); }
     if (S.phase === 'bet') {
-      if (!S.bet || S.bet > B.get()) return;
+      if (S.bet > B.get()) return;
       B.add(-S.bet); K.start(S);
     }
     const id = ++run;
@@ -75,23 +128,12 @@ const Barbut = (() => {
       B.add(K.roll(S, a, b));
       if (S.phase === 'end') S.bet = S.last <= B.get() ? S.last : 0;
       save();
-      busy = true; shown = before;
+      busy = true; shown = before; atis = { n: Date.now(), z: [a, b] };
       draw([a, b]);
-      /* Zarlar atanın yerinden masaya yuvarlanır; yüzler yavaşlayarak döner, sonunda gelen zar kalır */
-      if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
-        const z = $('bb-dice').children;
-        for (const ms of [60, 60, 70, 80, 90, 110, 140, 170]) {
-          for (const e of z) e.style.backgroundPosition = `${Ortak.rnd(6) * 20}% 0%`;
-          await Ortak.wait(ms);
-          if (id !== run) return;
-        }
-        [a, b].forEach((n, i) => { z[i].style.backgroundPosition = `${(n - 1) * 20}% 0%`; });
-        await Ortak.wait(320);
-        if (id !== run) return;
-      }
-      shown = null; busy = S.phase === 'roll' && S.sira > 0; /* Zar bilgisayardaysa kendisi atar */
+      if (!await salla([a, b], id)) return;
+      shown = null; busy = S.phase === 'roll' && S.sira > 0 && !Oda.insan(S.sira); /* Zar bilgisayardaysa kendisi atar */
       draw();
-      soyle(S.phase === 'roll' ? S.sira ? 'bosO' : 'bosSen' : S.degisti && !S.who ? 'zarSen' : S.won ? 'al' : 'ver');
+      sonuc();
       if (busy) {
         $('bb-msg').textContent = `${a}-${b} boş, zar ${S.sira} numaraya geçti`;
         await Ortak.wait(800);
@@ -122,26 +164,31 @@ const Barbut = (() => {
     $('bb-shut').addEventListener('click', () => { kural = false; draw(); });
     $('bb-chips').addEventListener('click', e => {
       const n = +(e.target.closest('button')?.dataset.n ?? 0);
+      if (n && Oda.misafir) return Oda.gonder({ a: 'koy', n });
       if (!n || busy || S.phase === 'roll' || S.bet + n > B.get()) return;
       yeniEl(); S.bet += n; save(); draw();
     });
-    $('bb-yan').addEventListener('click', e => { const y = +(e.target.closest('button')?.dataset.y ?? 0); if (!y || busy || S.phase === 'roll') return; yeniEl(); if (!K.zorunlu(S, 0)) S.yan = y; save(); draw(); });
-    $('bb-clear').addEventListener('click', () => { if (S.phase !== 'roll') { yeniEl(); S.bet = 0; save(); draw(); } });
-    $('bb-go').addEventListener('click', roll);
-    $('bb-dice').addEventListener('click', roll);
-    $('bb-refill').addEventListener('click', () => { B.set(B.START); yeniEl(); S.bet = 0; save(); draw(); });
+    $('bb-yan').addEventListener('click', e => { const y = +(e.target.closest('button')?.dataset.y ?? 0); if (y && Oda.misafir) return Oda.gonder({ a: 'yan', y }); if (!y || busy || S.phase === 'roll') return; yeniEl(); if (!K.zorunlu(S, 0)) S.yan = y; save(); draw(); });
+    $('bb-clear').addEventListener('click', () => { if (Oda.misafir) return Oda.gonder({ a: 'sil' }); if (S.phase !== 'roll') { yeniEl(); S.bet = 0; save(); draw(); } });
+    $('bb-go').addEventListener('click', dokun);
+    $('bb-dice').addEventListener('click', dokun);
+    $('bb-refill').addEventListener('click', () => { if (Oda.misafir) return Oda.gonder({ a: 'doldur' }); B.set(B.START); yeniEl(); S.bet = 0; save(); draw(); });
   }
   return {
-    open(el) {
+    open(el, v) {
       el.hidden = false;
       if (!root) init(el);
+      if (v) { S = null; shown = null; sonAtis = v.atis?.n ?? 0; Oda.ac(masa); return masa.goster(v); }
       eskiyiKapat();
       S = kayit.load();
       S ??= K.fresh();
       if (S.phase !== 'roll' && S.bet > B.get()) S.bet = 0;
+      for (const p of [1, 2, 3]) if (S.seats[p].misafir) K.misafir(S, p, false);
+      Oda.ac(masa);
       draw(); soyle(S.sira ? 'basO' : 'basSen');
       $('back').parentElement.append(tool);
     },
-    close() { run++; busy = false; shown = null; kural = false; tool.remove(); root.hidden = true; }
+    goster: v => masa.goster(v),
+    close() { run++; Oda.kapat(); busy = false; shown = null; kural = false; tool.remove(); root.hidden = true; }
   };
 })();

@@ -8,6 +8,7 @@ const Batak = (() => {
   let root, tool, S = null, saved = null, run = 0, setup = false, pick = [], koz = -1, shown = false;
 
   function save() {
+    if (Oda.misafir) return;
     saved = JSON.stringify(S);
     try { localStorage.setItem(KEY, saved); } catch {}
   }
@@ -40,7 +41,7 @@ const Batak = (() => {
       const text = S.phase === 'bid' ? said === null ? 'Bekliyor' : said ? `${said} dedi` : 'Pas' : mine ? `${S.won[p]} / ${S.bid} el` : `${S.won[p]} el`;
       const el = $('bt-p' + p);
       el.className = `koltuk${S.turn === p && S.phase !== 'end' ? ' sira' : ''}${mine ? ' ihaleci' : ''}`;
-      el.innerHTML = `<i class="yuz" aria-hidden="true">${WHO[p][0]}</i>${p ? '' : '<b>Sen</b>'}<span>${text}</span><small>${S.total[p]} puan</small>${p ? `<div class="sirtlar" aria-hidden="true">${'<i></i>'.repeat(S.hands[p].length)}</div>` : ''}`;
+      el.innerHTML = `<i class="yuz${Oda.im(p)}" aria-hidden="true">${WHO[p][0]}</i>${p ? '' : '<b>Sen</b>'}<span>${text}</span><small>${S.total[p]} puan</small>${p ? `<div class="sirtlar" aria-hidden="true">${'<i></i>'.repeat(S.hands[p].length)}</div>` : ''}`;
     }
     $('bt-trick').innerHTML = S.trick.map((x, i) => `<div class="kart y${x.p}${i === S.trick.length - 1 && S.phase !== 'show' || (i === 3 && !shown) ? ' yeni' : ''}${S.phase === 'show' && x.p === S.turn ? ' alan' : ''}" role="img" aria-label="${WHO[x.p]}: ${say(x.c)}">${face(x.c)}</div>`).join('');
     shown = S.phase === 'show';
@@ -57,6 +58,7 @@ const Batak = (() => {
       box.innerHTML = `<p>İhale ${S.bid}. Koz ne olsun?</p><div>${[0, 1, 2, 3].map(s => `<button type="button" class="koz" data-koz="${s}" aria-label="${SAY[s]}" aria-pressed="${koz === s}">${sign(s)}</button>`).join('')}</div>${out ? `<button type="button" id="bt-gom" ${koz >= 0 && pick.length === out ? '' : 'disabled'}>Göm (${pick.length} / ${out})</button>` : ''}`;
     }
 
+    Oda.yay();
     const end = S.phase === 'end', over = end && S.no >= HANDS;
     $('bt-dialog').hidden = !(end || setup);
     $('bt-setup').hidden = !setup;
@@ -75,7 +77,7 @@ const Batak = (() => {
     const id = ++run;
     for (;;) {
       draw();
-      if (setup || S.phase === 'end' || (S.turn === 0 && S.phase !== 'show')) return;
+      if (Oda.misafir || setup || S.phase === 'end' || (S.phase !== 'show' && (S.turn === 0 || Oda.insan(S.turn)))) return;
       await wait(S.phase === 'show' ? 1300 : S.phase === 'trump' ? 1500 : 750);
       if (id !== run) return;
       if (S.phase === 'bid') K.bid(S, K.aiBid(S));
@@ -85,6 +87,29 @@ const Batak = (() => {
       save();
     }
   }
+
+  /* p koltuğunun hamlesi; kurala uymuyorsa hiçbir şey değişmez */
+  function hamle(p, e) {
+    if (setup || S.turn !== p) return;
+    const el = S.hands[p], out = el.length - S.size;
+    if (e.a === 'soz' && S.phase === 'bid' && Number.isInteger(e.n) && (!e.n || (e.n >= Math.max(5, S.bid + 1) && e.n <= S.size))) K.bid(S, e.n);
+    else if (e.a === 'koz' && S.phase === 'trump' && [0, 1, 2, 3].includes(e.s) && e.gom.length === out && new Set(e.gom).size === out && e.gom.every(c => el.includes(c))) K.trump(S, e.s, e.gom);
+    else if (e.a === 'kart' && S.phase === 'play' && K.legal(el, S.trick, S.trump, S.broken).includes(e.c)) K.put(S, e.c);
+    else return;
+    pick = p ? pick : []; save(); go();
+  }
+  const yap = e => Oda.misafir ? Oda.gonder(e) : hamle(0, e);
+  const masa = {
+    id: 'batak', yer: [2, 1, 3], hamle, degis: () => go(),
+    esle: p => q => q < 0 ? q : (q - p + 4) % 4,
+    gorus(p) {
+      if (S.fake) return null;
+      const m = this.esle(p), d = a => a && a.map((_, q) => a[(q + p) % 4]), kapali = a => a.map(() => null);
+      return { ...S, dealer: m(S.dealer), total: d(S.total), hands: d(S.hands.map((h, q) => q === p ? h : kapali(h))), talon: kapali(S.talon), buried: S.by === p ? S.buried : kapali(S.buried),
+        by: m(S.by), said: d(S.said), turn: m(S.turn), won: d(S.won), gain: d(S.gain), trick: S.trick.map(x => ({ ...x, p: m(x.p) })), voids: [], played: [] };
+    },
+    goster(v) { S = v; setup = false; if (S.phase !== 'trump' || S.turn) { pick = []; koz = -1; } go(); }
+  };
 
   function start(mode) {
     S = mode ? K.match(mode) : K.deal(S);
@@ -106,7 +131,7 @@ const Batak = (() => {
           <button type="button" data-mode="ihale">İhaleli<small>13 kart</small></button>
           <button type="button" data-mode="gom">Gömmeli<small>12 kart, ihaleyi alan 4 kart alıp 4 kart gömer</small></button>
           <button type="button" id="bt-cancel" class="vazgec">Vazgeç</button></div>
-        <div id="bt-end"><h2 id="bt-title"></h2><table id="bt-score"></table><button type="button" id="bt-next"></button></div>
+        <div id="bt-end"><h2 id="bt-title"></h2><table id="bt-score"></table><p class="bekle">Devamını masa sahibi başlatır</p><button type="button" id="bt-next"></button></div>
       </div></div>`;
     tool = document.createElement('button');
     tool.type = 'button'; tool.className = 'arac'; tool.textContent = 'Yeni maç';
@@ -114,7 +139,7 @@ const Batak = (() => {
     $('bt-hand').addEventListener('click', e => {
       const c = +(e.target.closest('button')?.dataset.c ?? -1);
       if (c < 0 || S.turn || setup) return;
-      if (S.phase === 'play' && K.legal(S.hands[0], S.trick, S.trump, S.broken).includes(c)) { K.put(S, c); save(); go(); }
+      if (S.phase === 'play' && K.legal(S.hands[0], S.trick, S.trump, S.broken).includes(c)) yap({ a: 'kart', c });
       else if (S.phase === 'trump' && S.hands[0].length > S.size) {
         if (pick.includes(c)) pick = pick.filter(x => x !== c);
         else if (pick.length < S.hands[0].length - S.size) pick.push(c);
@@ -124,11 +149,11 @@ const Batak = (() => {
     $('bt-ask').addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b || S.turn) return;
-      if (b.dataset.bid) { K.bid(S, +b.dataset.bid); save(); go(); }
+      if (b.dataset.bid) yap({ a: 'soz', n: +b.dataset.bid });
       else if (b.dataset.koz) {
         koz = +b.dataset.koz;
-        if (S.hands[0].length === S.size) { K.trump(S, koz); save(); go(); } else draw();
-      } else if (b.id === 'bt-gom') { K.trump(S, koz, pick); pick = []; save(); go(); }
+        if (S.hands[0].length === S.size) yap({ a: 'koz', s: koz, gom: [] }); else draw();
+      } else if (b.id === 'bt-gom') yap({ a: 'koz', s: koz, gom: pick });
     });
     $('bt-setup').addEventListener('click', e => {
       const b = e.target.closest('button');
@@ -139,15 +164,18 @@ const Batak = (() => {
   }
 
   return {
-    open(el) {
+    open(el, v) {
       el.hidden = false;
       if (!root) init(el);
+      if (v) { Oda.ac(masa); return masa.goster(v); }
       S = load(); pick = []; koz = -1;
       setup = !S;
       if (!S) S = { ...K.match('ihale'), fake: true };
       $('back').parentElement.append(tool);
+      Oda.ac(masa);
       go();
     },
-    close() { run++; tool.remove(); root.hidden = true; }
+    goster: v => masa.goster(v),
+    close() { run++; Oda.kapat(); tool.remove(); root.hidden = true; }
   };
 })();

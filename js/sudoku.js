@@ -1,9 +1,10 @@
 /* Sudoku ekranı */
 const Sudoku = (() => {
   const K = SudokuKural, $ = id => document.getElementById(id);
-  const kayit = Ortak.store('dort-oyun.sudoku', d => Array.isArray(d.g) && d.g.length === 81 && Array.isArray(d.sol) && d.sol.length === 81 && Array.isArray(d.n) && Array.isArray(d.first) && Array.isArray(d.old) && K.LEVELS[d.level]);
+  const depo = Ortak.store('dort-oyun.sudoku', d => Array.isArray(d.g) && d.g.length === 81 && Array.isArray(d.sol) && d.sol.length === 81 && Array.isArray(d.n) && Array.isArray(d.first) && Array.isArray(d.old) && K.LEVELS[d.level]);
   const rekor = Ortak.store('dort-oyun.sudoku-rekor', d => typeof d === 'object');
-  let root, tool, S = null, at = -1, notes = false, setup = false, busy = false, note = '', timer = 0;
+  const kayit = { save: d => { if (!konugum) depo.save(d); }, load: () => depo.load() };
+  let konugum = false, root, tool, S = null, at = -1, notes = false, setup = false, busy = false, note = '', timer = 0;
   const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const done = () => S && S.g.every((v, i) => v === S.sol[i]);
 
@@ -25,6 +26,7 @@ const Sudoku = (() => {
     $('sd-hint').disabled = $('sd-del').disabled = !S || over;
     $('sd-msg').textContent = note || (at < 0 ? 'Boş bir kutuya dokun' : S.g[at] ? '' : notes ? 'Not almak için sayıya dokun' : 'Sayıyı seç');
     time();
+    Oda.yay();
     $('sd-dialog').hidden = !(setup || over);
     $('sd-setup').hidden = !setup;
     $('sd-wait').hidden = !busy;
@@ -39,19 +41,38 @@ const Sudoku = (() => {
   const time = () => { $('sd-info').textContent = S ? `${K.LEVELS[S.level].name}   ${clock(S.time)}` : ''; };
   const keep = () => { S.old = [...S.old, { g: S.g.slice(), n: S.n.slice() }].slice(-60); };
 
-  function put(d) {
-    if (at < 0 || S.first[at] || done()) return;
-    if (notes) { if (S.g[at]) return; keep(); S.n[at] ^= 1 << d - 1; }
-    else {
-      keep();
-      S.g[at] = S.g[at] === d ? 0 : d; S.n[at] = 0;
-      if (S.g[at]) for (const p of K.PEERS[at]) S.n[p] &= ~(1 << d - 1);
+  /* Misafirler aynı tahtayı birlikte çözer */
+  function hamle(p, e) {
+    if (!S || busy || done()) return;
+    const c = e.c, bos = Number.isInteger(c) && c >= 0 && c < 81 && !S.first[c];
+    if ((e.a === 'yaz' || e.a === 'not') && bos && Number.isInteger(e.d) && e.d > 0 && e.d < 10) {
+      if (e.a === 'not') { if (S.g[c]) return; keep(); S.n[c] ^= 1 << e.d - 1; }
+      else {
+        keep();
+        S.g[c] = S.g[c] === e.d ? 0 : e.d; S.n[c] = 0;
+        if (S.g[c]) for (const q of K.PEERS[c]) S.n[q] &= ~(1 << e.d - 1);
+      }
     }
-    note = '';
-    finish();
+    else if (e.a === 'sil' && bos && (S.g[c] || S.n[c])) { keep(); S.g[c] = 0; S.n[c] = 0; }
+    else if (e.a === 'geri' && S.old.length) { const o = S.old.pop(); S.g = o.g; S.n = o.n; }
+    else if (e.a === 'ipucu') { const b = at; hint(); if (p) at = b; }
+    else return;
+    if (e.a !== 'ipucu') { note = ''; finish(); }
   }
+  const yap = e => { note = ''; if (Oda.misafir) Oda.gonder(e); else hamle(0, e); };
+  const masa = {
+    id: 'sudoku', yer: [1, 2, 3, 4], hamle, esle: () => q => q,
+    gorus: () => S && !busy ? { ...S, old: S.old.length ? [0] : [], not: note } : null,
+    goster(v) {
+      const c = S && v.hints > S.hints ? v.g.findIndex((x, i) => x !== S.g[i]) : -1;
+      if (S && v.sol.join() !== S.sol.join()) at = -1;
+      S = v; setup = false; note = v.not; if (c >= 0) at = c;
+      draw();
+    }
+  };
+  const put = d => { if (at >= 0) yap({ a: notes ? 'not' : 'yaz', c: at, d }); };
   function finish() {
-    if (done() && !S.hints) {
+    if (done() && !S.hints && !Oda.konuklar.length) {
       const all = rekor.load() ?? {};
       if (!all[S.level] || S.time < all[S.level]) rekor.save({ ...all, [S.level]: S.time });
     } else if (S.g.every(Boolean) && !done()) note = 'Tahta doldu ama yanlış var, İpucu yanlışı gösterir';
@@ -90,27 +111,30 @@ const Sudoku = (() => {
           ${Object.entries(K.LEVELS).map(([k, l]) => `<button type="button" data-lv="${k}">${l.name}</button>`).join('')}
           <p id="sd-wait" role="status" hidden>Hazırlanıyor…</p>
           <button type="button" id="sd-cancel" class="vazgec">Vazgeç</button></div>
-        <div id="sd-end"><h2>Çözdün!</h2><p id="sd-result"></p><button type="button" id="sd-next">Yeni bulmaca</button></div>
+        <div id="sd-end"><h2>Çözdün!</h2><p id="sd-result"></p><p class="bekle">Devamını masa sahibi başlatır</p><button type="button" id="sd-next">Yeni bulmaca</button></div>
       </div></div>`;
     tool = Ortak.tool('Yeni', () => { setup = true; draw(); });
     $('sd-grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { at = +b.dataset.c; note = ''; draw(); } });
     $('sd-pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { if (at < 0 || S.first[at]) { note = 'Önce boş bir kutu seç'; draw(); } else put(+b.dataset.d); } });
     $('sd-note').addEventListener('click', () => { notes = !notes; note = ''; draw(); });
-    $('sd-del').addEventListener('click', () => { if (at < 0 || S.first[at] || !(S.g[at] || S.n[at])) return; keep(); S.g[at] = 0; S.n[at] = 0; note = ''; finish(); });
-    $('sd-undo').addEventListener('click', () => { const o = S.old.pop(); if (o) { S.g = o.g; S.n = o.n; note = ''; kayit.save(S); draw(); } });
-    $('sd-hint').addEventListener('click', hint);
+    $('sd-del').addEventListener('click', () => { if (at >= 0) yap({ a: 'sil', c: at }); });
+    $('sd-undo').addEventListener('click', () => yap({ a: 'geri' }));
+    $('sd-hint').addEventListener('click', () => yap({ a: 'ipucu' }));
     $('sd-setup').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.lv) start(b.dataset.lv); else if (b) { setup = false; draw(); } });
     $('sd-next').addEventListener('click', () => { setup = true; draw(); });
   }
   return {
-    open(el) {
+    open(el, v) {
       el.hidden = false;
       if (!root) init(el);
-      S = kayit.load(); at = -1; note = ''; setup = !S;
-      $('back').parentElement.append(tool);
+      konugum = !!v;
+      S = v ? null : kayit.load(); at = -1; note = ''; setup = !S && !v;
+      if (!v) $('back').parentElement.append(tool);
       timer = setInterval(() => { if (S && !setup && !document.hidden && !done()) { S.time++; time(); if (S.time % 5 === 0) kayit.save(S); } }, 1000);
-      draw();
+      Oda.ac(masa);
+      if (v) masa.goster(v); else draw();
     },
-    close() { clearInterval(timer); if (S && !busy) kayit.save(S); tool.remove(); root.hidden = true; }
+    goster: v => masa.goster(v),
+    close() { clearInterval(timer); Oda.kapat(); if (S && !busy) kayit.save(S); tool.remove(); root.hidden = true; }
   };
 })();

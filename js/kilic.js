@@ -13,6 +13,7 @@ const Kilic = (() => {
     kasaAl: ['Kasa aldı abi', 'Sizde abi'], kasaVer: ['Kasa verdi abi', 'Biz aldık abi']
   };
   const soyle = k => { $('kl-laf').textContent = Ortak.laf(LAF[k]); };
+  const fisim = () => Oda.misafir ? S.banka : B.get();
   const bekle = () => soyle(S.kasa ? 'hazir' : S.pick < 0 ? 'sec' : !S.bet ? 'koy' : 'hazir');
   const name = r => Kart.VAL[r], betting = () => S.phase !== 'open';
 
@@ -23,6 +24,8 @@ const Kilic = (() => {
   /* Aranan kartlar: el bitene kadar çıkmayanlar ve son açılan */
   const aranan = c => K.oyuncular(S).some(p => S.seats[p].pick === c % 13) || (!S.kasa && S.pick === c % 13);
   function mesaj() {
+    if (Oda.misafir && S.phase !== 'bet' && !S.last) return 'Bu eli oynamadın';
+    if (Oda.misafir && S.phase === 'bet' && S.bet && S.pick >= 0) return 'Kartların açılmasını bekle';
     if (S.phase === 'end') return S.net > 0 ? `${fis(S.net)} kazandın` : S.net < 0 ? `${fis(-S.net)} kaybettin` : 'Başa baş';
     if (S.phase === 'open') return S.kasa ? 'Kasa sensin' : S.won === null ? `${name(S.pick)} aranıyor` : S.won ? `${name(S.pick)} sana geldi` : `${name(S.pick)} kasaya geldi`;
     return S.haber || (S.kasa ? 'Bahisler sana karşı' : S.pick < 0 ? 'Kartını seç' : S.bet ? 'Kartları aç' : 'Bahsini koy');
@@ -32,7 +35,7 @@ const Kilic = (() => {
     return cards.slice(from).map((c, i, a) => Kart.html(c, (S.phase !== 'bet' && aranan(c) ? 'vuran' : '') + (i === a.length - 1 ? ' yeni' : ''))).join('') || '<div class="kart yer"></div>';
   };
   function draw() {
-    const bank = B.get(), bet = betting(), n = S.sides[0].length + S.sides[1].length, broke = bet && bank < 10;
+    const bank = fisim(), bet = betting(), n = S.sides[0].length + S.sides[1].length, broke = bet && bank < 10;
     [0, 1].forEach(s => {
       $('kl-' + s).className = `sira-kart${S.phase !== 'bet' && !S.kasa && S.won === !!s ? ' kazanan-sira' : ''}`;
       $('kl-c' + s).innerHTML = row(S.sides[s]);
@@ -45,25 +48,56 @@ const Kilic = (() => {
     [1, 2, 3].forEach(p => {
       const k = S.seats[p], e = $('kl-p' + p);
       e.className = `yer3${!k.here ? ' bosta' : ''}`;
-      e.innerHTML = `<i class="yuz">${p}</i>${k.here ? `<b><u>${name(k.pick)}</u> ${fis(k.chips)}</b><small>${k.won === null ? `Bahis ${fis(k.bet)}` : `<span class="${k.won ? 'arti' : 'eksi'}">${k.won ? '+' : '−'}${fis(k.bet)}</span>`}</small>` : '<small>Boş</small>'}`;
+      e.innerHTML = `<i class="yuz${Oda.im(p)}">${p}</i>${k.kasaci ? '<b>Kasa</b><small>Bahisleri o karşılıyor</small>' : k.here ? `<b><u>${name(k.pick) ?? '?'}</u> ${fis(k.chips)}</b><small>${(k.won ?? null) === null || !k.bet ? k.bet ? `Bahis ${fis(k.bet)}` : 'Bahis yok' : `<span class="${k.won ? 'arti' : 'eksi'}">${k.won ? '+' : '−'}${fis(k.bet)}</span>`}</small>` : '<small>Boş</small>'}`;
     });
     $('kl-ad0').textContent = S.kasa ? 'Kasa (sen)' : 'Kasa'; $('kl-ad1').textContent = S.kasa ? 'Oyuncular' : 'Sen';
     for (const b of $('kl-rol').children) { b.setAttribute('aria-pressed', (b.dataset.k === '1') === S.kasa); b.disabled = !bet; }
-    $('kl-rol').hidden = S.phase !== 'bet' || broke;
+    $('kl-rol').hidden = S.phase !== 'bet' || broke || Oda.misafir;
     const son = S.phase === 'end'; $('kl-1').hidden = $('kl-pick').hidden = S.phase === 'bet'; $('kl-ranks').hidden = !bet || broke || S.kasa || son; $('kl-bet').hidden = !bet || broke; $('kl-chips').hidden = $('kl-clear').hidden = S.kasa || son; $('kl-fast').hidden = bet; $('kl-refill').hidden = !broke;
     $('kl-ranks').innerHTML = Kart.VAL.map((v, r) => `<button type="button" data-r="${r}" aria-pressed="${S.pick === r}">${v}</button>`).join('');
     $('kl-chips').innerHTML = Ortak.fisler(bank - S.bet);
     $('kl-bank').textContent = `Fişin ${fis(bank - (bet ? S.bet : 0))}`;
     $('kl-on').textContent = S.kasa ? `Karşıladığın ${fis(S.phase === 'bet' ? K.toplam(S) : S.last)}` : S.phase === 'open' ? `Bahis ${fis(S.last)}` : S.bet ? `Bahis ${fis(S.bet)}` : '';
     $('kl-clear').disabled = !S.bet;
-    $('kl-go').disabled = S.phase !== 'end' && (S.kasa ? K.toplam(S) > bank : !S.bet || S.pick < 0);
-    $('kl-go').textContent = S.phase === 'end' ? 'Yeni el' : S.kasa && K.toplam(S) > bank ? 'Fişin yetmiyor' : 'Kartları aç';
+    $('kl-go').disabled = Oda.misafir || S.phase !== 'end' && (S.kasa ? K.toplam(S) > bank : !S.bet || S.pick < 0);
+    $('kl-go').textContent = Oda.misafir ? S.phase === 'end' ? 'Yeni el bekleniyor' : 'Bekleniyor' : S.phase === 'end' ? 'Yeni el' : S.kasa && K.toplam(S) > bank ? 'Fişin yetmiyor' : 'Kartları aç';
     $('kl-dialog').hidden = !rules;
+    Oda.yay();
   }
-  const save = () => kayit.save(S);
+  const save = () => { if (!Oda.misafir) kayit.save(S); };
+  function hamle(p, e) {
+    const k = S.seats[p];
+    if (!k?.misafir || S.phase !== 'bet') return;
+    if (e.a === 'kart' && Number.isInteger(e.r) && e.r >= 0 && e.r < 13) k.pick = e.r;
+    else if (e.a === 'koy' && [10, 50, 100, 500].includes(e.n) && k.bet + e.n <= k.chips) k.bet += e.n;
+    else if (e.a === 'sil') k.bet = 0;
+    else if (e.a === 'doldur' && k.chips < 10) { k.chips = B.START; k.bet = 0; }
+    else return;
+    save(); draw();
+  }
+  const sozum = () => soyle(S.net > 0 ? 'al' : 'ver');
+  const masa = {
+    id: 'kilic', yer: [2, 1, 3], hamle, esle: p => q => q === p ? 0 : q === 0 ? p : q,
+    degis(p, geldi) { K.misafir(S, p, geldi); save(); draw(); },
+    gorus(p) {
+      const k = S.seats[p], bas = S.phase === 'bet';
+      if (!k.misafir) return null;
+      const ev = S.kasa ? { here: true, kasaci: true, pick: -1, bet: 0, chips: 0, won: null } : { here: true, pick: S.pick, chips: B.get(), bet: bas ? S.bet : S.last, won: S.won };
+      return { phase: S.phase, sides: S.sides, haber: S.haber, kasa: false, pick: k.pick, bet: S.phase === 'open' ? 0 : k.bet, last: k.oynadi, won: k.oynadi ? k.won : null, net: k.oynadi && k.won !== null ? (k.won ? 1 : -1) * k.oynadi : 0, past: k.past, banka: k.chips - (S.phase === 'open' && k.won === null ? k.bet : 0),
+        seats: S.seats.map((x, q) => q === p ? ev : q === 0 ? null : x) };
+    },
+    goster(v) {
+      const once = S;
+      S = v; rules = false; draw();
+      if (v.phase === 'bet') { if (once?.phase !== 'bet' || once.pick !== v.pick || once.bet !== v.bet) bekle(); }
+      else if (v.phase === 'end') { if (once?.phase !== 'end' && v.last) sozum(); }
+      else soyle(v.sides[0].length > v.sides[1].length ? 'kasa' : 'sen');
+    }
+  };
   async function go() {
     const id = ++run;
     draw();
+    if (Oda.misafir) return;
     while (S.phase === 'open') {
       await Ortak.wait(fast ? 60 : !S.kasa && S.won !== null ? 160 : 520);
       if (id !== run) return;
@@ -95,9 +129,9 @@ const Kilic = (() => {
     /* Biten elin kartları yeni seçimle masadan kalkar */
     const clear = () => { if (S.phase === 'end') K.hazirla(S); };
     $('kl-rol').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !betting()) return; clear(); S.kasa = b.dataset.k === '1'; S.bet = 0; save(); draw(); bekle(); });
-    $('kl-ranks').addEventListener('click', e => { const b = e.target.closest('button'); if (b && betting()) { clear(); S.pick = +b.dataset.r; save(); draw(); bekle(); } });
-    $('kl-chips').addEventListener('click', e => { const n = +(e.target.closest('button')?.dataset.n ?? 0); if (n && betting() && S.bet + n <= B.get()) { clear(); S.bet += n; save(); draw(); bekle(); } });
-    $('kl-clear').addEventListener('click', () => { clear(); S.bet = 0; save(); draw(); bekle(); });
+    $('kl-ranks').addEventListener('click', e => { const b = e.target.closest('button'); if (b && Oda.misafir) return Oda.gonder({ a: 'kart', r: +b.dataset.r }); if (b && betting()) { clear(); S.pick = +b.dataset.r; save(); draw(); bekle(); } });
+    $('kl-chips').addEventListener('click', e => { const n = +(e.target.closest('button')?.dataset.n ?? 0); if (n && Oda.misafir) return Oda.gonder({ a: 'koy', n }); if (n && betting() && S.bet + n <= B.get()) { clear(); S.bet += n; save(); draw(); bekle(); } });
+    $('kl-clear').addEventListener('click', () => { if (Oda.misafir) return Oda.gonder({ a: 'sil' }); clear(); S.bet = 0; save(); draw(); bekle(); });
     $('kl-go').addEventListener('click', () => {
       if (S.phase === 'end') { clear(); save(); draw(); return bekle(); }
       const n = K.konan(S);
@@ -105,21 +139,26 @@ const Kilic = (() => {
       B.add(-n); K.start(S); fast = false; save(); go();
     });
     $('kl-fast').addEventListener('click', () => { fast = true; });
-    $('kl-refill').addEventListener('click', () => { B.set(B.START); clear(); S.bet = 0; save(); draw(); bekle(); });
+    $('kl-refill').addEventListener('click', () => { if (Oda.misafir) return Oda.gonder({ a: 'doldur' }); B.set(B.START); clear(); S.bet = 0; save(); draw(); bekle(); });
   }
   return {
-    open(el) {
+    open(el, v) {
       el.hidden = false;
       if (!root) init(el);
+      if (v) { S = null; seen = 0; Oda.ac(masa); return masa.goster(v); }
       eskiyiKapat();
       const old = kayit.load();
       S = old ?? K.fresh(); rules = !old; fast = false; seen = S.sides[0].length + S.sides[1].length;
       if (!old) save();
       if (betting() && S.bet > B.get()) S.bet = 0;
       $('back').parentElement.append(tool);
+      for (const p of [1, 2, 3]) if (S.seats[p].misafir) K.misafir(S, p, false);
+      if (S.phase === 'bet' && !K.oyuncular(S).length) K.hazirla(S);
+      Oda.ac(masa);
       if (betting()) bekle();
       go();
     },
-    close() { run++; tool.remove(); root.hidden = true; }
+    goster: v => masa.goster(v),
+    close() { run++; Oda.kapat(); tool.remove(); root.hidden = true; }
   };
 })();

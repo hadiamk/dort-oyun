@@ -11,6 +11,7 @@ const Tavla = (() => {
   const fresh = level => ({ me: K.start(), op: K.start(), turn: 0, phase: 'first', dice: [], by: 0, left: [], undo: [], score: [0, 0], stat: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], level, msg: 'Zarı büyük atan başlar', won: null, kat: 1, sahip: -1 });
 
   function save() {
+    if (Oda.misafir) return;
     saved = JSON.stringify(S);
     try { localStorage.setItem(KEY, saved); } catch {}
   }
@@ -135,7 +136,8 @@ const Tavla = (() => {
   }
   function act() {
     const a = action();
-    if (S.phase === 'first' && a) first();
+    if (a && Oda.misafir) Oda.gonder({ a: a === 'Zar at' ? 'at' : 'bitir' });
+    else if (S.phase === 'first' && a) first();
     else if (a === 'Zar at') roll();
     else if (a) endTurn();
   }
@@ -144,12 +146,16 @@ const Tavla = (() => {
      Elindeki değer zaten maçı bitiriyorsa teklif edilmez. */
   const katOlur = p => S.phase === 'roll' && S.turn === p && S.sahip !== 1 - p && S.score[p] + S.kat < GOAL;
   function kabul(p) { S.kat *= 2; S.sahip = p; S.phase = 'roll'; }
+  /* Karşıda misafir var mı; varsa hamlesi ve kararı ondan beklenir */
+  const konuk = () => Oda.insan(1);
   function cekil(p) {
     S.won = { side: 1 - p, mars: false, cekildi: true, puan: S.kat };
     S.score[1 - p] += S.kat; S.phase = 'over'; S.undo = []; S.msg = '';
   }
   async function teklifEt() {
     if (busy || setup || S.oto || !katOlur(0)) return;
+    if (Oda.misafir) return Oda.gonder({ a: 'kat' });
+    if (konuk()) { S.phase = 'teklif'; S.teklifci = 0; S.msg = 'İki kat teklif ettin, rakip düşünüyor'; save(); return draw(); }
     const id = ++run, evet = S.score[0] + S.kat >= GOAL || K.katKabul(S.op, S.me, S.level);
     /* Cevap hemen kaydedilir; çıkıp girmek cevabı değiştirmez */
     const once = structuredClone(S);
@@ -160,7 +166,7 @@ const Tavla = (() => {
     S = sonra; busy = false; draw();
   }
   /* Toplama başlayınca bir kez sorulur */
-  const otoSor = () => !busy && !setup && S.turn === 0 && (S.phase === 'roll' || S.phase === 'move' && moves.length > 0) && S.oto === undefined && K.toplama(S.me, S.op);
+  const otoSor = () => !busy && !setup && S.turn === 0 && (S.phase === 'roll' || S.phase === 'move' && moves.length > 0) && (S.oto ?? undefined) === undefined && K.toplama(S.me, S.op);
   async function otoOyna() {
     const id = run;
     busy = true; draw();
@@ -227,7 +233,8 @@ const Tavla = (() => {
     $('tv-undo').classList.toggle('kat', teklif);
     $('tv-undo').disabled = !teklif && !(mine && S.undo.length);
     for (const p of [0, 1]) { const el = $('tv-k' + p); el.hidden = S.kat < 2 || S.sahip !== p; el.textContent = S.kat; }
-    const over = S.phase === 'over' && !busy, soru = !setup && !info && otoSor(), kat = !setup && !info && !busy && S.phase === 'teklif';
+    Oda.yay();
+    const over = S.phase === 'over' && !busy, soru = !setup && !info && otoSor(), kat = !setup && !info && !busy && S.phase === 'teklif' && S.teklifci !== 0;
     $('tv-dialog').hidden = !(over || setup || info || soru || kat);
     $('tv-oto').hidden = !soru; $('tv-kat').hidden = !kat;
     if (kat) $('tv-kat-yazi').textContent = `Kabul edersen bu oyun ${S.kat * 2} puan olur ve sonraki teklif hakkı sana geçer. Çekilirsen rakip ${S.kat} puan alır.`;
@@ -289,7 +296,8 @@ const Tavla = (() => {
     busy = true; S.by = S.turn; S.msg = S.turn ? 'Rakip zar atıyor' : ''; draw();
     await shake(id, 2); if (id !== run) return;
     S = kept; busy = false;
-    if (S.turn) return computer();
+    if (S.turn && (!konuk() || S.oto1)) return computer();
+    if (S.turn) { if (!K.steps(S.op, S.me, S.left).length) return pass(); return draw(); }
     if (S.oto && K.steps(S.me, S.op, S.left).length) return otoOyna();
     if (!K.steps(S.me, S.op, S.left).length) return pass();
     draw();
@@ -325,7 +333,7 @@ const Tavla = (() => {
     const id = run;
     busy = true; draw();
     await wait(650); if (id !== run) return;
-    const path = K.choose(S.op, S.me, S.left, S.level);
+    const path = K.choose(S.op, S.me, S.left, S.oto1 ? 'zor' : S.level);
     if (!path.length) return pass();
     for (const [f, d] of path) {
       [S.op, S.me] = K.apply(S.op, S.me, f, d);
@@ -337,20 +345,75 @@ const Tavla = (() => {
     if (!finished()) endTurn();
   }
 
+  /* Teklif eden sensin, karşıdaki kalktıysa kararı bilgisayar verir */
+  function teklifKarar() {
+    if (K.katKabul(S.op, S.me, S.level)) { kabul(1); S.msg = `Rakip kabul etti, oyun ${S.kat} puan`; } else cekil(1);
+    save(); draw(); go();
+  }
   function go() {
+    if (Oda.misafir) return;
+    if (S.phase === 'teklif' && S.teklifci === 0 && !konuk()) return teklifKarar();
+    if (S.turn === 1 && konuk() && !S.oto1) return;
     if (S.phase === 'over' || S.phase === 'teklif' || S.phase === 'first' || setup) return;
     if (S.turn === 0) {
       if (!S.oto) return;
       if (S.phase === 'roll') roll(); else otoOyna();
       return;
     }
-    if (S.phase === 'roll' && katOlur(1) && K.katTeklif(S.op, S.me, S.level)) { S.phase = 'teklif'; save(); draw(); }
+    if (S.phase === 'roll' && katOlur(1) && !konuk() && K.katTeklif(S.op, S.me, S.level)) { S.phase = 'teklif'; S.teklifci = 1; save(); draw(); }
     else if (S.phase === 'roll') roll();
     else if (S.phase === 'move') computer();
   }
 
+  /* Misafirin hamlesi: siyah pullar onundur */
+  function hamle(p, e) {
+    if (setup || busy) return;
+    if (e.a === 'at' && S.phase === 'first') return first();
+    if (S.phase === 'teklif' && S.teklifci === 0 && (e.a === 'kabul' || e.a === 'cekil')) {
+      if (e.a === 'kabul') { kabul(1); S.msg = `Rakip kabul etti, oyun ${S.kat} puan. Zarını at`; } else cekil(1);
+      save(); return draw();
+    }
+    if (S.turn !== 1) return;
+    if (e.a === 'at' && S.phase === 'roll') return roll();
+    if (e.a === 'kat' && katOlur(1)) { S.phase = 'teklif'; S.teklifci = 1; save(); return draw(); }
+    if (e.a === 'oto' && S.oto1 === undefined && K.toplama(S.op, S.me)) { S.oto1 = !!e.e; S.undo = []; save(); draw(); return go(); }
+    if (S.phase !== 'move') return;
+    if (e.a === 'oyna') {
+      let me = S.op, op = S.me, left = S.left.slice();
+      for (const [f, d] of e.yol) {
+        if (!K.steps(me, op, left).some(m => m[0] === f && m[1] === d)) return;
+        [me, op] = K.apply(me, op, f, d); left.splice(left.indexOf(d), 1);
+      }
+      S.undo.push({ me: S.me, op: S.op, left: S.left });
+      S.op = me; S.me = op; S.left = left;
+      if (finished()) return;
+    }
+    else if (e.a === 'geri' && S.undo.length) Object.assign(S, S.undo.pop());
+    else if (e.a === 'bitir' && !K.steps(S.op, S.me, S.left).length) return endTurn();
+    else return;
+    save(); draw();
+  }
+  const cevir = a => [a[1], a[0]];
+  const masa = {
+    id: 'tavla', yer: [1], hamle, esle: () => q => 1 - q,
+    degis() { if (S.live && !busy && !setup) go(); },
+    gorus: () => !S.live ? null : { ...S, me: S.op, op: S.me, turn: 1 - S.turn, by: 1 - S.by, dice: S.pair ? cevir(S.dice) : S.dice, score: cevir(S.score), stat: cevir(S.stat),
+      sahip: S.sahip < 0 ? -1 : 1 - S.sahip, teklifci: 1 - (S.teklifci ?? 1), won: S.won && { ...S.won, side: 1 - S.won.side }, undo: S.undo.map(x => ({ me: x.op, op: x.me, left: x.left })), oto: S.oto1, oto1: undefined, mesgul: busy, gele: /Gele/.test(S.msg) },
+    goster(v) {
+      const id = ++run, d = v.dice;
+      S = v; setup = false; busy = v.mesgul;
+      const atan = v.turn ? 'Rakip: ' : '';
+      S.msg = v.phase === 'over' ? '' : v.phase === 'first' ? v.pair && d.length === 2 ? `Sen ${d[0]}, rakip ${d[1]}` : 'Zarı büyük atan başlar'
+        : v.phase === 'teklif' ? v.teklifci === 0 ? 'İki kat teklif ettin, rakip düşünüyor' : '' : v.gele ? `${rollName(d)}. Gele, ${v.turn ? 'rakip oynayamıyor' : 'oynayacak yerin yok'}`
+        : v.phase === 'move' ? atan + rollName(d) : busy ? v.turn ? 'Rakip zar atıyor' : '' : v.turn ? 'Sıra rakipte' : 'Sıra sende';
+      draw();
+      if (busy && v.phase === 'roll') shake(id, 2);
+    }
+  };
+
   function play(p) {
     const t = targets.get(p);
+    if (Oda.misafir) { pick = 0; return Oda.gonder({ a: 'oyna', yol: t.path }); }
     S.undo.push({ me: S.me, op: S.op, left: S.left });
     S.me = t.me; S.op = t.op; S.left = t.left; pick = 0;
     if (finished()) return;
@@ -404,7 +467,7 @@ const Tavla = (() => {
         <div id="tv-keys">${[25, ...Array.from({ length: 24 }, (_, i) => 24 - i), 0].map(p => `<button type="button" data-p="${p}"></button>`).join('')}</div>
         <button type="button" id="tv-roll" hidden></button>
         <div id="tv-dialog" role="dialog" aria-label="Tavla" hidden><div>
-          <div id="tv-over"><h2 id="tv-title"></h2><p id="tv-text"></p><button type="button" id="tv-next"></button></div>
+          <div id="tv-over"><h2 id="tv-title"></h2><p id="tv-text"></p><p class="bekle">Devamını masa sahibi başlatır</p><button type="button" id="tv-next"></button></div>
           <div id="tv-oto" hidden><h2>Toplama başladı</h2><p>Bütün pulların evinde. Gerisini senin yerine kendiliğinden oynayayım mı?</p><button type="button" data-oto="1">Otomatik oyna</button><button type="button" data-oto="" class="sade">Kendim oynarım</button></div>
           <div id="tv-kat" hidden><h2>Rakip iki kat diyor</h2><p id="tv-kat-yazi"></p><button type="button" data-kabul="1">Kabul et</button><button type="button" data-kabul="" class="sade">Çekil</button></div>
           <div id="tv-info"><h2>Bu maçın zarları</h2><table id="tv-stat"></table><button type="button" id="tv-shut">Kapat</button></div>
@@ -428,12 +491,13 @@ const Tavla = (() => {
     count.type = 'button'; count.className = 'arac'; count.textContent = 'Zarlar';
     count.addEventListener('click', () => { info = !info; draw(); });
     $('tv-shut').addEventListener('click', () => { info = false; draw(); });
-    $('tv-undo').addEventListener('click', () => { if (S.phase === 'roll') return teklifEt(); Object.assign(S, S.undo.pop()); pick = 0; save(); draw(); });
+    $('tv-undo').addEventListener('click', () => { if (S.phase === 'roll') return teklifEt(); if (Oda.misafir) return Oda.gonder({ a: 'geri' }); Object.assign(S, S.undo.pop()); pick = 0; save(); draw(); });
     $('tv-next').addEventListener('click', next);
-    $('tv-oto').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !otoSor()) return; S.oto = !!b.dataset.oto; S.undo = []; pick = 0; save(); draw(); go(); });
+    $('tv-oto').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !otoSor()) return; if (Oda.misafir) { Oda.gonder({ a: 'oto', e: !!b.dataset.oto }); return; } S.oto = !!b.dataset.oto; S.undo = []; pick = 0; save(); draw(); go(); });
     $('tv-kat').addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b || S.phase !== 'teklif') return;
+      if (Oda.misafir) return Oda.gonder({ a: b.dataset.kabul ? 'kabul' : 'cekil' });
       if (b.dataset.kabul) { kabul(0); S.msg = `Kabul ettin, oyun ${S.kat} puan`; } else cekil(0);
       save(); draw(); go();
     });
@@ -454,15 +518,18 @@ const Tavla = (() => {
   }
 
   return {
-    open(el) {
+    open(el, v) {
       el.hidden = false;
       if (!root) init(el);
       run++; busy = false; pick = 0; info = false;
+      if (v) { S = v; $('back').parentElement.append(count); Oda.ac(masa); masa.goster(v); return size(); }
       S = load() || fresh('zor');
       setup = !S.live;
       $('back').parentElement.append(count, tool);
+      Oda.ac(masa);
       size(); resume();
     },
-    close() { run++; busy = false; tool.remove(); count.remove(); root.hidden = true; }
+    goster: v => masa.goster(v),
+    close() { run++; Oda.kapat(); busy = false; tool.remove(); count.remove(); root.hidden = true; }
   };
 })();

@@ -5,6 +5,8 @@ const Holdem = (() => {
   const kayit = Ortak.store('dort-oyun.holdem', d => ['chips', 'cards', 'board', 'deck', 'put', 'bet', 'folded', 'out', 'acted', 'say'].every(k => Array.isArray(d[k])) && d.chips.length === K.N);
   let root, tool, S = null, run = 0, setup = false, fast = false, to = 0;
   const alive = () => S.chips.filter(c => c > 0).length;
+  /* Sen elensen de masada misafir varsa turnuva sürer */
+  const bitti = () => alive() === 1 || (!S.chips[0] && !S.chips.some((c, p) => c && Oda.insan(p)));
 
   function result() {
     const w = S.end.win.map(p => WHO[p]), name = S.end.name[S.end.win[0]];
@@ -13,6 +15,7 @@ const Holdem = (() => {
     return `${p ? `${w[0]} ${n} aldı` : `Potu aldın: ${n}`}${name ? `, ${name}` : ''}`;
   }
   function message() {
+    if (Oda.misafir && S.out[0]) return 'Elendin, yeni turnuvada yine oynarsın';
     if (S.phase === 'end') return result();
     if (S.phase === 'street') return '';
     if (S.turn) return `${WHO[S.turn]} düşünüyor`;
@@ -24,7 +27,7 @@ const Holdem = (() => {
     for (let p = 0; p < K.N; p++) {
       const el = $('hd-p' + p), show = end && S.end.show && !S.folded[p];
       el.className = `koltuk${!end && S.phase === 'act' && S.turn === p ? ' sira' : ''}${S.folded[p] ? ' pas' : ''}${end && S.end.win.includes(p) ? ' kazanan' : ''}`;
-      el.innerHTML = `<i class="yuz" aria-hidden="true">${WHO[p][0]}</i>${p && S.dealer !== p ? '' : `<b>${p ? '' : 'Sen '}${S.dealer === p ? '<em title="Dağıtan">D</em>' : ''}</b>`}<span>${S.out[p] ? 'Elendi' : fis(S.chips[p])}</span><small>${S.out[p] ? '' : show ? S.end.name[p] : S.say[p] || '&nbsp;'}</small>${p && !S.folded[p] ? `<div class="mini">${S.cards[p].map(c => Kart.html(show ? c : null)).join('')}</div>` : ''}`;
+      el.innerHTML = `<i class="yuz${Oda.im(p)}" aria-hidden="true">${WHO[p][0]}</i>${p && S.dealer !== p ? '' : `<b>${p ? '' : 'Sen '}${S.dealer === p ? '<em title="Dağıtan">D</em>' : ''}</b>`}<span>${S.out[p] ? 'Elendi' : fis(S.chips[p])}</span><small>${S.out[p] ? '' : show ? S.end.name[p] : S.say[p] || '&nbsp;'}</small>${p && !S.folded[p] ? `<div class="mini">${S.cards[p].map(c => Kart.html(show ? c : null)).join('')}</div>` : ''}`;
     }
     $('hd-board').innerHTML = Array.from({ length: 5 }, (_, i) => S.board[i] === undefined ? '<div class="kart yer"></div>' : Kart.html(S.board[i])).join('');
     $('hd-pot').innerHTML = `Pot <b>${fis(end ? S.end.gain.reduce((a, b) => a + b, 0) : K.pot(S))}</b>`;
@@ -36,7 +39,7 @@ const Holdem = (() => {
     const skip = S.folded[0] && !end;
     $('hd-raise').hidden = $('hd-act').hidden = skip || end;
     $('hd-next').hidden = !(end || skip);
-    $('hd-next').textContent = end ? alive() === 1 || !S.chips[0] ? 'Sonucu gör' : 'Sonraki el' : 'Eli hızlı bitir';
+    $('hd-next').textContent = end ? bitti() ? 'Sonucu gör' : 'Sonraki el' : 'Eli hızlı bitir';
     $('hd-next').disabled = skip && fast;
     if (my) to = Math.max(o.min, Math.min(o.max, to || o.min));
     $('hd-fold').disabled = !my || !o.call;
@@ -48,21 +51,22 @@ const Holdem = (() => {
     for (const b of $('hd-raise').children) b.disabled = !can;
     if (can) { $('hd-minus').disabled = to <= o.min; $('hd-plus').disabled = to >= o.max; }
 
+    Oda.yay();
     $('hd-dialog').hidden = !setup;
     if (setup) {
-      const won = !S.fake && end && alive() === 1 && S.chips[0], lost = !S.fake && end && !S.chips[0];
+      const won = !S.fake && end && alive() === 1 && S.chips[0], lost = !S.fake && end && !S.chips[0] && bitti();
       $('hd-title').textContent = won ? 'Turnuvayı kazandın!' : lost ? `${alive() + 1}. oldun` : 'Yeni turnuva';
       $('hd-text').textContent = `5 oyuncu, herkese 1.000 fiş. Son kalan kazanır. Körler ${K.EVERY} elde bir yükselir.`;
       $('hd-cancel').hidden = !!(S.fake || won || lost);
     }
   }
-  const save = () => { if (!S.fake) kayit.save(S); };
+  const save = () => { if (!S.fake && !Oda.misafir) kayit.save(S); };
 
   async function go() {
     const id = ++run;
     for (;;) {
       draw();
-      if (setup || S.phase === 'end' || (S.phase === 'act' && S.turn === 0)) return;
+      if (Oda.misafir || setup || S.phase === 'end' || (S.phase !== 'street' && (S.turn === 0 || Oda.insan(S.turn)))) return;
       const runout = S.phase === 'street' && K.inHand(S).filter(p => S.chips[p] > 0).length < 2;
       await Ortak.wait(fast ? 60 : S.phase === 'street' ? runout ? 1300 : 800 : 800);
       if (id !== run) return;
@@ -70,9 +74,32 @@ const Holdem = (() => {
       save();
     }
   }
+  function hamle(p, e) {
+    if (setup || S.turn !== p) return;
+    if (S.phase === 'act' && ['fold', 'call', 'raise'].includes(e.a)) K.act(S, e.a === 'fold' && !K.options(S).call ? 'call' : e.a, Number.isFinite(e.to) ? e.to : 0);
+    else return;
+    save(); go();
+  }
+  const masa = {
+    id: 'texas-holdem', yer: [1, 3, 2, 4], hamle, degis: () => go(),
+    esle: p => q => q < 0 ? q : (q - p + K.N) % K.N,
+    gorus(p) {
+      if (S.fake) return null;
+      const m = this.esle(p), d = a => a.map((_, q) => a[(q + p) % K.N]), acik = S.phase === 'end' && S.end.show;
+      return { ...S, chips: d(S.chips), out: d(S.out), deck: [], cards: d(S.cards.map((k, q) => q === p || (acik && !S.folded[q]) ? k : k.map(() => null))), dealer: m(S.dealer),
+        folded: d(S.folded), bet: d(S.bet), put: d(S.put), acted: d(S.acted), say: d(S.say), turn: m(S.turn),
+        end: S.end && { show: S.end.show, gain: d(S.end.gain), win: S.end.win.map(m), name: d(S.end.show ? S.end.name : S.end.name.map(() => '')) } };
+    },
+    goster(v) {
+      if (S && (S.turn !== v.turn || S.phase !== v.phase || S.stage !== v.stage)) to = 0;
+      S = v; setup = fast = false; go();
+    }
+  };
   function mine(what) {
     if (setup || S.phase !== 'act' || S.turn) return;
-    K.act(S, what, to); to = 0; save(); go();
+    const e = { a: what, to };
+    if (Oda.misafir) return Oda.gonder(e);
+    to = 0; hamle(0, e);
   }
   /* Bahsi potun payına göre ayarlar */
   function size(kind) {
@@ -104,21 +131,24 @@ const Holdem = (() => {
     $('hd-up').addEventListener('click', () => mine('raise'));
     $('hd-next').addEventListener('click', () => {
       if (S.phase !== 'end') { fast = true; return go(); }
-      if (alive() === 1 || !S.chips[0]) { setup = true; return draw(); }
+      if (bitti()) { setup = true; return draw(); }
       S = K.deal(S); fast = false; to = 0; save(); go();
     });
     $('hd-start').addEventListener('click', () => { S = K.match(); setup = false; fast = false; to = 0; save(); go(); });
     $('hd-cancel').addEventListener('click', () => { setup = false; go(); });
   }
   return {
-    open(el) {
+    open(el, v) {
       el.hidden = false;
       if (!root) init(el);
+      if (v) { S = null; Oda.ac(masa); return masa.goster(v); }
       S = kayit.load(); setup = !S; fast = false; to = 0;
       if (!S) S = { ...K.match(), fake: true };
       $('back').parentElement.append(tool);
+      Oda.ac(masa);
       go();
     },
-    close() { run++; tool.remove(); root.hidden = true; }
+    goster: v => masa.goster(v),
+    close() { run++; Oda.kapat(); tool.remove(); root.hidden = true; }
   };
 })();

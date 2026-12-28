@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Oyun Salonu",
   "short_name": "Oyun Salonu",
-  "description": "Dokuz klasik oyun, tek kişilik ve internetsiz",
+  "description": "Dokuz klasik oyun, tek başına ya da misafirlerle",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

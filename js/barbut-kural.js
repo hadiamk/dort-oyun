@@ -1,7 +1,8 @@
 /* Barbut kuralları: masada istenen kadar kişi olur, zarı iki kişi atar: atan ve karşı. Önce atan atar, boş gelince zar öbürüne geçer.
    Zarı elinde tutana 3-3, 5-5, 6-6 ve 6-5 kazandırır; 1-1, 2-2, 4-4 ve 1-2 kaybettirir, diğerleri boştur.
    Atan kazanırsa, 1-2 ile kaybederse ya da karşı 6-5 ile kazanırsa yerler değişmez; yoksa karşı atan olur, karşısına sıradaki geçer.
-   Ötekiler iki taraftan birine koyar, ödeme bire birdir; iki taraf eşit olasılıkla kazanır. 0 sensin, 1-3 bilgisayar. */
+   Ötekiler iki taraftan birine koyar, ödeme bire birdir; iki taraf eşit olasılıkla kazanır. 0 sensin, 1-3 bilgisayar ya da misafir.
+   Misafir (k.misafir) bahsini ve tarafını kendi seçer, sırası gelince zarı kendi atar. */
 const BarbutKural = (() => {
   const WIN = [[6, 6], [5, 5], [3, 3], [6, 5]], LOSE = [[4, 4], [2, 2], [1, 1], [2, 1]];
   const has = (list, a, b) => list.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
@@ -28,6 +29,7 @@ const BarbutKural = (() => {
     const h = [];
     for (const p of [1, 2, 3]) {
       const k = S.seats[p];
+      if (k.misafir) continue;
       if (k.here && !zorunlu(S, p) && (k.left <= 0 || k.chips < 10)) { S.seats[p] = { here: false, chips: 0, bet: 0, son: 0 }; h.push(`${p} kalktı`); }
       else if (!k.here && Ortak.rnd(3) === 0) { S.seats[p] = otur(); h.push(`${p} oturdu`); }
     }
@@ -35,13 +37,22 @@ const BarbutKural = (() => {
       const k = S.seats[p];
       k.son = 0;
       if (!k.here) continue;
+      if (k.misafir) { if (k.bet > k.chips) k.bet = 0; k.yan = zorunlu(S, p) || k.yan; continue; }
       k.bet = Math.min(Math.floor(k.chips / 10) * 10, k.taban * (1 + Ortak.rnd(3)));
       k.yan = zorunlu(S, p) || (Ortak.rnd(2) ? 1 : -1);
     }
     S.yan = zorunlu(S, 0) || S.yan;
     S.phase = 'bet'; S.haber = h.join(', ');
   }
-  function start(S) { S.phase = 'roll'; S.rolls = 0; S.won = null; S.last = S.bet; S.sira = S.who; }
+  function start(S) { S.phase = 'roll'; S.rolls = 0; S.won = null; S.last = S.bet; S.sira = S.who;
+    /* Zarı atacak misafir bahis koymadıysa en az bahisle girer */
+    for (const p of [S.who, S.kars]) if (p && S.seats[p].misafir && !S.seats[p].bet) S.seats[p].bet = 10;
+  }
+  function misafir(S, p, geldi) {
+    const k = S.seats[p];
+    if (geldi) { S.seats[p] = { here: true, misafir: true, chips: 1000, bet: S.phase === 'roll' && k.here ? k.bet : 0, yan: k.yan ?? 1, son: 0, seri: 0, past: [] }; return; }
+    S.seats[p] = zorunlu(S, p) || (S.phase === 'roll' && k.bet) ? { ...otur(), bet: k.bet || 10, yan: k.yan, left: 0 } : { here: false, chips: 0, bet: 0, son: 0 };
+  }
   function roll(S, a, b) {
     const r = judge(a, b), ilk = S.sira === S.who;
     S.dice = [a, b]; S.rolls++; S.atti = S.sira;
@@ -51,7 +62,7 @@ const BarbutKural = (() => {
     const back = S.won ? S.bet * 2 : 0;
     S.net = S.won ? S.bet : -S.bet;
     S.seri = S.won ? Math.max(0, S.seri) + 1 : Math.min(0, S.seri) - 1;
-    for (const p of [1, 2, 3]) { const k = S.seats[p]; if (k.here) { k.son = y === k.yan ? k.bet : -k.bet; k.chips += k.son; k.left--; } }
+    for (const p of [1, 2, 3]) { const k = S.seats[p]; if (k.here) { k.son = y === k.yan ? k.bet : -k.bet; k.chips += k.son; k.left--; if (k.misafir && k.son) { k.seri = k.son > 0 ? Math.max(0, k.seri) + 1 : Math.min(0, k.seri) - 1; k.past = [{ z: [a, b], r: Math.sign(k.son) }, ...k.past].slice(0, 8); } } }
     S.past = [{ z: [a, b], r: S.won ? 1 : -1 }, ...S.past].slice(0, 8); S.phase = 'end'; S.bet = 0; S.y = y;
     S.degisti = y < 0 && a + b !== (ilk ? 3 : 11);
     /* Fişi biten atan yerinde kalamaz */
@@ -61,5 +72,5 @@ const BarbutKural = (() => {
     S.sira = S.who;
     return back;
   }
-  return { WIN, LOSE, judge, fresh, hazirla, zorunlu, start, roll };
+  return { misafir, WIN, LOSE, judge, fresh, hazirla, zorunlu, start, roll };
 })();

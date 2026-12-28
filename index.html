@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Oyun Salonu</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Tavla, Batak, 101 Okey, Blackjack, Texas Hold'em, Türk Pokeri, Kılıç, Barbut ve Sudoku. Tek kişilik, internetsiz.">
+<meta name="description" content="Tavla, Batak, 101 Okey, Blackjack, Texas Hold'em, Türk Pokeri, Kılıç, Barbut ve Sudoku. Tek başına internetsiz ya da misafirlerle.">
 <meta name="theme-color" content="#10214a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,17 +18,17 @@
 </head>
 <body>
 <main id="menu" class="screen">
-  <header><h1 tabindex="-1">Oyun Salonu</h1></header>
+  <header><h1 tabindex="-1">Oyun Salonu</h1><button type="button" class="misafir-ac" data-oda>Misafir çağır</button></header>
   <div class="izgara">
-    <a class="game" href="#tavla"><img src="resim/menu/tavla.webp" alt="" draggable="false"><span><b>Tavla</b><small>Bilgisayara karşı</small></span></a>
-    <a class="game" href="#batak"><img src="resim/menu/batak.webp" alt="" draggable="false"><span><b>Batak</b><small>3 rakibe karşı</small></span></a>
-    <a class="game" href="#okey-101"><img src="resim/menu/okey.webp" alt="" draggable="false"><span><b>101 Okey</b><small>3 rakibe karşı</small></span></a>
+    <a class="game" href="#tavla"><img src="resim/menu/tavla.webp" alt="" draggable="false"><span><b>Tavla</b><small>1 rakip</small></span></a>
+    <a class="game" href="#batak"><img src="resim/menu/batak.webp" alt="" draggable="false"><span><b>Batak</b><small>4 kişilik masa</small></span></a>
+    <a class="game" href="#okey-101"><img src="resim/menu/okey.webp" alt="" draggable="false"><span><b>101 Okey</b><small>4 kişilik masa</small></span></a>
     <a class="game" href="#blackjack"><img src="resim/menu/blackjack.webp" alt="" draggable="false"><span><b>Blackjack</b><small>Kasino masası</small></span></a>
-    <a class="game" href="#texas-holdem"><img src="resim/menu/holdem.webp" alt="" draggable="false"><span><b>Texas Hold'em</b><small>4 rakibe karşı</small></span></a>
-    <a class="game" href="#turk-pokeri"><img src="resim/menu/turk.webp" alt="" draggable="false"><span><b>Türk Pokeri</b><small>4 rakibe karşı</small></span></a>
+    <a class="game" href="#texas-holdem"><img src="resim/menu/holdem.webp" alt="" draggable="false"><span><b>Texas Hold'em</b><small>5 kişilik masa</small></span></a>
+    <a class="game" href="#turk-pokeri"><img src="resim/menu/turk.webp" alt="" draggable="false"><span><b>Türk Pokeri</b><small>5 kişilik masa</small></span></a>
     <a class="game" href="#kilic"><img src="resim/menu/kilic.webp" alt="" draggable="false"><span><b>Kılıç</b><small>Kartla kumar</small></span></a>
     <a class="game" href="#barbut"><img src="resim/menu/barbut.webp" alt="" draggable="false"><span><b>Barbut</b><small>Zar kumarı</small></span></a>
-    <a class="game" href="#sudoku"><img src="resim/menu/sudoku.webp" alt="" draggable="false"><span><b>Sudoku</b><small>Tek kişilik</small></span></a>
+    <a class="game" href="#sudoku"><img src="resim/menu/sudoku.webp" alt="" draggable="false"><span><b>Sudoku</b><small>Tek ya da birlikte</small></span></a>
   </div>
   <a class="harita" href="galeri/">Galerim: dört araç, üç boyutlu</a>
   <a class="harita" href="harita/">Türkiye haritası (internet ister)</a>
@@ -40,6 +40,7 @@
       <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span id="back-text">Oyunlar</span>
     </button>
+    <button type="button" id="oda-ac" class="misafir-ac" data-oda aria-label="Misafir çağır"></button>
   </header>
   <section id="tv" aria-label="Tavla" hidden></section>
   <section id="bt" aria-label="Batak" hidden></section>
@@ -51,8 +52,11 @@
   <section id="bb" aria-label="Barbut" hidden></section>
   <section id="sd" aria-label="Sudoku" hidden></section>
 </main>
+<p id="oda-durum" role="status" hidden></p>
+<div id="oda" class="pencere" role="dialog" aria-label="Misafir oyuncu" hidden><div></div></div>
 <script src="js/art.js"></script>
 <script src="js/ortak.js"></script>
+<script src="js/oda.js"></script>
 <script src="js/tavla-kural.js"></script>
 <script src="js/tavla.js"></script>
 <script src="js/batak-kural.js"></script>
