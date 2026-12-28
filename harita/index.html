@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#090d16" />
-  <title>Türkiye 3D Yükselti Haritası (DEM/DTM)</title>
+  <title>Türkiye 3D Haritası</title>
 
   <!-- MapLibre GL JS (3D Terrain + WebGL) -->
   <link href="maplibre-gl.css" rel="stylesheet" />
@@ -20,6 +20,8 @@
 
   <style>
     :root {
+      --fildisi: #f6f3ec;
+      --altin: #f0c978;
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
       --sal: env(safe-area-inset-left, 0px);
@@ -51,18 +53,93 @@
       z-index: 1;
     }
 
-    /* Glassmorphism paneller */
-    .glass {
-      background: rgba(11, 17, 30, 0.84);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    h1, h2, h3, p { margin: 0; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    a { color: inherit; }
+    svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+    .hidden, [hidden] { display: none !important; }
+    .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--altin); outline-offset: 2px; }
+
+    .cam {
+      background: rgba(20, 22, 27, 0.83);
+      -webkit-backdrop-filter: blur(22px) saturate(1.5);
+      backdrop-filter: blur(22px) saturate(1.5);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 6px 24px rgba(0, 0, 0, 0.28);
+      color: var(--fildisi);
     }
 
-    /* Yatay kaydırılabilir çubuk gizleme */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ust {
+      position: fixed; z-index: 20; top: 0; left: 0; right: 0; pointer-events: none;
+      padding: calc(var(--sat) + 10px) calc(var(--sar) + 12px) 0 calc(var(--sal) + 12px);
+    }
+    .ust > * { pointer-events: auto; }
+    .ust-sira { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .yuvarlak { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+    .secici { display: flex; padding: 4px; border-radius: 22px; }
+    .secici button { height: 36px; border-radius: 18px; color: rgba(246, 243, 236, 0.78); font-weight: 600; transition: background 0.2s, color 0.2s; }
+    .secici button[aria-pressed="true"] { background: var(--fildisi); color: #17191e; }
+    .tur { flex: 0 1 264px; }
+    .tur button { flex: 1; font-size: 14px; }
+
+    /* Sağdaki simge sütunu */
+    .yan { position: fixed; z-index: 19; top: calc(var(--sat) + 66px); right: calc(var(--sar) + 12px); display: flex; flex-direction: column; gap: 10px; }
+    .yan > div { border-radius: 18px; padding: 4px; display: flex; flex-direction: column; gap: 2px; }
+    .yan button {
+      width: 54px; height: 48px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      color: rgba(246, 243, 236, 0.72); transition: background 0.2s, color 0.2s, transform 0.12s;
+    }
+    .yan button b { font-size: 15px; line-height: 20px; font-weight: 700; }
+    .yan button span { font-size: 10px; line-height: 12px; font-weight: 500; white-space: nowrap; }
+    .yan button[aria-pressed="true"], .yan button[aria-expanded="true"] { color: var(--altin); background: rgba(240, 201, 120, 0.14); }
+    .yan button:active, .yuvarlak:active { transform: scale(0.94); }
+    /* Yalnızca gerekince açılan paneller; simge sütununun solunda durur */
+    .panel { margin: 12px 72px 0 0; max-width: 420px; }
+    .kat button { flex: 1 1 auto; padding: 0 2px; font-size: 13px; }
+    .son { border-radius: 18px; padding: 12px 16px 13px; }
+    .son-bas { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .son output { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+    .son p { font-size: 12px; color: rgba(246, 243, 236, 0.8); }
+    .son input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 30px; margin: 4px 0 0; background: transparent; }
+    .son input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: rgba(246, 243, 236, 0.3); }
+    .son input::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(246, 243, 236, 0.3); }
+    .son input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: var(--altin); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
+    .son input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--altin); }
+    .bildirim { width: fit-content; border-radius: 18px; padding: 9px 15px; font-size: 13px; line-height: 1.4; font-weight: 500; pointer-events: none !important; }
+
+    .kaynak {
+      position: fixed; z-index: 18; right: 0; bottom: 0; font-size: 9px; white-space: nowrap; color: #fff;
+      padding: 0 calc(var(--sar) + 10px) calc(var(--sab) + 5px) 0; text-shadow: 0 0 3px #000, 0 0 2px #000, 0 1px 2px #000;
+    }
+    .kaynak a { text-decoration: none; }
+
+    @media (max-height: 460px) {
+      .yan button { height: 40px; width: 44px; }
+      .yan button span { display: none; }
+      .kaynak { right: 62px; }
+    }
+
+    /* Rakım ve derinlik kartı */
+    .kart-ad { font-size: 12px; color: rgba(246, 243, 236, 0.8); }
+    .kart-deger { font-size: 23px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
+    .kart-not { font-size: 12px; color: var(--altin); }
+    .kart-yer { font-size: 11px; margin-top: 3px; color: rgba(246, 243, 236, 0.66); font-variant-numeric: tabular-nums; }
+
+    .profil { position: fixed; z-index: 30; left: calc(var(--sal) + 12px); right: calc(var(--sar) + 12px); bottom: calc(var(--sab) + 26px); max-width: 640px; margin: 0 auto; border-radius: 22px; padding: 15px 16px; }
+    .profil-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .profil h3 { font-size: 15px; font-weight: 600; }
+    .profil p { font-size: 12px; color: rgba(246, 243, 236, 0.8); font-variant-numeric: tabular-nums; }
+    .profil canvas { display: block; width: 100%; height: 116px; }
+    .hap { height: 34px; padding: 0 14px; border-radius: 17px; background: rgba(246, 243, 236, 0.14); font-size: 13px; font-weight: 600; flex: none; }
+
+    .pencere { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: calc(var(--sat) + 14px) 14px calc(var(--sab) + 14px); background: rgba(8, 9, 12, 0.5); }
+    .pencere > div { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; border-radius: 26px; padding: 20px; background: rgba(20, 22, 27, 0.93); }
+    .pencere-bas { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .pencere h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .pencere .kapat { width: 36px; height: 36px; margin: -6px -6px -6px 0; border-radius: 50%; display: grid; place-items: center; background: rgba(246, 243, 236, 0.12); }
+    .pencere p { font-size: 13px; line-height: 1.55; color: rgba(246, 243, 236, 0.84); margin-bottom: 10px; }
+    .pencere p strong { color: var(--fildisi); font-weight: 600; }
+    .ana { width: 100%; height: 46px; border-radius: 23px; margin-top: 6px; background: var(--fildisi); color: #17191e; font-size: 15px; font-weight: 600; }
 
     /* MapLibre kontrol konum düzeltmesi */
     .maplibregl-ctrl-bottom-left,
@@ -70,34 +147,23 @@
       display: none !important;
     }
     .maplibregl-popup-content {
-      background: rgba(11, 17, 30, 0.94);
-      color: #f8fafc;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 12px;
-      padding: 10px 40px 10px 12px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-      font-family: 'Inter', sans-serif;
+      background: rgba(20, 22, 27, 0.9);
+      color: var(--fildisi);
+      border-radius: 18px;
+      padding: 12px 44px 12px 16px;
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 8px 28px rgba(0, 0, 0, 0.36);
+      font-family: 'Inter', -apple-system, sans-serif;
     }
-    .maplibregl-popup-tip {
-      border-top-color: rgba(11, 17, 30, 0.94) !important;
-      border-bottom-color: rgba(11, 17, 30, 0.94) !important;
-    }
-    .maplibregl-popup-close-button {
-      color: #94a3b8;
-      font-size: 22px;
-      line-height: 1;
-      padding: 6px 10px;
-    }
+    .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+    .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+    .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: rgba(20, 22, 27, 0.9); }
+    .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+    .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+    .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: rgba(20, 22, 27, 0.9); }
+    .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: rgba(20, 22, 27, 0.9); }
+    .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: rgba(20, 22, 27, 0.9); }
+    .maplibregl-popup-close-button { width: 40px; height: 40px; font-size: 22px; line-height: 1; color: rgba(246, 243, 236, 0.7); }
 
-    .kat-btn {
-      flex: 1 1 auto;
-      padding: 6px 2px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      color: #cbd5e1;
-    }
     .konum-nokta {
       width: 20px;
       height: 20px;
@@ -106,186 +172,86 @@
       border: 3px solid #fff;
       box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25), 0 1px 4px rgba(0, 0, 0, 0.5);
     }
-    .ad-btn {
-      padding: 10px 9px;
-      white-space: nowrap;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #e2e8f0;
-    }
-    @media (max-width: 374px) { .ad-btn.flex-1 { padding-left: 4px; padding-right: 4px; font-size: 11px; } }
-    .ayar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 12px; border-radius: 12px; }
-    .ayar[hidden] { display: none; }
-    .ayar input[type="range"] { flex: 1 1 60px; min-width: 60px; width: 60px; height: 26px; accent-color: #38bdf8; }
-    .ayar input[type="date"] {
-      font-size: 16px; /* küçük olursa iPhone sayfayı yakınlaştırır */
-      color: #e2e8f0; background: rgba(15, 23, 42, 0.7); color-scheme: dark;
-      border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 9px; padding: 3px 6px; width: 134px;
-    }
-    .ayar output { min-width: 46px; text-align: right; font-size: 16px; font-weight: 700; color: #38bdf8; font-variant-numeric: tabular-nums; }
-    .ayar p { width: 100%; font-size: 11px; color: #cbd5e1; }
-    .ad-btn[aria-pressed="true"]::before { content: "✓ "; }
-    .kat-btn[aria-pressed="true"], .ad-btn[aria-pressed="true"] {
-      background: #38bdf8;
-      color: #020617;
-    }
   </style>
-  <!-- Tailwind 3.4 çıktısı: sınıf eklenirse yeniden derlenmeli -->
-  <link href="tailwind.css" rel="stylesheet" />
 </head>
 <body>
 
   <!-- 3D Harita Konteyneri -->
   <div id="map"></div>
 
-  <!-- Üst Bilgi, Kat ve Ad Tuşları -->
-  <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none"
-          style="padding-top: calc(var(--sat) + 10px); padding-left: calc(var(--sal) + 10px); padding-right: calc(var(--sar) + 10px);">
-    <div class="max-w-4xl mx-auto flex flex-col gap-2">
-      <!-- Başlık + Mod Butonu -->
-      <div class="flex items-center justify-between gap-2 pointer-events-auto">
-        <div class="glass rounded-2xl px-3.5 py-2 flex items-center gap-2.5 min-w-0">
-          <a href="../" aria-label="Ana menü" class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m15 18-6-6 6-6"/>
-            </svg>
-          </a>
-          <div class="min-w-0">
-            <h1 class="text-sm font-bold tracking-tight text-slate-100 truncate">Türkiye 3D DEM/DTM</h1>
-            <p class="text-[10px] text-sky-300/90 truncate">AWS Terrarium (~30m Gerçek Veri)</p>
-          </div>
-        </div>
+  <h1 class="gizli">Türkiye 3D haritası</h1>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnKonum" aria-label="Konumuma git"
-                  class="glass rounded-xl p-2 text-sky-300 active:scale-95 transition">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m3 11 19-9-9 19-2-8-8-2z"/>
-            </svg>
-          </button>
-          <button id="btnViewToggle"
-                  class="glass rounded-xl px-3 py-2 text-xs font-semibold text-sky-300 active:scale-95 transition flex items-center gap-1.5">
-            <span id="viewToggleLabel">3D</span>
-          </button>
-          <button id="btnInfoModal"
-                  title="Veri Kaynağı ve Lisans"
-                  class="glass rounded-xl p-2 text-slate-300 hover:text-white active:scale-95 transition">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
-            </svg>
-          </button>
-        </div>
+  <!-- Üst sıra ve gerekince açılan paneller -->
+  <header class="ust">
+    <div class="ust-sira">
+      <a href="../" aria-label="Ana menü" class="cam yuvarlak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 18-6-6 6-6"/></svg></a>
+      <div role="group" aria-label="Harita türü" class="cam secici tur">
+        <button id="btnLayerSat" aria-pressed="true">Uydu</button>
+        <button id="btnLayerArazi" aria-pressed="false">Arazi</button>
+        <button id="btnLayerOsm" aria-pressed="false">Sokak</button>
       </div>
-
-      <!-- Yükseklik katı -->
-      <div class="flex items-center gap-1.5 pointer-events-auto">
-        <div role="group" aria-label="Yükseklik abartma" class="glass flex flex-1 rounded-xl p-1">
-          <button data-kat="1" class="kat-btn">Gerçek</button>
-          <button data-kat="2" class="kat-btn">2x</button>
-          <button data-kat="3" class="kat-btn">3x</button>
-          <button data-kat="4" class="kat-btn">4x</button>
-          <button data-kat="5" class="kat-btn">5x</button>
-          <button data-kat="10" class="kat-btn">10x</button>
-          <button data-kat="20" class="kat-btn">20x</button>
-        </div>
-      </div>
-
-      <!-- Harita türü ve her türde geçerli ad tuşları -->
-      <div class="flex items-center gap-1.5 pointer-events-auto">
-        <div role="group" aria-label="Harita türü" class="glass flex flex-1 rounded-xl p-1">
-          <button id="btnLayerArazi" aria-pressed="true" class="kat-btn">Arazi</button>
-          <button id="btnLayerSat" aria-pressed="false" class="kat-btn">Uydu</button>
-          <button id="btnLayerOsm" aria-pressed="false" class="kat-btn">Sokak</button>
-        </div>
-        <button id="btnYerAd" aria-pressed="true" aria-label="Yer adları" class="ad-btn glass">Yerler</button>
-        <button id="btnDogaAd" aria-pressed="true" aria-label="Dağ, tepe ve su adları" class="ad-btn glass">Dağ, su</button>
-      </div>
-
-      <!-- İsteğe bağlı katmanlar: başta kapalı -->
-      <div class="flex items-center gap-1.5 pointer-events-auto">
-        <button id="btnZaman" aria-pressed="false" class="ad-btn glass flex-1">Zaman</button>
-        <button id="btnSon" aria-pressed="false" class="ad-btn glass flex-1">Son çekim</button>
-        <button id="btnGunes" aria-pressed="false" class="ad-btn glass flex-1">Güneş</button>
-        <button id="btnHayvan" aria-pressed="false" class="ad-btn glass flex-1">Hayvanlar</button>
-      </div>
-
-      <!-- Yalnızca kendi tuşu açıkken görünen ayarlar -->
-      <div id="zamanAyar" class="ayar glass pointer-events-auto" hidden>
-        <input id="zamanYil" type="range" step="1" aria-label="Uydu görüntüsünün yılı" />
-        <output id="zamanYazi"></output>
-      </div>
-      <div id="sonAyar" class="ayar glass pointer-events-auto" hidden>
-        <input id="sonGun" type="range" min="0" max="0" step="1" aria-label="Fotoğrafın çekildiği gün" />
-        <output id="sonYazi"></output>
-        <p id="sonBilgi"></p>
-      </div>
-      <div id="gunesAyar" class="ayar glass pointer-events-auto" hidden>
-        <input id="gunesGun" type="date" aria-label="Gün" />
-        <input id="gunesSaat" type="range" min="0" max="1435" step="5" aria-label="Saat" />
-        <output id="gunesYazi"></output>
-        <p id="gunesBilgi"></p>
-      </div>
-
-      <!-- Kısa bildirim: açık ayarların altında kalmasın diye düğmelerle aynı akışta -->
-      <div id="toast" role="status" class="hidden self-center glass px-4 py-2 rounded-full text-xs font-medium text-sky-200 border border-sky-400/40 pointer-events-none"></div>
+      <button id="btnInfoModal" aria-label="Harita hakkında" class="cam yuvarlak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v6"/><path d="M12 7h.01"/><circle cx="12" cy="12" r="9.2"/></svg></button>
     </div>
+
+    <div id="katPanel" role="group" aria-label="Yükseklik abartma" class="cam secici panel kat" hidden>
+      <button data-kat="1">Gerçek</button>
+      <button data-kat="2">2x</button>
+      <button data-kat="3">3x</button>
+      <button data-kat="4">4x</button>
+      <button data-kat="5">5x</button>
+      <button data-kat="10">10x</button>
+      <button data-kat="20">20x</button>
+    </div>
+    <div id="sonAyar" class="cam panel son" hidden>
+      <div class="son-bas"><output id="sonYazi"></output><p id="sonBilgi"></p></div>
+      <input id="sonGun" type="range" min="0" max="0" step="1" aria-label="Fotoğrafın çekildiği gün" />
+    </div>
+    <div id="toast" role="status" class="cam panel bildirim hidden"></div>
   </header>
 
-  <!-- Profil Analizi Grafiği Paneli (Açıldığında Görünür) -->
-  <div id="profilePanel" class="fixed left-3 right-3 z-30 hidden max-w-2xl mx-auto glass rounded-2xl p-3.5"
-       style="bottom: calc(var(--sab) + 36px);">
-    <div class="flex items-center justify-between mb-2">
+  <!-- Simge sütunu -->
+  <nav class="yan" aria-label="Harita araçları">
+    <div class="cam">
+      <button id="btnKonum" aria-label="Konumuma git"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11.2 16-7.4-7.4 16-1.9-6.7z"/></svg><span>Konum</span></button>
+      <button id="btnViewToggle" aria-pressed="true" aria-label="3D görünüm"><b>3D</b><span>Görünüm</span></button>
+      <button id="btnKat" aria-expanded="false" aria-controls="katPanel"><b id="katYazi">2x</b><span>Yükseklik</span></button>
+    </div>
+    <div class="cam">
+      <button id="btnYerAd" aria-pressed="true" aria-label="Yer adları"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.700" r="2.400"/></svg><span>Yerler</span></button>
+      <button id="btnDogaAd" aria-pressed="true" aria-label="Dağ, tepe ve su adları"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.500 18.500 6.500-11 4 6.600 2.300-3.600 6.200 8z"/></svg><span>Dağ, su</span></button>
+      <button id="btnSon" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg><span>Son çekim</span></button>
+    </div>
+  </nav>
+
+  <!-- Profil: yalnızca iki nokta seçilince görünür -->
+  <div id="profilePanel" class="cam profil hidden">
+    <div class="profil-bas">
       <div>
-        <h3 class="text-xs font-bold text-slate-100">Yükseklik Profili (2 Nokta Arası)</h3>
-        <p id="profileStats" class="text-[10px] text-sky-300 tabular-nums">Hesaplanıyor...</p>
+        <h3>Yükseklik profili</h3>
+        <p id="profileStats">Hesaplanıyor…</p>
       </div>
-      <button id="btnClearProfile" class="text-[11px] font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1 active:scale-95">Temizle</button>
+      <button id="btnClearProfile" class="hap">Kapat</button>
     </div>
-    <div class="w-full h-28 bg-slate-950/70 rounded-xl border border-slate-700/50 overflow-hidden relative">
-      <canvas id="profileCanvas" class="w-full h-full block"></canvas>
-    </div>
+    <canvas id="profileCanvas"></canvas>
   </div>
 
   <!-- Harita sağlayıcılarının zorunlu tuttuğu kaynak gösterimi -->
-  <p class="fixed right-0 bottom-0 z-20 text-[10px] text-right"
-     style="padding-bottom: calc(var(--sab) + 6px); padding-left: calc(var(--sal) + 10px); padding-right: calc(var(--sar) + 10px);"><span class="glass rounded-lg px-2 py-0.5 text-slate-200"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · © Esri · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen / AWS</a> · <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> · <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet</a></span></p>
+  <p class="kaynak"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · © Esri · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen / AWS</a> · <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> · <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet</a></p>
 
-  <!-- Bilgi Modalı -->
-  <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-    <div class="glass rounded-3xl max-w-md w-full p-5 space-y-3 border border-slate-600/40" style="max-height: 100%; overflow-y: auto;">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white">Veri Kaynağı ve Teknik Bilgi</h2>
-        <button id="btnCloseModal" class="p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-800/70">✕</button>
+  <!-- Bilgi penceresi -->
+  <div id="infoModal" class="pencere hidden">
+    <div class="cam" role="dialog" aria-modal="true" aria-labelledby="bilgiBaslik">
+      <div class="pencere-bas">
+        <h2 id="bilgiBaslik">Türkiye 3D haritası</h2>
+        <button id="btnCloseModal" class="kapat" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button>
       </div>
-      <div class="text-xs text-slate-300 space-y-2.5 leading-relaxed">
-        <p>
-          Bu uygulama <strong class="text-sky-300">AWS Open Data Terrarium</strong> küresel açık yükseklik verisini (~30m çözünürlüklü Mapzen / SRTM / GMTED / Copernicus birleşimi) gerçek zamanlı olarak kullanır.
-        </p>
-        <p>
-          Her dokunuşta ve profil analizinde ilgili koordinatın RGB piksel değeri doğrudan Terrarium PNG karolarından okunur ve aşağıdaki formülle gerçek metre değerine dönüştürülür:
-        </p>
-        <div class="bg-slate-950/90 border border-slate-700 rounded-xl p-2.5 font-mono text-[11px] text-emerald-300">
-          rakım = (R * 256 + G + B / 256) - 32768
-        </div>
-        <p>
-          Yerleşim, dağ, ova, vadi ve akarsu adları tüm Türkiye için <a class="text-sky-300 underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL, Overture Maps üzerinden) ve <a class="text-sky-300 underline" href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) kayıtlarından alınmıştır. Kaynaklarda adı olmayan tepeler yalnızca rakımıyla gösterilir. 2x üstünde 3D yüzey yumuşatılır; rakım ve profil her zaman ham veriden okunur.
-        </p>
-        <p>
-          Deniz derinliği, dokunulan noktanın koordinatı <a class="text-sky-300 underline" href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet Bathymetry</a> servisine sorularak alınır. Seyir (denizcilik) için kullanılmaz. Konumun kaydedilmez.
-        </p>
-        <p>
-          Zaman: <a class="text-sky-300 underline" href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri Wayback</a> uydu arşivi. Yıl, görüntünün yayımlandığı yıldır; fotoğraf daha eski olabilir. Son çekim: Copernicus Sentinel-2 uydularının fotoğrafları (<a class="text-sky-300 underline" href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener">AWS açık arşivi</a>), 10 metre ayrıntılı; değiştirilmiş Copernicus Sentinel verisi içerir. Güneş ve gölge: güneşin yeri seçilen gün ve saate göre, dağ gölgesi yükseklik verisinden hesaplanır; bina ve ağaç gölgesi yoktur.
-        </p>
-        <p>
-          Yabani hayvanlar: <a class="text-sky-300 underline" href="https://www.gbif.org" target="_blank" rel="noopener">GBIF</a> görülme kayıtları; nüfus sayımı değildir, avlanan ve nadir türlerin yeri yaklaşık gösterilir. <a class="text-sky-300 underline" href="veri/HAYVAN-KAYNAKLARI.txt" target="_blank" rel="noopener">Tüm kaynaklar</a>
-        </p>
-        <p class="text-amber-300/90">
-          <strong>Not:</strong> İstanbul Büyükşehir Belediyesi (İBB) 1m DTM/DSM ve LiDAR nokta bulutu verileri kamuya açık doğrudan indirme olarak sunulmadığından, erişilebilen en iyi ücretsiz açık veri entegre edilmiştir. Sahte/rastgele rakım verisi yoktur.
-        </p>
-      </div>
-      <button id="btnProfil" class="w-full py-2.5 rounded-xl border border-sky-400/60 text-sky-200 font-semibold text-xs active:scale-95 transition">İki nokta arası yükseklik profili çiz</button>
-      <button id="btnModalOk" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs active:scale-95 transition">Anladım</button>
+      <p>Haritada bir yere dokun: karada rakımı, denizde derinliği gösterir. Bir daha dokununca kart kapanır.</p>
+      <p><strong>Rakım:</strong> <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">AWS Terrarium / Mapzen</a>, yaklaşık 30 metre ayrıntılı açık veri. 2x üstünde 3D yüzey yumuşatılır, yazan rakım değişmez.</p>
+      <p><strong>Derinlik:</strong> <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet Bathymetry</a>; dokunduğun noktanın koordinatı bu servise sorulur. Denizde yol bulmak için kullanılmaz.</p>
+      <p><strong>Adlar:</strong> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL, Overture Maps üzerinden) ve <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0).</p>
+      <p><strong>Son çekim:</strong> Copernicus Sentinel-2 (<a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener">AWS açık arşivi</a>), 10 metre ayrıntılı; değiştirilmiş Copernicus Sentinel verisi içerir.</p>
+      <p>Konumun kaydedilmez.</p>
+      <button id="btnProfil" class="ana">İki nokta arası profil çiz</button>
     </div>
   </div>
 
@@ -300,15 +266,12 @@
       // Uygulama Durumu
       let state = {
         is3D: true,
-        layer: 'arazi', // 'osm' | 'sat' | 'arazi'
+        layer: 'sat', // 'osm' | 'sat' | 'arazi'
         mode: 'query', // 'query' | 'profile'
         exaggeration: 2,
         yerAd: true,
         dogaAd: true,
-        zaman: false,
         son: false,
-        gunes: false,
-        hayvan: false,
         profilePoints: [],
         profileMarkers: []
       };
@@ -580,14 +543,14 @@
           layers: [
             { id: 'zemin', type: 'background', paint: { 'background-color': '#dfe9ee' } },
             { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'none' } },
-            { id: 'sat-layer', type: 'raster', source: 'sat', layout: { visibility: 'none' } },
-            { id: 'arazi-layer', type: 'raster', source: 'arazi', layout: { visibility: 'visible' } },
+            { id: 'sat-layer', type: 'raster', source: 'sat', layout: { visibility: 'visible' } },
+            { id: 'arazi-layer', type: 'raster', source: 'arazi', layout: { visibility: 'none' } },
             {
               id: 'hillshade-layer',
               type: 'hillshade',
               source: 'hillshadeSource',
               paint: {
-                ...GOLGE.arazi
+                ...GOLGE.sat
               }
             }
           ],
@@ -617,13 +580,12 @@
           type: 'line',
           source: 'profile-line',
           paint: {
-            'line-color': '#38bdf8',
+            'line-color': '#f0c978',
             'line-width': 3.5,
             'line-dasharray': [2, 1.5]
           }
         });
         adlariEkle();
-        showToast('Harita ve gerçek 3D yükselti verisi hazır');
       });
 
       // Dağ, ova, vadi ve akarsu adları her altlıkta görünür (veri/ klasöründe)
@@ -797,14 +759,14 @@
           const elev = await getElevationAt(lngLat.lng, lngLat.lat);
           if (seq !== querySeq) return; // bu arada başka noktaya dokunuldu
           const coordStr = `${lngLat.lat.toFixed(5)}°K, ${lngLat.lng.toFixed(5)}°D`;
-          let baslik = 'Gerçek Rakım (Terrarium)', deger = `${elev.toFixed(1)} metre`, not = '';
+          let baslik = 'Rakım', deger = `${elev.toFixed(1)} metre`, not = '';
 
           if (elev <= 0) { // veride deniz yüzeyi 0 m'dir
             showToast('Derinlik soruluyor...', 8000);
             const derinlik = await getDepthAt(lngLat.lng, lngLat.lat);
             if (seq !== querySeq) return;
             toastEl.classList.add('hidden');
-            baslik = 'Deniz Derinliği';
+            baslik = 'Deniz derinliği';
             if (derinlik) {
               const m = derinlik.metre < 10 ? derinlik.metre.toFixed(1) : Math.round(derinlik.metre);
               deger = `${m} metre`;
@@ -815,19 +777,17 @@
             }
           }
 
-          queryMarker = new maplibregl.Marker({ color: '#38bdf8' })
+          queryMarker = new maplibregl.Marker({ color: '#e0ac4b' })
             .setLngLat(lngLat)
             .addTo(map);
 
           activePopup = new maplibregl.Popup({ offset: 28, closeOnClick: false })
             .setLngLat(lngLat)
             .setHTML(`
-              <div class="text-xs leading-snug">
-                <div class="text-[10px] text-sky-400 font-semibold uppercase tracking-wide">${baslik}</div>
-                <div class="text-lg font-bold text-white">${deger}</div>
-                ${not && `<div class="text-[11px] text-slate-200">${not}</div>`}
-                <div class="text-[10px] text-slate-300 mt-0.5 tabular-nums">${coordStr}</div>
-              </div>
+              <div class="kart-ad">${baslik}</div>
+              <div class="kart-deger">${deger}</div>
+              ${not && `<div class="kart-not">${not}</div>`}
+              <div class="kart-yer">${coordStr}</div>
             `)
             .addTo(map);
           activePopup.on('close', () => { if (activePopup) clearQuery(); }); // çarpıya basıldı
@@ -869,7 +829,7 @@
         // Yatay ızgara
         ctx.strokeStyle = 'rgba(148,163,184,0.18)';
         ctx.lineWidth = 1;
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#cfccc4';
         ctx.font = '10px Inter, sans-serif';
         [0, 0.5, 1].forEach(t => {
           const y = pad.top + ph * (1 - t);
@@ -882,8 +842,8 @@
 
         // Alan dolgusu
         const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ph);
-        grad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
+        grad.addColorStop(0, 'rgba(240, 201, 120, 0.45)');
+        grad.addColorStop(1, 'rgba(240, 201, 120, 0.02)');
 
         ctx.beginPath();
         samples.forEach((e, i) => {
@@ -906,7 +866,7 @@
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
-        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeStyle = '#f0c978';
         ctx.lineWidth = 2.2;
         ctx.stroke();
 
@@ -949,7 +909,7 @@
         }
 
         profilePanel.classList.remove('hidden');
-        profileStats.textContent = 'Terrarium DEM verileri örnekleniyor...';
+        profileStats.textContent = 'Hesaplanıyor…';
 
         try {
           const steps = 28;
@@ -970,105 +930,11 @@
         }
       }
 
-      // --- Yabani hayvan katmanı ---
-      const HAYVANLAR = {
-        kurt: ['Kurt', '#475569'], ayi: ['Boz ayı', '#7c2d12'], domuz: ['Yaban domuzu', '#be185d'],
-        tilki: ['Tilki', '#ea580c'], cakal: ['Çakal', '#ca8a04'], vasak: ['Vaşak', '#7e22ce'],
-        karakulak: ['Karakulak', '#dc2626'], sirtlan: ['Çizgili sırtlan', '#111827'],
-        yabankecisi: ['Yaban keçisi', '#0f766e'], cengelboynuzlu: ['Çengel boynuzlu dağ keçisi', '#0369a1'],
-        geyik: ['Kızıl geyik', '#15803d'], karaca: ['Karaca', '#65a30d']
-      };
-      const noktalar = (features) => ({ type: 'FeatureCollection', features });
-      const nokta = (coordinates, properties) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates } });
-      const veriAl = async (ad) => {
-        const yanit = await fetch(`veri/${ad}.json`);
-        if (!yanit.ok) throw new Error(`${ad} alınamadı`);
-        return yanit.json();
-      };
-      let hayvanHazir = false;
-      async function hayvanEkle() {
-        const kayitlar = await veriAl('hayvanlar');
-        map.addSource('hayvan', {
-          type: 'geojson',
-          data: noktalar(kayitlar.map(([t, boylam, enlem, yil, ay, yaklasik]) =>
-            nokta([boylam, enlem], { t, ad: HAYVANLAR[t][0], renk: HAYVANLAR[t][1], yil, ay, yaklasik })))
-        });
-        map.addLayer({
-          id: 'hayvan-nokta', type: 'circle', source: 'hayvan',
-          paint: {
-            'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 4, 10, 8],
-            'circle-color': ['get', 'renk'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5
-          }
-        });
-        map.addLayer({
-          id: 'hayvan-ad', type: 'symbol', source: 'hayvan', minzoom: 5.5,
-          layout: {
-            'text-field': ['get', 'ad'], 'text-font': ['Inter'], 'text-size': 12,
-            'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.8
-          },
-          paint: { 'text-color': ['get', 'renk'], 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 }
-        });
-      }
-      const btnHayvan = document.getElementById('btnHayvan');
-      btnHayvan.addEventListener('click', async () => {
-        if (!map.getLayer('arazi-layer')) return; // harita daha açılmadı
-        const ac = !state.hayvan;
-        if (ac && !hayvanHazir) {
-          btnHayvan.disabled = true;
-          try {
-            await hayvanEkle();
-            hayvanHazir = true;
-          } catch (err) {
-            showToast('Veri alınamadı, tekrar deneyin.');
-            return;
-          } finally {
-            btnHayvan.disabled = false;
-          }
-        }
-        state.hayvan = ac;
-        btnHayvan.setAttribute('aria-pressed', ac);
-        ['hayvan-nokta', 'hayvan-ad'].forEach(x => map.setLayoutProperty(x, 'visibility', ac ? 'visible' : 'none'));
-        clearQuery();
-        if (!ac) return;
-        showToast('Noktalar hayvanın görüldüğü yerler. Nokta olmayan yerde de yaşıyor olabilir.', 6000);
-        // Yakından bakılıyorsa Türkiye görünümüne uzaklaş, yoksa noktalar fark edilmez
-        if (map.getZoom() > 8) map.jumpTo({ center: [32, 38.8], zoom: 5.6, pitch: Math.min(map.getPitch(), 30), bearing: 0 });
-      });
-
       const AYLAR = ['', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-      // Dokunulan yerde hayvan kaydı varsa kartını açar
-      function hayvanKarti({ point }) {
-        if (!state.hayvan) return false;
-        const pay = 10;
-        const [f] = map.queryRenderedFeatures([[point.x - pay, point.y - pay], [point.x + pay, point.y + pay]], { layers: ['hayvan-nokta'] });
-        if (!f) return false;
-        const v = f.properties;
-        const kutu = document.createElement('div');
-        kutu.className = 'text-xs leading-snug';
-        [
-          [v.ad, 'text-lg font-bold text-white'],
-          [`${AYLAR[v.ay]} ${v.yil} tarihinde görüldü`, 'text-[11px] text-slate-200'],
-          [v.yaklasik ? 'Yeri yaklaşık gösterilir' : '', 'text-[11px] text-slate-200'],
-          ['Kaynak: GBIF', 'text-[11px] text-slate-200']
-        ].forEach(([metin, sinif]) => {
-          if (!metin) return;
-          const el = document.createElement('div');
-          el.className = sinif;
-          el.textContent = metin;
-          kutu.append(el);
-        });
-        activePopup = new maplibregl.Popup({ offset: 12, closeOnClick: false })
-          .setLngLat(f.geometry.coordinates)
-          .setDOMContent(kutu)
-          .addTo(map);
-        activePopup.on('close', () => { if (activePopup) clearQuery(); });
-        return true;
-      }
-
       map.on('click', (e) => {
+        if (!katPanel.hidden) { katAc(false); return; } // açık panel haritaya dokununca kapanır
         if (state.mode === 'query') {
           if (activePopup) clearQuery(); // kart açıkken dokunmak onu kapatır
-          else if (hayvanKarti(e)) querySeq++; // bekleyen rakım sorgusu varsa geçersiz olsun
           else handleQueryPoint(e.lngLat);
         }
         else handleProfilePoint(e.lngLat);
@@ -1111,12 +977,12 @@
       });
 
       // 3D / 2D Geçişi
-      const viewToggleLabel = document.getElementById('viewToggleLabel');
+      const btnViewToggle = document.getElementById('btnViewToggle');
       // freezeElevation olmazsa MapLibre 4 yükseklik kilidini animasyon sonunda açmıyor;
       // sonra yüksek bir yere gidilince kamera yerin altında kalıyor
       function set3D(on) {
         state.is3D = on;
-        viewToggleLabel.textContent = on ? '3D' : '2D';
+        btnViewToggle.setAttribute('aria-pressed', on);
         if (on) {
           map.setTerrain({ source: araziKaynagi(state.exaggeration), exaggeration: state.exaggeration });
           map.easeTo({ pitch: 58, duration: 600, freezeElevation: true });
@@ -1125,7 +991,7 @@
           map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
         }
       }
-      document.getElementById('btnViewToggle').addEventListener('click', () => set3D(!state.is3D));
+      btnViewToggle.addEventListener('click', () => set3D(!state.is3D));
 
       // Profil: bilgi penceresinden açılır, "Temizle" rakım sorgulamaya döndürür
       document.getElementById('btnProfil').addEventListener('click', () => {
@@ -1162,49 +1028,9 @@
         else map.once('style.load', () => setLayer(name));
       };
       Object.keys(layerButtons).forEach(key => layerButtons[key].addEventListener('click', () => {
-        if (state.zaman) zamanAyarla(false); // harita türü seçilince bugüne dönülür
         if (state.son) sonAyarla(false);
         chooseLayer(key);
       }));
-
-      // --- Zaman makinesi: Esri Wayback arşivinde her yılın son sürümü ---
-      const WAYBACK = {
-        2014: 5844, 2015: 28163, 2016: 18966, 2017: 25521, 2018: 23448, 2019: 4756, 2020: 29260,
-        2021: 26120, 2022: 45134, 2023: 56102, 2024: 16453, 2025: 13192, 2026: 12718
-      };
-      const btnZaman = document.getElementById('btnZaman');
-      const zamanYil = document.getElementById('zamanYil');
-      const zamanYazi = document.getElementById('zamanYazi');
-      const yillar = Object.keys(WAYBACK);
-      zamanYil.min = yillar[0];
-      zamanYil.max = yillar[yillar.length - 1];
-      zamanYil.value = zamanYazi.textContent = yillar[0];
-      const zamanKarosu = () => [`https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${WAYBACK[zamanYil.value]}/{z}/{y}/{x}`];
-      function zamanAyarla(ac) {
-        state.zaman = ac;
-        btnZaman.setAttribute('aria-pressed', ac);
-        document.getElementById('zamanAyar').hidden = !ac;
-        if (ac && !map.getSource('zaman')) {
-          map.addSource('zaman', { type: 'raster', tiles: zamanKarosu(), tileSize: 128, maxzoom: 19, attribution: '© Esri' });
-          map.addLayer({ id: 'zaman-layer', type: 'raster', source: 'zaman' }, 'hillshade-layer');
-        }
-        if (map.getLayer('zaman-layer')) map.setLayoutProperty('zaman-layer', 'visibility', ac ? 'visible' : 'none');
-      }
-      btnZaman.addEventListener('click', () => {
-        if (!map.getLayer('arazi-layer')) return;
-        zamanAyarla(!state.zaman);
-        if (state.son) sonAyarla(false);
-        if (!state.zaman) return;
-        setLayer('sat');
-        showToast('Yılı değiştirmek için çubuğu kaydır.', 4000);
-      });
-      // Parmak kayarken her yılın karoları istenmesin diye kısa bir bekleme
-      let zamanBekle = null;
-      zamanYil.addEventListener('input', () => {
-        zamanYazi.textContent = zamanYil.value;
-        clearTimeout(zamanBekle);
-        zamanBekle = setTimeout(() => map.getSource('zaman').setTiles(zamanKarosu()), 200);
-      });
 
       // --- Son çekim: Sentinel-2 fotoğrafları, herkese açık AWS arşivinden doğrudan okunur ---
       const S2 = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com/';
@@ -1436,7 +1262,7 @@
         sonSecili = c.gun;
         sonYazi.textContent = `${Number(c.gun.slice(6))} ${AYLAR[Number(c.gun.slice(4, 6))]}`;
         const yuzde = Math.round(c.bulut * 100);
-        sonBilgi.textContent = `${c.gun.slice(0, 4)} · ${yuzde < 3 ? 'Bulutsuz' : `Bulut %${yuzde}`} · Copernicus Sentinel-2, 10 m ayrıntı`;
+        sonBilgi.textContent = `${c.gun.slice(0, 4)} · ${yuzde < 3 ? 'Bulutsuz' : `Bulut %${yuzde}`}`;
       }
       const sonKarosu = () => [`son://${sonSecili}/{z}/{x}/{y}`];
       let cizilenGun = null;
@@ -1498,7 +1324,6 @@
         }
         sonAyarla(!state.son);
         if (!state.son) return;
-        if (state.zaman) zamanAyarla(false);
         setLayer('sat');
         // Uzaktan bakılırken tek çekim küçük bir yama gibi kalır
         if (map.getZoom() < 8.5) map.jumpTo({ zoom: 9.5 });
@@ -1519,178 +1344,19 @@
         sonKaydir = setTimeout(() => { if (state.son) sonGuncelle(); }, 400);
       });
 
-      // --- Güneş ve dağ gölgesi ---
-      const RAD = Math.PI / 180;
-      const btnGunes = document.getElementById('btnGunes');
-      const gunesGun = document.getElementById('gunesGun');
-      const gunesSaat = document.getElementById('gunesSaat');
-      const gunesYazi = document.getElementById('gunesYazi');
-      const gunesBilgi = document.getElementById('gunesBilgi');
-      const saatYaz = (dk) => `${String(Math.floor(dk / 60)).padStart(2, '0')}:${String(dk % 60).padStart(2, '0')}`;
-
-      // Güneşin yönü ve yüksekliği (derece). Saat Türkiye saatidir (UTC+3)
-      function gunesYeri(gun, dakika, boylam, enlem) {
-        const n = (Date.parse(`${gun}T00:00:00Z`) + (dakika - 180) * 60000) / 86400000 - 10957.5; // J2000'den beri gün
-        const g = (357.529 + 0.98560028 * n) * RAD;
-        const L = (280.459 + 0.98564736 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
-        const e = (23.439 - 0.00000036 * n) * RAD;
-        const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
-        const dek = Math.asin(Math.sin(e) * Math.sin(L));
-        const sa = (280.46061837 + 360.98564736629 * n + boylam) * RAD - ra; // saat açısı
-        const f = enlem * RAD;
-        const yuk = Math.asin(Math.sin(f) * Math.sin(dek) + Math.cos(f) * Math.cos(dek) * Math.cos(sa));
-        const yon = Math.atan2(-Math.sin(sa) * Math.cos(dek), Math.sin(dek) * Math.cos(f) - Math.cos(dek) * Math.sin(f) * Math.cos(sa));
-        return { yon: (yon / RAD + 360) % 360, yukseklik: yuk / RAD };
-      }
-      function dogusBatis(gun, boylam, enlem) {
-        let dogus = null, batis = null, once = -90;
-        for (let dk = 0; dk < 1440; dk++) {
-          const y = gunesYeri(gun, dk, boylam, enlem).yukseklik + 0.833; // havanın ışığı kırması ve güneşin yarıçapı
-          if (dk && once < 0 && y >= 0) dogus = dk;
-          if (dk && once >= 0 && y < 0) batis = dk;
-          once = y;
-        }
-        return { dogus, batis };
-      }
-
-      // Bakılan yerin çevresindeki 5x5 yükseklik karosu
-      const GOLGE_KARO = 5, GOLGE_BOY = GOLGE_KARO * 256;
-      let golgeAlani = null, golgeSira = 0;
-      const golgeTuval = document.createElement('canvas');
-      golgeTuval.width = golgeTuval.height = GOLGE_BOY;
-      async function golgeAlaniAl() {
-        const z = Math.max(5, Math.min(12, Math.floor(map.getZoom())));
-        const n = 2 ** z, c = map.getCenter();
-        // 3D'de ekranın üstü daha uzağı gösterir; alan bakış yönüne kaydırılır
-        const ileri = map.getPitch() > 40 ? 0.9 : 0, b = map.getBearing() * RAD;
-        const X = (c.lng + 180) / 360 * n + Math.sin(b) * ileri;
-        const Y = (1 - Math.asinh(Math.tan(c.lat * RAD)) / Math.PI) / 2 * n - Math.cos(b) * ileri;
-        const x0 = Math.floor(X) - 2, y0 = Math.max(0, Math.min(n - GOLGE_KARO, Math.floor(Y) - 2));
-        const anahtar = `${z}/${x0}/${y0}`;
-        if (golgeAlani && golgeAlani.anahtar === anahtar) return golgeAlani;
-        const H = new Float32Array(GOLGE_BOY * GOLGE_BOY);
-        await Promise.all(Array.from({ length: GOLGE_KARO ** 2 }, async (_, k) => {
-          const i = k % GOLGE_KARO, j = Math.floor(k / GOLGE_KARO);
-          const veri = await loadTerrariumTile(z, (x0 + i + n) % n, y0 + j);
-          for (let v = 0; v < 256; v++) {
-            for (let u = 0, o = v * 1024, h = (j * 256 + v) * GOLGE_BOY + i * 256; u < 256; u++, o += 4, h++) {
-              H[h] = Math.max(0, veri[o] * 256 + veri[o + 1] + veri[o + 2] / 256 - 32768);
-            }
-          }
-        }));
-        const boylam = (x) => x / n * 360 - 180, enlem = (y) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) / RAD;
-        const [bati, dogu, kuzey, guney] = [boylam(x0), boylam(x0 + GOLGE_KARO), enlem(y0), enlem(y0 + GOLGE_KARO)];
-        return {
-          anahtar, H,
-          metre: 40075016.7 * Math.cos(c.lat * RAD) / n / 256,
-          koseler: [[bati, kuzey], [dogu, kuzey], [dogu, guney], [bati, guney]]
-        };
-      }
-      // Güneş tarafından başlayıp gölgenin üst sınırını hücreden hücreye taşır; tek geçişte biter
-      function golgeCiz({ H, metre }, { yon, yukseklik }) {
-        const N = GOLGE_BOY, ctx = golgeTuval.getContext('2d');
-        const resim = ctx.createImageData(N, N), p = resim.data;
-        const gece = yukseklik <= 0;
-        const koyu = gece ? 150 + 35 * Math.min(1, -yukseklik / 6) : 150;
-        const ux = Math.sin(yon * RAD), uy = -Math.cos(yon * RAD);
-        const yatay = Math.abs(ux) > Math.abs(uy);
-        const ana = yatay ? ux : uy, yan = (yatay ? uy : ux) / Math.abs(ana);
-        const dus = metre * Math.hypot(1, yan) * Math.tan(Math.max(yukseklik, 0.1) * RAD);
-        const yumusak = Math.max(4, dus * 0.8);
-        const yer = yatay ? (a, y) => y * N + a : (a, y) => a * N + y;
-        let once = null;
-        for (let k = 0; k < N; k++) {
-          const a = ana > 0 ? N - 1 - k : k, simdi = new Float32Array(N);
-          for (let y = 0; y < N; y++) {
-            const i = yer(a, y), h = H[i];
-            let ust = h;
-            if (once) {
-              const q = y + yan, t = Math.floor(q), o = q - t;
-              if (t >= 0 && t + 1 < N) ust = Math.max(h, once[t] * (1 - o) + once[t + 1] * o - dus);
-            }
-            simdi[y] = ust;
-            const kenar = Math.min(1, Math.min(a, y, N - 1 - a, N - 1 - y) / 60); // alanın kenarı belli olmasın
-            p[i * 4] = 8; p[i * 4 + 1] = 14; p[i * 4 + 2] = 40;
-            p[i * 4 + 3] = koyu * kenar * (gece ? 1 : Math.min(1, (ust - h) / yumusak));
-          }
-          once = simdi;
-        }
-        ctx.putImageData(resim, 0, 0);
-      }
-      async function gunesiGuncelle() {
-        if (!state.gunes) return;
-        const sira = ++golgeSira;
-        const c = map.getCenter(), dk = Number(gunesSaat.value);
-        gunesYazi.textContent = saatYaz(dk);
-        const gunes = gunesYeri(gunesGun.value, dk, c.lng, c.lat);
-        const { dogus, batis } = dogusBatis(gunesGun.value, c.lng, c.lat);
-        gunesBilgi.textContent = `Doğuş ${saatYaz(dogus)} · Batış ${saatYaz(batis)} · ` +
-          (gunes.yukseklik > 0 ? `Güneş ufuktan ${Math.round(gunes.yukseklik)}° yukarıda` : 'Güneş ufkun altında');
-        try {
-          const alan = await golgeAlaniAl();
-          if (sira !== golgeSira || !state.gunes) return; // bu arada saat ya da yer değişti
-          golgeAlani = alan;
-          golgeCiz(alan, gunes);
-          const resim = { url: golgeTuval.toDataURL(), coordinates: alan.koseler };
-          const kaynak = map.getSource('gunes');
-          if (kaynak) kaynak.updateImage(resim);
-          else {
-            map.addSource('gunes', { type: 'image', ...resim });
-            map.addLayer({ id: 'gunes-layer', type: 'raster', source: 'gunes', paint: { 'raster-fade-duration': 0 } },
-              map.getLayer('goller') ? 'goller' : undefined);
-          }
-          map.setLayoutProperty('gunes-layer', 'visibility', 'visible');
-          // Arazinin kabartması da güneşin geldiği yönden aydınlansın
-          map.setPaintProperty('hillshade-layer', 'hillshade-illumination-anchor', 'map');
-          map.setPaintProperty('hillshade-layer', 'hillshade-illumination-direction', Math.round(gunes.yon) % 360);
-        } catch (err) {
-          if (sira === golgeSira) showToast('Gölge hesaplanamadı, tekrar deneyin.');
-        }
-      }
-      let gunesBekle = null;
-      const gunesiSirala = () => {
-        gunesYazi.textContent = saatYaz(Number(gunesSaat.value));
-        if (gunesBekle) return;
-        gunesBekle = setTimeout(() => { gunesBekle = null; gunesiGuncelle(); }, 120);
-      };
-      gunesSaat.addEventListener('input', gunesiSirala);
-      gunesGun.addEventListener('change', () => {
-        if (!gunesGun.value) gunesGun.value = bugun(); // takvimde "Sıfırla"ya basıldı
-        gunesiSirala();
-      });
-      map.on('moveend', () => { if (state.gunes) gunesiSirala(); });
-      const trSimdi = () => new Date(Date.now() + 180 * 60000).toISOString();
-      const bugun = () => trSimdi().slice(0, 10);
-      btnGunes.addEventListener('click', () => {
-        if (!map.getLayer('arazi-layer')) return;
-        state.gunes = !state.gunes;
-        btnGunes.setAttribute('aria-pressed', state.gunes);
-        document.getElementById('gunesAyar').hidden = !state.gunes;
-        if (!state.gunes) {
-          golgeSira++;
-          if (map.getLayer('gunes-layer')) map.setLayoutProperty('gunes-layer', 'visibility', 'none');
-          map.setPaintProperty('hillshade-layer', 'hillshade-illumination-anchor', 'viewport');
-          map.setPaintProperty('hillshade-layer', 'hillshade-illumination-direction', 335);
-          return;
-        }
-        if (!gunesGun.value) {
-          const t = trSimdi(), c = map.getCenter();
-          gunesGun.value = t.slice(0, 10);
-          let dk = Math.floor((Number(t.slice(11, 13)) * 60 + Number(t.slice(14, 16))) / 5) * 5;
-          // Gece açılırsa simsiyah ekran yerine gün batımından bir saat öncesi gösterilir
-          if (gunesYeri(gunesGun.value, dk, c.lng, c.lat).yukseklik < 3) {
-            dk = Math.floor((dogusBatis(gunesGun.value, c.lng, c.lat).batis - 60) / 5) * 5;
-          }
-          gunesSaat.value = dk;
-        }
-        showToast('Saati değiştirmek için çubuğu kaydır.', 4000);
-        gunesiGuncelle();
-      });
-
       // Yükseklik katı
       const katButtons = document.querySelectorAll('[data-kat]');
+      const katPanel = document.getElementById('katPanel');
+      const btnKat = document.getElementById('btnKat');
+      const katYazi = document.getElementById('katYazi');
+      function katAc(ac) {
+        katPanel.hidden = !ac;
+        btnKat.setAttribute('aria-expanded', ac);
+      }
+      btnKat.addEventListener('click', () => katAc(katPanel.hidden));
       function setExaggeration(val) {
         state.exaggeration = val;
+        katYazi.textContent = `${val}x`;
         katButtons.forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.kat) === val));
         if (state.is3D && map.getLayer('arazi-layer')) {
           map.setTerrain({ source: araziKaynagi(val), exaggeration: val });
@@ -1710,11 +1376,9 @@
       const infoModal = document.getElementById('infoModal');
       const toggleModal = (open) => {
         infoModal.classList.toggle('hidden', !open);
-        infoModal.classList.toggle('flex', open);
       };
       document.getElementById('btnInfoModal').addEventListener('click', () => toggleModal(true));
       document.getElementById('btnCloseModal').addEventListener('click', () => toggleModal(false));
-      document.getElementById('btnModalOk').addEventListener('click', () => toggleModal(false));
       infoModal.addEventListener('click', (e) => {
         if (e.target === infoModal) toggleModal(false);
       });
