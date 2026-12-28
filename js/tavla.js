@@ -419,7 +419,7 @@ const Tavla = (() => {
   }
   const cevir = a => [a[1], a[0]];
   const masa = {
-    id: 'tavla', yer: [1], hamle, esle: () => q => 1 - q,
+    id: 'tavla', yer: [1], hamle, esle: p => q => p ? 1 - q : q,
     degis() { if (S.live && !busy && !setup) go(); },
     gorus: () => !S.live ? null : { ...S, me: S.op, op: S.me, turn: 1 - S.turn, by: 1 - S.by, dice: S.pair ? cevir(S.dice) : S.dice, score: cevir(S.score), stat: cevir(S.stat), gecmis: (S.gecmis ?? []).map(h => ({ ...h, s: 1 - h.s })),
       sahip: S.sahip < 0 ? -1 : 1 - S.sahip, teklifci: 1 - (S.teklifci ?? 1), won: S.won && { ...S.won, side: 1 - S.won.side }, undo: S.undo.map(x => ({ me: x.op, op: x.me, left: x.left })), oto: S.oto1, oto1: undefined, mesgul: busy, gele: /Gele/.test(S.msg) },
