@@ -1,5 +1,5 @@
 /* Dosyalar değişince SURUM'u artır: telefonlar yeni sürümü böyle alır. */
-const SURUM = 'dort-oyun-v24';
+const SURUM = 'dort-oyun-v25';
 const DOSYALAR = [
   './', 'index.html', 'css/style.css', 'js/art.js', 'js/ortak.js', 'js/oda.js', 'js/tavla-kural.js', 'js/tavla.js',
   'js/batak-kural.js', 'js/batak.js', 'js/okey-kural.js', 'js/okey.js', 'js/kutuphane/sudoku.js', 'js/kutuphane/pokersolver.js', 'js/blackjack-kural.js', 'js/blackjack.js',

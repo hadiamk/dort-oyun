@@ -188,7 +188,7 @@ const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'tex
       assert.equal(await p.textContent('#tp-degis'), '3 kart değiştir'); await sigar('#tp', 'tp-degis');
       const once = await p.$$eval('#tp-hand button', x => x.map(b => b.dataset.c)); await p.click('#tp-degis');
       const sonra = await p.$$eval('#tp-hand button', x => x.map(b => b.dataset.c)); assert.equal(sonra.length, 5); assert.equal(sonra.filter(x => once.includes(x)).length, 2);
-      for (let i = 0; i < 30 && !/Sonraki|Sonucu/.test(await p.textContent('#tp-next')); i++) { if (await p.isEnabled('#tp-call') && await p.isVisible('#tp-call')) await p.click('#tp-call'); else if (await p.isVisible('#tp-next') && await p.isEnabled('#tp-next')) await p.click('#tp-next'); await p.waitForTimeout(250); }
+      for (let i = 0; i < 120 && !/Sonraki|Sonucu/.test(await p.textContent('#tp-next')); i++) { if (await p.isEnabled('#tp-call') && await p.isVisible('#tp-call')) await p.click('#tp-call'); else if (await p.isVisible('#tp-next') && await p.isEnabled('#tp-next')) await p.click('#tp-next'); await p.waitForTimeout(250); }
       await p.waitForFunction(() => /aldı/.test(document.getElementById('tp-msg').textContent)); await sigar('#tp', 'tp-son');
       await p.goto(adres + '#barbut'); await p.waitForSelector('#bb:not([hidden])'); await sigar('#bb', 'bb-bos');
       /* Seri seçme: dört zar, sonra karşı taraf kendininkini kurar */

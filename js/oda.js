@@ -8,7 +8,7 @@ const Oda = (() => {
   const kayit = Ortak.store('dort-oyun.oda', d => typeof d.kod === 'string' && typeof d.kim === 'string');
   const kimlik = () => Array.from({ length: 24 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Ortak.rnd(36)]).join('');
   /* konuk: sıra sıra misafirler {kim, bag, saat}; çıkanın yeri null kalır */
-  let rol = '', kod = '', kim = '', ws = null, oyun = null, konuk = [], son = new Map(), deneme = 0, sayac = 0, yokla = 0, evde = false, kopuk = false, insanlar = [], dinleyen = () => {}, ekran = () => {}, duyan = () => {}, cuzdan = {};
+  let rol = '', kod = '', kim = '', ws = null, oyun = null, konuk = [], son = new Map(), deneme = 0, sayac = 0, yokla = 0, evde = false, kopuk = false, bagli = false, ulasti = false, insanlar = [], dinleyen = () => {}, ekran = () => {}, duyan = () => {}, cuzdan = {};
 
   const yeri = i => oyun?.yer[i] ?? -1;
   const konukNo = p => konuk.findIndex((k, i) => k && yeri(i) === p);
@@ -99,16 +99,21 @@ const Oda = (() => {
     clearTimeout(sayac); clearInterval(yokla);
     const w = ws = new WebSocket(`${SUNUCU}${kod}?kim=${kim}${rol === 'ev' ? '&kur=1' : ''}`);
     let cevap = Date.now();
-    w.onopen = () => { deneme = 0; kopuk = false; ekran(); };
+    bagli = false;
+    /* Hiç açılmayan bağlantı 10 saniyede bırakılır */
+    const acilis = setTimeout(() => { if (w === ws && w.readyState === 0) { w.close(); w.onclose({ code: 0 }); } }, 10000);
+    w.onopen = () => { clearTimeout(acilis); if (w !== ws) return; deneme = 0; kopuk = false; bagli = ulasti = true; ekran(); };
     w.onmessage = e => { if (w !== ws) return; cevap = Date.now(); if (e.data !== '!') { const m = oku(e.data); if (m) al(m); } };
     w.onclose = e => {
+      clearTimeout(acilis);
       if (w !== ws) return;
+      ws = null; bagli = false;
       clearInterval(yokla);
       if (e.code === 4009 && rol === 'ev') { kod = yeniKod(); sakla(); return baglan(); }
       const neden = { 4000: 'Bağlanılamadı', 4001: 'Bu masa başka bir ekranda açık', 4003: 'Masadan kaldırıldın', 4004: 'Böyle bir masa yok ya da kapandı', 4008: 'Masa dolu', 4029: 'Bağlantı kesildi' }[e.code];
       if (neden) return birak(neden);
-      kopuk = true; ekran();
-      sayac = setTimeout(baglan, Math.min(8000, 500 * 2 ** deneme++));
+      kopuk = true; deneme++; ekran();
+      sayac = setTimeout(baglan, Math.min(8000, 250 * 2 ** deneme));
     };
     /* Telefon ağ değiştirince kopukluk hemen anlaşılmaz; cevap gelmezse yeniden bağlanılır */
     yokla = setInterval(() => { if (Date.now() - cevap > 25000) { w.close(); w.onclose({ code: 0 }); } else if (w.readyState === 1) w.send('?'); }, 10000);
@@ -118,7 +123,7 @@ const Oda = (() => {
 
   function birak(neden = '') {
     const eski = ws, onceki = rol;
-    ws = null; rol = ''; kopuk = false; evde = false; insanlar = [];
+    ws = null; rol = ''; kopuk = bagli = ulasti = false; evde = false; deneme = 0; insanlar = [];
     clearTimeout(sayac); clearInterval(yokla);
     try { eski?.close(); } catch {}
     try { localStorage.removeItem('dort-oyun.oda'); } catch {}
@@ -131,7 +136,9 @@ const Oda = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && rol && ws?.readyState !== 1) { deneme = 0; baglan(); } });
 
   return {
-    get misafir() { return rol === 'misafir'; }, get rol() { return rol; }, get kod() { return kod; }, get evde() { return evde; }, get kopuk() { return kopuk; },
+    get misafir() { return rol === 'misafir'; }, get rol() { return rol; }, get kod() { return kod; }, get evde() { return evde; }, get kopuk() { return kopuk; }, get bagli() { return bagli; },
+    /* Kısa kopukluk söylenmez: 'koptu' üst üste üç deneme tutmayınca, 'yok' sunucuya hiç ulaşılamayınca */
+    get sorun() { return !kopuk || deneme < 3 ? '' : ulasti ? 'koptu' : 'yok'; },
     get konuklar() { return konuk.map((k, i) => k && !k.gitti ? { kim: k.kim, no: i + 1, yer: yeri(i), bag: k.bag, fis: oyun?.para && yeri(i) > 0 ? oyun.para(yeri(i)) : cuzdan[k.kim] ?? 1000 } : null).filter(Boolean); },
     insan, im, yay,
     get fisli() { return !!oyun?.para; },

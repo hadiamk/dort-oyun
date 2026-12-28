@@ -66,11 +66,12 @@
     $('oda-ac').innerHTML = kisi + (ev && k.length ? `<b>${k.length}</b>` : '');
     menu.querySelector('[data-oda]').textContent = ev ? `Masa ${Oda.kod}` : mis ? 'Masadasın' : 'Misafir çağır';
     const d = $('oda-durum');
-    const s = !Oda.rol ? '' : Oda.kopuk ? 'Bağlantı koptu, yeniden bağlanılıyor' : !mis ? '' : !Oda.evde ? 'Masa sahibi bekleniyor' : !mesaj?.v ? mesaj?.y === false ? 'Bu oyunda boş yer yok, sonraki oyunu bekle' : 'Masa sahibi oyunu açınca başlayacak' : '';
+    const s = !Oda.rol ? '' : Oda.sorun && (mis || k.length) ? Oda.sorun === 'yok' ? 'Masa sunucusuna ulaşılamıyor' : 'Bağlantı koptu, yeniden bağlanılıyor' : !mis ? '' : !Oda.evde ? 'Masa sahibi bekleniyor' : !mesaj?.v ? mesaj?.y === false ? 'Bu oyunda boş yer yok, sonraki oyunu bekle' : 'Masa sahibi oyunu açınca başlayacak' : '';
     d.hidden = !s; if (d.textContent !== s) d.textContent = s;
     $('oda').hidden = !pencere;
     if (!pencere) return;
-    $('oda').firstElementChild.innerHTML = (uyari ? `<p class="uyari">${uyari}</p>` : '') + (ev ? `<h2>Masan açık</h2><p>Linki ya da kodu gönder. Sen hangi oyunu açarsan misafirler de o oyuna oturur, boş yerlerde bilgisayar oynar.</p>
+    $('oda').firstElementChild.innerHTML = (uyari ? `<p class="uyari">${uyari}</p>` : '') + (Oda.rol && Oda.sorun ? `<p class="uyari">${Oda.sorun === 'yok' ? 'Masa sunucusuna ulaşılamıyor' : 'Bağlantı koptu'}. Tek başına oynayabilirsin. Misafirle oynamak için Wi-Fi ile mobil veri arasında geçip dene.</p>` : '') + (ev ? !Oda.bagli && !k.length ? `<h2>${Oda.sorun ? 'Masa açılamadı' : 'Masa açılıyor'}</h2><p>Bağlantı kurulunca kod burada görünür, denemeye devam ediyor.</p>
+      <button type="button" data-is="kapat">Vazgeç, masayı kapat</button><button type="button" class="vazgec" data-is="tamam">Oyuna dön</button>` : `<h2>Masan açık</h2><p>Linki ya da kodu gönder. Sen hangi oyunu açarsan misafirler de o oyuna oturur, boş yerlerde bilgisayar oynar.</p>
       <p class="oda-kod">${Oda.kod}</p><button type="button" data-is="gonder">Linki gönder</button>
       <ul>${k.map(x => `<li><span>${x.no}. misafir<small>${x.bag ? x.yer > 0 ? `${x.yer} numarada` : 'Bekliyor' : 'Bağlantısı koptu'}, ${Ortak.fis(x.fis)} fiş</small></span><button type="button" class="ver" data-fis="${x.kim}" aria-expanded="${fisAc === x.kim}">Fiş ver</button><button type="button" data-at="${x.kim}">Çıkar</button>${fisAc === x.kim ? `<div>${[100, 500, 1000, 5000].map(n => `<button type="button" data-ver="${n}">+${Ortak.fis(n)}</button>`).join('')}</div>` : ''}</li>`).join('') || '<li>Henüz gelen yok</li>'}</ul>
       <button type="button" class="sade" data-is="kapat">Masayı kapat</button><button type="button" class="vazgec" data-is="tamam">Oyuna dön</button>`
