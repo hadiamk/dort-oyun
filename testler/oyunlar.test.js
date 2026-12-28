@@ -209,27 +209,31 @@ test('Türk pokeri: turnuva boyunca fiş 5.000, kart 36 kalır; papaz persiz aç
   assert.ok(acildi > 50 && pas > 5 && degisen > 100);
 });
 
-test('Barbut: kazanan, kaybeden ve boş zarlar, iki tarafa bahis, zarın dönmesi', () => {
+test('Barbut: seri seçimi, tek zar, kazanan taraf, eşit şans, uzun masa', () => {
   const K = yukle(['js/ortak.js', 'js/barbut-kural.js'], 'BarbutKural');
-  for (const [a, b] of [[3, 3], [5, 5], [6, 6], [5, 6]]) assert.equal(K.judge(a, b), 1);
-  for (const [a, b] of [[1, 1], [2, 2], [4, 4], [1, 2]]) assert.equal(K.judge(a, b), -1);
-  assert.equal(K.judge(3, 4), 0);
-  /* 36 atışta iki taraf eşit */
-  let t = 0; for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) t += K.judge(a, b); assert.equal(t, 0);
-  /* Boşta zar karşıya geçer; yerler yalnız kurala göre değişir */
-  const el = (who, yan, ...z) => { const S = { ...K.fresh(), who, kars: (who + 1) % 4, yan, bet: 50 }; K.start(S); let g = 0; for (const [a, b] of z) g = K.roll(S, a, b); return [g, S.who, S.kars]; };
-  assert.deepEqual(el(0, 1, [6, 6]), [100, 0, 1]); assert.deepEqual(el(0, 1, [1, 1]), [0, 1, 2]); assert.deepEqual(el(0, 1, [1, 2]), [0, 0, 1]);
-  assert.deepEqual(el(1, -1, [3, 4], [5, 5]), [100, 2, 3]); assert.deepEqual(el(1, -1, [3, 4], [6, 5]), [100, 1, 2]); assert.deepEqual(el(1, 1, [3, 4], [2, 1]), [100, 1, 2]); assert.deepEqual(el(3, -1, [6, 4], [6, 4], [4, 4]), [100, 0, 1]);
-  /* Uzun masa: gelen giden olur, kimsenin fişi eksiye düşmez, boş koltuk zar atmaz */
-  let S = K.fresh(), bos = 0;
-  const Z = () => 1 + Math.floor(Math.random() * 6);
-  for (let i = 0; i < 3000; i++) {
-    S.bet = 10; assert.notEqual(S.who, S.kars); for (const p of [S.who, S.kars]) assert.ok(!p || (S.seats[p].here && S.seats[p].bet >= 10)); K.start(S);
-    while (S.phase === 'roll') K.roll(S, Z(), Z());
-    for (const p of [1, 2, 3]) { assert.ok(S.seats[p].chips >= 0); bos += !S.seats[p].here; }
-    K.hazirla(S);
+  assert.equal(K.HEPSI.length, 21); assert.equal(Object.keys(K.AD).length, 21); assert.equal(K.sans(K.HEPSI), 36); assert.equal(K.AD[K.kod(5, 6)], 'Şeş beş');
+  const S = K.fresh();
+  for (const c of [66, 55, 33]) assert.ok(K.degistir(S, 0, c));
+  assert.ok(!K.degistir(S, 0, 44), 'dördüncü eş zar'); assert.ok(!K.degistir(S, 0, 56), 'olmayan zar'); assert.ok(!K.hazir(S));
+  assert.ok(K.degistir(S, 0, 65)); assert.ok(K.hazir(S)); assert.ok(!K.degistir(S, 0, 21), 'beşinci zar');
+  assert.equal(new Set(S.sec.flat()).size, 8); assert.equal(K.sans(S.sec[0]), K.sans(S.sec[1]));
+  /* Karşı tarafı misafir olunca kendi serisini kurar, benim zarımı alamaz */
+  const G = structuredClone(S); K.misafir(G, 2, true); assert.equal(G.kars, 2); assert.equal(G.sec[1].length, 0); assert.ok(!K.degistir(G, 2, 65)); assert.ok(K.degistir(G, 2, 64)); assert.ok(!K.degistir(G, 0, 64)); assert.ok(!K.degistir(G, 1, 63));
+  /* Tek zar: eşitse yeniden, büyük atan başlar */
+  const el = (tek, ...z) => { const T = structuredClone(S); T.sec[1] = [44, 22, 11, 21]; T.kars = 1; T.bet = 50; const l = tek.flat(); K.start(T, () => l.shift()); const ilk = T.sira; let g = 0; for (const [a, b] of z) g = K.roll(T, a, b); return [ilk, g, T.phase, T.net, T.sira]; };
+  assert.deepEqual(el([[3, 3], [5, 2]]), [0, 0, 'roll', 0, 0]); assert.deepEqual(el([[2, 5]], [4, 3]), [1, 0, 'roll', 0, 0]);
+  /* Kim atarsa atsın seri sahibi kazanır */
+  for (const tek of [[[5, 2]], [[2, 5]]]) { assert.deepEqual(el(tek, [5, 6]).slice(1, 4), [100, 'end', 50]); assert.deepEqual(el(tek, [1, 2]).slice(1, 4), [0, 'end', -50]); assert.deepEqual(el(tek, [6, 4], [3, 3]).slice(1, 4), [100, 'end', 50]); }
+  /* Uzun masa */
+  let L = K.fresh(), bos = 0, kaz = 0; const n = 6000, Z = () => 1 + Math.floor(Math.random() * 6), karsi = new Set();
+  for (const c of [66, 65, 43, 21]) K.degistir(L, 0, c);
+  for (let i = 0; i < n; i++) {
+    L.bet = 10; assert.ok(K.hazir(L)); assert.equal(new Set(L.sec.flat()).size, 8); assert.equal(K.sans(L.sec[0]), K.sans(L.sec[1])); assert.ok(L.seats[L.kars].here && L.seats[L.kars].bet >= 10); karsi.add(L.kars);
+    K.start(L); while (L.phase === 'roll') K.roll(L, Z(), Z());
+    kaz += L.won; for (const p of [1, 2, 3]) { assert.ok(L.seats[p].chips >= 0); bos += !L.seats[p].here; }
+    K.hazirla(L);
   }
-  assert.ok(bos > 100);
+  assert.ok(bos > 100); assert.equal(karsi.size, 3); assert.ok(Math.abs(kaz / n - .5) < .035, `kazanma payı ${kaz / n}`);
 });
 
 test('Sudoku: üretilen bulmaca mantıkla çözülür', () => {

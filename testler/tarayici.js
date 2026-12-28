@@ -134,7 +134,7 @@ const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'tex
     };
     const masa = async cihaz => {
       const { c, p, cek } = await ac(cihaz); await p.goto(adres);
-      await p.evaluate(() => { const S = BarbutKural.fresh(); S.who = 0; S.sira = 0; S.kars = 1; BarbutKural.hazirla(S); localStorage.setItem('dort-oyun.barbut', JSON.stringify(S)); }); await p.goto(adres + '#barbut');
+      await p.evaluate(() => { const S = BarbutKural.fresh(); for (const c of [66, 55, 33, 65]) BarbutKural.degistir(S, 0, c); localStorage.setItem('dort-oyun.barbut', JSON.stringify(S)); }); await p.goto(adres + '#barbut');
       assert.match(await p.textContent('#bb-laf'), /abi|alışverişler/); await p.click('#bb-chips [data-n="100"]'); await p.click('#bb-dice');
       const atis = await p.textContent('#bb-laf'); assert.match(atis, /abi/);
       await p.waitForFunction(x => document.getElementById('bb-laf').textContent !== x, atis);
@@ -191,10 +191,15 @@ const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'tex
       for (let i = 0; i < 30 && !/Sonraki|Sonucu/.test(await p.textContent('#tp-next')); i++) { if (await p.isEnabled('#tp-call') && await p.isVisible('#tp-call')) await p.click('#tp-call'); else if (await p.isVisible('#tp-next') && await p.isEnabled('#tp-next')) await p.click('#tp-next'); await p.waitForTimeout(250); }
       await p.waitForFunction(() => /aldı/.test(document.getElementById('tp-msg').textContent)); await sigar('#tp', 'tp-son');
       await p.goto(adres + '#barbut'); await p.waitForSelector('#bb:not([hidden])'); await sigar('#bb', 'bb-bos');
-      await p.evaluate(() => { const S = BarbutKural.fresh(); S.who = S.sira = 2; S.kars = 3; BarbutKural.hazirla(S); S.past = [[6, 6, 1], [2, 1, -1], [5, 6, 1], [4, 4, -1], [3, 3, 1], [1, 1, -1], [2, 2, -1], [5, 5, 1]].map(([a, b, r]) => ({ z: [a, b], r })); S.seri = 3; localStorage.setItem('dort-oyun.barbut', JSON.stringify(S)); }); await p.reload(); await p.waitForSelector('#bb:not([hidden])');
-      await p.click('#bb-yan [data-y="-1"]'); await p.click('#bb-chips [data-n="50"]'); await sigar('#bb', 'bb-karsi'); await p.click('#bb-go'); await p.waitForTimeout(330); await cek('bb-atis');
-      await p.waitForFunction(() => /kazandın|kaybettin/.test(document.getElementById('bb-msg').textContent), null, { timeout: 60000 }); await sigar('#bb', 'bb-son');
-      const r = await p.evaluate(() => { const S = JSON.parse(localStorage.getItem('dort-oyun.barbut')); return [S.y, S.net, JSON.parse(localStorage.getItem('dort-oyun.kasa')).chips]; }); assert.equal(r[1], r[0] < 0 ? 50 : -50); assert.equal(r[2], 1000 + r[1]);
+      /* Seri seçme: dört zar, sonra karşı taraf kendininkini kurar */
+      assert.ok(await p.isVisible('#bb-secim')); for (const c of [66, 33, 65]) await p.click(`#bb-hepsi [data-c="${c}"]`); await sigar('#bb-secim', 'bb-secim'); await p.click('#bb-hepsi [data-c="54"]');
+      assert.match(await p.textContent('#bb-kac'), /36 atışta 6/); assert.ok(await p.evaluate(() => document.getElementById('bb-tamam').getBoundingClientRect().bottom <= innerHeight && document.querySelector('#bb-secim h2').getBoundingClientRect().top >= document.getElementById('back').getBoundingClientRect().bottom), `${cihaz}: seri penceresi sığmıyor`); await p.click('#bb-tamam');
+      assert.equal(await p.locator('#bb-list [data-pair]').count(), 8);
+      await p.evaluate(() => { const S = JSON.parse(localStorage.getItem('dort-oyun.barbut')); S.past = [[6, 6, 1], [2, 1, -1], [5, 6, 1], [4, 4, -1], [3, 3, 1], [1, 1, -1], [2, 2, -1], [5, 5, 1]].map(([a, b, r]) => ({ z: [a, b], r })); S.seri = 3; localStorage.setItem('dort-oyun.barbut', JSON.stringify(S)); }); await p.reload(); await p.waitForSelector('#bb:not([hidden])');
+      await p.click('#bb-chips [data-n="50"]'); await sigar('#bb', 'bb-karsi'); await p.click('#bb-go'); await p.waitForTimeout(330); await cek('bb-atis');
+      for (let i = 0; i < 150 && !/kazandın|kaybettin/.test(await p.textContent('#bb-msg')); i++) { if (await p.isEnabled('#bb-go')) { const l = await p.textContent('#bb-laf'); if (/boş/i.test(l)) assert.match(l, /yek|dü|se|cihar|penç|beş|şeş|bara/i); await p.click('#bb-go'); } await p.waitForTimeout(250); }
+      await sigar('#bb', 'bb-son'); assert.match(await p.textContent('#bb-laf'), /abi/);
+      const r = await p.evaluate(() => { const S = JSON.parse(localStorage.getItem('dort-oyun.barbut')), c = Math.max(...S.dice) * 10 + Math.min(...S.dice); return [S.sec[0].includes(c), S.sec[1].includes(c), S.net, JSON.parse(localStorage.getItem('dort-oyun.kasa')).chips]; }); assert.notEqual(r[0], r[1]); assert.equal(r[2], r[0] ? 50 : -50); assert.equal(r[3], 1000 + r[2]);
       await c.close();
     };
     /* 101 masası, iki rakip açmış, sıra bende */

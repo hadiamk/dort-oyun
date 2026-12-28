@@ -361,10 +361,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #bb-msg{min-height:26px;font-size:20px;font-weight:700;text-align:center;text-shadow:0 1px 3px #000a}
 .kazandi-yazi{color:#ffd84a}
 #bb-past{flex-wrap:nowrap;overflow:hidden}#bb-past i{width:auto;min-width:34px;padding:0 5px;border-radius:11px;font-size:14px;white-space:nowrap}
-#bb-list{display:grid;gap:3px;padding:5px 8px;border-radius:10px;background:#0005}
-#bb-list>div{display:grid;grid-template-columns:104px 1fr;align-items:center}
+#bb-list{display:grid;gap:3px;padding:5px 8px;border:0;border-radius:10px;background:#0005;color:#fff;font:inherit;text-align:left;cursor:pointer}#bb-list:disabled{cursor:default}
+#bb-list>div{display:grid;grid-template-columns:112px 1fr;align-items:center}
 #bb-list>div>div{display:flex;justify-content:space-between}
-#bb-list b{font-size:15px}
+#bb-list b{font-size:15px;line-height:1.1}#bb-list b small{display:block;color:#ffffffc4;font-size:12px;font-weight:500}#bb-list .yok{width:43px;height:24px;border:1.500px dashed #fff6}
 #bb-list .iyi b{color:#8fe3a2}#bb-list .kotu b{color:#ff9d92}
 #bb-list span{display:flex;gap:1px;padding:2px;border-radius:6px}
 #bb-list .zar{width:20px;height:20px;filter:none}
@@ -589,3 +589,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #tv-info h3{margin:10px 0 4px;font-size:18px}
 #tv-hamle{margin:0;padding:0;list-style:none;font-size:15px;line-height:1.4}
 #tv-hamle li{padding:4px 0;border-bottom:1px solid #22120a22}
+#bb-secim>div{width:min(100%,370px)}
+#bb-hepsi{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#bb .pencere #bb-hepsi button{min-height:0;margin:0;padding:5px 2px 4px;background:#fff;color:#22120a;font-size:14px;box-shadow:inset 0 0 0 1px #22120a33}
+#bb-hepsi span{display:flex;justify-content:center;gap:2px}
+#bb #bb-hepsi .zar{width:22px;height:22px;filter:none}
+#bb-hepsi small{margin-top:2px;font-size:13px!important;font-weight:600!important}
+#bb .pencere #bb-hepsi [aria-pressed=true]{background:#bfeccb;box-shadow:inset 0 0 0 2.500px #1f7a3b}
+#bb .pencere #bb-hepsi .onun{background:#f3c3bd;box-shadow:inset 0 0 0 2.500px #a4262c}
+#bb-hepsi button:disabled:not(.onun){opacity:.45}
+@media (max-height:700px){#bb-secim{padding:8px}#bb-secim>div{padding:12px 14px}#bb-secim h2{font-size:22px}#bb-secim p{margin:4px 0 8px}#bb .pencere #bb-hepsi button{padding:3px 2px}}
+@media (max-height:600px){#bb-secim>div{padding:8px 12px}#bb-secim h2{font-size:19px;line-height:1.1}#bb-secim p{margin:1px 0 5px;font-size:15px}#bb-hepsi{gap:4px}#bb .pencere #bb-hepsi button{padding:2px}#bb #bb-hepsi .zar{width:19px;height:19px}#bb-hepsi small{margin-top:0}#bb #bb-tamam{min-height:42px;margin-top:7px}}
