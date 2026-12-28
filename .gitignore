@@ -2,3 +2,4 @@
 *.glb
 *.paket
 node_modules/
+.wrangler/

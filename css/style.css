@@ -560,4 +560,4 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 .bekle{display:none}
 .misafir .bekle{display:block}
 .misafir :is(#bt-next,#ok-next,#tv-next,#sd-next,#hd-next,#tp-next){display:none!important}
-@media (max-width:350px){#bt-koz{width:min-content;white-space:normal;line-height:1.1}}
+@media (max-width:350px){#bt-koz{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}}
