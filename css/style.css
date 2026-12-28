@@ -372,8 +372,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #ok-melds>p{margin:auto;text-align:center;font-size:16px;opacity:.95}#ok-melds>p b{color:#ffd84a;font-size:20px}
 .per{display:flex;flex-wrap:wrap;gap:1px;padding:2px 2px 4px;border-radius:5px}
 .per.uygun{background:#ffd84a;cursor:pointer}
-.per .tas{width:21px;height:30px;font-size:16px;border-radius:3px;box-shadow:0 2px 0 #cdb581}
+.per .tas{width:calc(21px*var(--k,1));height:calc(30px*var(--k,1));font-size:calc(16px*var(--k,1));border-radius:3px;box-shadow:0 2px 0 #cdb581}
 .per .tas b{letter-spacing:-1px}
+/* Kalabalık yer: yuvarlaksız kısa taşlar, okeyde yerine geçtiği sayı */
+.sik{gap:4px 5px!important;padding:5px!important}.sik .per{padding:0 0 2px}
+.sik .tas{height:calc(21px*var(--k));font-size:calc(17px*var(--k))}
+.sik .tas b+i,.sik .yildiz:not(:last-child){display:none}
+.sik .tas u{position:static;padding:0;min-width:0;background:none!important;font-size:1em;line-height:1;letter-spacing:-1px}
+.sik .sirt{background:#22120a}.sik .sahte u{color:#ffd84a!important}
 .per .tas i:empty{width:5px;height:5px;border-width:1.500px}.per .tas i{height:8px;font-size:10px;line-height:8px}
 #ok-masa button{padding:0;border:0;background:none;color:#fff;touch-action:none}
 .atik{display:grid;place-items:center;align-self:center;height:58px;border-radius:9px;background:#0003;box-shadow:inset 0 0 0 1.500px #e3b95b55}
@@ -425,6 +431,85 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #ok-bar #ok-open{background:linear-gradient(#ffe48c,#dca435);color:#22120a}
 #ok-bar #ok-open:disabled{background:#ffffff0f;color:#fff9;cursor:default}
 @media (prefers-reduced-motion:reduce){#ok-stock .tas,.dustu{animation:none!important}}
+
+/* 101 görünümleri: 1 Klasik yukarıdaki biçimdir */
+/* 2 Geniş: gece rengi, yere açılan perlere en çok yer */
+#ok[data-tema="2"]{background:#0a0e19}
+[data-tema="2"] #ok-masa{padding:10px}
+[data-tema="2"] .atik{width:46px;border-radius:12px;background:#ffffff0d;box-shadow:inset 0 0 0 1.500px #41527a}
+[data-tema="2"] #ok-masa .cuha{border-radius:22px;background:linear-gradient(#19233b,#111829);box-shadow:inset 0 0 0 1px #33426a}
+[data-tema="2"] #ok-masa .cuha::before{display:none}
+[data-tema="2"] #ok-melds{background:#0a0e1999;box-shadow:inset 0 0 0 1px #33426a;border-radius:14px}
+[data-tema="2"] .yuz{background:#273453;color:#cfe0ff;box-shadow:inset 0 0 0 2px #5a74b0}
+[data-tema="2"] .oturan.sira .yuz{background:#27e0b3;color:#04231b;box-shadow:0 0 16px #27e0b3aa}
+[data-tema="2"] .tas:not(.sirt):not(.sahte){background:#f4f7ff}
+[data-tema="2"] .tas{border-radius:8px;box-shadow:0 2px 0 #9fb0d6}[data-tema="2"] .per .tas{border-radius:4px}
+[data-tema="2"] .sirt{background:linear-gradient(135deg,#5b6fd6,#3a3f9e)}[data-tema="2"] .sirt .yildiz{color:#fff}
+[data-tema="2"] #ok-orta .deste{box-shadow:0 4px 0 #2a2f78,0 6px 0 #5b6fd6,0 10px 0 #2a2f78}
+[data-tema="2"] #ok-rack{background:repeating-linear-gradient(#1b2541 0,#1b2541 calc(var(--h) - 6px),#33426a calc(var(--h) - 6px),#33426a calc(var(--h) - 4px),#0a0e19 calc(var(--h) - 4px),#0a0e19 var(--h));box-shadow:none;border-radius:14px}
+[data-tema="2"] #ok-rack .perde{background-color:#d6fff3!important;box-shadow:inset 0 0 0 2px #27e0b3,0 2px 0 #9fb0d6}
+[data-tema="2"] #ok-bar button{border-radius:14px;background:#1b2541;box-shadow:none}
+[data-tema="2"] #ok-bar #ok-open:not(:disabled),[data-tema="2"] #ok-puan{background:#27e0b3;color:#04231b}
+[data-tema="2"] #ok-mine.hazir{box-shadow:inset 0 0 0 2.500px #27e0b3}
+/* 3 Yuvarlak: bordo yuvarlak masa, atılan taşlar masanın dışındaki köşelerde */
+#ok[data-tema="3"]{background:#1d0a0c}
+[data-tema="3"] #ok-masa{--f:#8a1626;padding:8px 6px;grid-template-columns:54px minmax(0,1fr) 54px}
+[data-tema="3"] #ok-masa .cuha{inset:0 2px;border-radius:50%;background:linear-gradient(#f0cf7a,#a06f1d 50%,#e3b95b)}
+[data-tema="3"] #ok-masa .cuha::before{inset:7px;border-radius:50%}
+[data-tema="3"] .atik{align-self:start;width:48px;background:#1d0a0c;box-shadow:0 0 0 1.500px #e3b95b88,0 4px 10px #000a}
+[data-tema="3"] #ok-take,[data-tema="3"] #ok-mine{align-self:end}[data-tema="3"] #ok-d1,[data-tema="3"] #ok-mine{justify-self:end}
+[data-tema="3"] #ok-p2{padding-top:10px}[data-tema="3"] #ok-p1{padding-right:10px}[data-tema="3"] #ok-p3{padding-left:10px}[data-tema="3"] #ok-orta{padding-bottom:12px}
+[data-tema="3"] #ok-p1 .sira-tas,[data-tema="3"] #ok-p3 .sira-tas{display:none}
+[data-tema="3"] #ok-melds{background:none;box-shadow:none;justify-content:center;align-content:center;align-content:safe center}
+[data-tema="3"] #ok-rack{background-color:#5a1420;background-blend-mode:normal,luminosity}
+[data-tema="3"] #ok-rack{border-radius:16px}
+/* 4 Kahve: açık ahşap masa, ortada çuha örtü, tabak gibi numaralar */
+#ok[data-tema="4"]{background:#4a2c17 var(--ahsap)}
+[data-tema="4"] #ok-masa{color:#2b1608;padding:11px 10px;font-weight:700}
+[data-tema="4"] #ok-masa .cuha{border-radius:12px;background:linear-gradient(#fff4,#0002),url(../resim/acik-ahsap.webp);box-shadow:0 0 0 5px #6b3a18,0 0 0 6px #2e1407,0 8px 14px #000a}
+[data-tema="4"] #ok-masa .cuha::before{display:none}
+[data-tema="4"] #ok-melds{border-radius:4px;background:radial-gradient(#fff2,#0004),var(--kece),#0c6b3a;background-blend-mode:normal,overlay,normal;color:#fff;box-shadow:0 0 0 3px #0a4f2c,0 0 0 4.500px #e3b95b,0 5px 9px #0007;margin:3px}
+[data-tema="4"] .yuz{background:#fffdf6;color:#a5161f;box-shadow:inset 0 0 0 3px #c4242e,inset 0 0 0 5px #fff,inset 0 0 0 6px #c4242e88,0 2px 5px #0007}
+[data-tema="4"] .oturan.sira .yuz{background:#c4242e;color:#fff}
+[data-tema="4"] .oturan em{color:#fff}
+[data-tema="4"] .atik{background:#2b160822;box-shadow:inset 0 0 0 2px #6b3a1899;border-radius:6px}
+[data-tema="4"] #ok-masa button{color:#2b1608}
+[data-tema="4"] #ok-mine.hazir{background:#c4242e33;box-shadow:inset 0 0 0 3px #c4242e}
+[data-tema="4"] #ok-stock:not(:disabled) .tas,[data-tema="4"] #ok-take:not(:disabled){outline-color:#c4242e}
+[data-tema="4"] #ok-rack{background:repeating-linear-gradient(#0000 0,#0001 calc(var(--h)*.5),#0005 calc(var(--h) - 9px),#fff9 calc(var(--h) - 9px),#fff3 calc(var(--h) - 6px),#0000 calc(var(--h) - 2px),#0009 calc(var(--h) - 1px),#0009 var(--h)),#c98b4a url(../resim/acik-ahsap.webp);border-radius:4px}
+[data-tema="4"] #ok-bar button{border-radius:5px;background:#fff4e0;color:#5a1a10}[data-tema="4"] #ok-bar #ok-open:disabled{background:#fff4e055;color:#fff9}
+[data-tema="4"] #ok-bar #ok-open:not(:disabled),[data-tema="4"] #ok-puan{background:#c4242e;color:#fff}
+/* 5 Beyaz: açık renk, sade */
+#ok[data-tema="5"]{background:#dfe7f1;color:#14233f}
+[data-tema="5"] #ok-masa{padding:11px 10px}
+[data-tema="5"] #ok-masa .cuha{border-radius:20px;background:#fff;box-shadow:0 1px 3px #14233f33,0 8px 22px #14233f1f}
+[data-tema="5"] #ok-masa .cuha::before{display:none}
+[data-tema="5"] #ok-melds{background:#eef3f9;box-shadow:none;border-radius:14px}[data-tema="5"] #ok-melds>p b{color:#1d4fb8}
+[data-tema="5"] .yuz{background:#1d4fb8;color:#fff;box-shadow:none}
+[data-tema="5"] .oturan.sira .yuz{background:#f08a1c;box-shadow:0 0 0 4px #f08a1c44}
+[data-tema="5"] .oturan em{color:#fff}
+[data-tema="5"] .sira-tas{background:#c9d5e5;box-shadow:none}[data-tema="5"] .sira-tas i{background:#fff;box-shadow:none}
+[data-tema="5"] .atik{border-radius:12px;background:#eef3f9;box-shadow:inset 0 0 0 1.500px #c3d1e4}
+[data-tema="5"] #ok-masa button{color:#14233f}
+[data-tema="5"] .tas:not(.sahte):not(.sirt){background:#fff}
+[data-tema="5"] .tas{border-radius:7px;box-shadow:0 0 0 1px #14233f2e,0 2px 0 1px #b5c3d8}[data-tema="5"] .per .tas{border-radius:4px}
+[data-tema="5"] .sirt{background:linear-gradient(#6f98ea,#3f6fd0)}[data-tema="5"] .sirt .yildiz{color:#fff}
+[data-tema="5"] #ok-orta .deste{box-shadow:0 4px 0 #2a4f9c,0 6px 0 #6f98ea,0 10px 0 #2a4f9c}
+[data-tema="5"] #ok-mine.hazir{box-shadow:inset 0 0 0 2.500px #f08a1c;background:#f08a1c1f}
+[data-tema="5"] #ok-stock:not(:disabled) .tas,[data-tema="5"] #ok-take:not(:disabled){outline-color:#f08a1c}
+[data-tema="5"] #ok-rack{background:repeating-linear-gradient(#fff 0,#fff calc(var(--h) - 8px),#c9d5e5 calc(var(--h) - 8px),#c9d5e5 calc(var(--h) - 3px),#dfe7f1 calc(var(--h) - 3px),#dfe7f1 var(--h));box-shadow:0 1px 3px #14233f33;border-radius:14px}
+[data-tema="5"] #ok-rack .perde{background-color:#e4f0ff!important;box-shadow:0 0 0 2px #1d4fb8,0 2px 0 2px #b5c3d8}
+[data-tema="5"] #ok-bar button{border-radius:14px;background:#fff;color:#1d4fb8;box-shadow:0 1px 3px #14233f33}[data-tema="5"] #ok-bar #ok-open:disabled{background:#fff8;color:#14233f77}
+[data-tema="5"] #ok-bar #ok-open:not(:disabled),[data-tema="5"] #ok-puan{background:#1d4fb8;color:#fff}
+/* Yer kalabalıklaşınca (Geniş görünümde hep): perler tam genişlikte, 1 ve 3 numara altta */
+#ok-masa.genis{grid-template:"d2 p2 p2 p2 d1" auto "m m m m m" minmax(0,1fr) "al p3 o p1 at" auto/46px 46px minmax(0,1fr) 46px 46px;gap:5px}
+.genis #ok-d2{grid-area:d2;justify-self:start}.genis #ok-p2{grid-area:p2;padding:0!important;align-self:center}.genis #ok-d1{grid-area:d1;justify-self:end}.genis #ok-melds{grid-area:m}
+.genis #ok-take{grid-area:al}.genis #ok-p3{grid-area:p3;margin:0;padding:0!important}.genis #ok-orta{grid-area:o;padding:0!important}.genis #ok-p1{grid-area:p1;margin:0;padding:0!important}.genis #ok-mine{grid-area:at}
+.genis .atik{width:46px}
+.genis .sira-tas,.genis #ok-p1 small,.genis #ok-p3 small{display:none!important}
+.genis .oturan .yuz{width:30px;height:30px;font-size:18px;line-height:30px}
+@media (max-height:700px){#ok-masa.genis{padding:12px 13px;gap:3px}.genis .atik{height:46px}.genis .atik .tas,.genis #ok-orta .tas{width:32px;height:42px;font-size:23px}.genis #ok-orta small{font-size:11px;line-height:1}}
+#ok[data-tema] #ok-rack .secili{background:#ffd84a}#ok[data-tema] .tasiyor #ok-mine.hazir,#ok[data-tema].tasiyor #ok-mine.hazir{background:#ffd84a}
 
 /* Soliter: kartların yerini js hesaplar (--x, --y), genişlik --w */
 #sl{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;background:radial-gradient(ellipse at 50% 30%,#fff2,#0000 50%,#0008),var(--kece),#14614a;background-blend-mode:normal,overlay,normal;padding:8px var(--r) calc(var(--b) + 8px) env(safe-area-inset-left,0px)}

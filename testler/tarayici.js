@@ -80,7 +80,17 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
         S.turn = 0; S.phase = 'play'; S.must = null; localStorage.setItem('dort-oyun.okey', JSON.stringify(S)); return eski;
       });
       await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])'); assert.match(await p.textContent('#ok-sum'), /Per 0 \/ 101,/);
-      await tut('#ok-rack > :nth-child(30)', '#ok-rack > :nth-child(3)'); assert.match(await p.textContent('#ok-sum'), /Per 36 \/ 101/); assert.equal(await p.textContent('#ok-rack .sirt u'), '11'); await cek('okey-per'); await tasma('101 per'); await p.click('#ok-puan'); assert.equal(await p.locator('#ok-dokum tbody tr').count(), 2); await cek('okey-tablo'); await p.click('#ok-kapat');
+      await tut('#ok-rack > :nth-child(30)', '#ok-rack > :nth-child(3)'); assert.match(await p.textContent('#ok-sum'), /Per 36 \/ 101/); assert.equal(await p.textContent('#ok-rack .sirt u'), '11'); await cek('okey-per'); await tasma('101 per'); 
+      /* 13-13'ün yanına, hatta bir boşluk ötesine bırakılan okey üçlü per yapar */
+      const eski13 = await p.evaluate(() => localStorage.getItem('dort-oyun.okey'));
+      await p.evaluate(() => { const S = JSON.parse(localStorage.getItem('dort-oyun.okey')), t = (c, n) => (c * 13 + n - 1) * 2, c = (S.ok.c + 1) % 4, o = (S.ok.c * 13 + S.ok.n - 1) * 2;
+        S.hands[0] = [t(c, 13), t((c + 1) % 4, 13), o, t(c, 2)]; if (S.ok.n === 13) S.ok.n = 5, S.hands[0][2] = (S.ok.c * 13 + 4) * 2; S.rack = Array(30).fill(null); S.rack[0] = S.hands[0][0]; S.rack[1] = S.hands[0][1]; S.rack[25] = S.hands[0][2]; S.rack[20] = S.hands[0][3]; localStorage.setItem('dort-oyun.okey', JSON.stringify(S)); });
+      await p.reload(); await p.waitForSelector('#ok:not([hidden])');
+      { const a = await p.locator('#ok-rack > :nth-child(26)').boundingBox(), h = await p.locator('#ok-rack > :nth-child(4)').boundingBox();
+        await p.mouse.move(a.x + 15, a.y + 15); await p.mouse.down(); await p.mouse.move(a.x, a.y - 20, { steps: 3 }); await p.mouse.move(h.x + 15, h.y + 20, { steps: 3 }); await p.mouse.up();
+        assert.match(await p.textContent('#ok-sum'), /Per 39 \/ 101/); assert.equal(await p.textContent('#ok-rack .sirt u'), '13'); await cek('okey-13'); }
+      await p.evaluate(x => localStorage.setItem('dort-oyun.okey', x), eski13); await p.reload(); await p.waitForSelector('#ok:not([hidden])');
+      await p.click('#ok-puan'); assert.equal(await p.locator('#ok-dokum tbody tr').count(), 2); await cek('okey-tablo'); await p.click('#ok-kapat');
       await p.click('#back'); await p.waitForSelector('#menu:not([hidden])'); await p.evaluate(x => localStorage.setItem('dort-oyun.okey', x), yedek); await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])');
       const el = () => p.$$eval('#ok-rack button', x => x.map(b => b.dataset.id).join());
       const once = await el(); await p.click('#back'); await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])'); assert.equal(await el(), once); await p.click('#back');
@@ -146,8 +156,47 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       for (const [oyun, dugme] of [['batak', '[data-mode=ihale]'], ['texas-holdem', '#hd-dialog button']]) { await p.goto(adres + '#' + oyun); await p.locator(dugme).first().click(); await p.waitForTimeout(500); await cek(oyun + '-oyun'); }
       await c.close();
     };
+    /* 101'in beş görünümü: aynı masa, iki rakip açmış, sıra bende */
+    const gorunum = async cihaz => {
+      const { c, p, cek, tasma } = await ac(cihaz); await p.goto(adres);
+      await p.evaluate(() => {
+        for (;;) {
+          const S = OkeyKural.match(false, 7); let n = 0;
+          while (S.phase !== 'end' && n < 60 && !(S.turn === 0 && S.phase === 'draw' && S.opened.filter(Boolean).length > 1 && !S.opened[0])) { for (const _ of OkeyKural.ai(S)); n++; }
+          if (S.phase !== 'draw' || S.opened[0] || !S.hands[0].some(t => OkeyKural.live(S, t))) continue;
+          OkeyKural.draw(S); S.rack = Array(30).fill(null); S.sort = 's'; localStorage.setItem('dort-oyun.okey', JSON.stringify(S)); return;
+        }
+      });
+      await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])'); await p.click('[data-sort=s]');
+      assert.ok(await p.locator('#ok-rack .islek').count() > 0, 'açmadan da işlek taş görünmeli');
+      for (let i = 1; i <= 5; i++) {
+        assert.equal(await p.getAttribute('#ok', 'data-tema'), String(i)); await p.waitForTimeout(80); await cek('gorunum' + i); await tasma('görünüm ' + i);
+        /* Masadaki hiçbir parça masanın dışına ya da birbirinin üstüne binmez */
+        const sorun = await p.evaluate(() => { const k = ['ok-d2', 'ok-p2', 'ok-d1', 'ok-p3', 'ok-melds', 'ok-p1', 'ok-take', 'ok-orta', 'ok-mine'].map(id => [id, document.getElementById(id).getBoundingClientRect()]), o = [];
+          k.forEach(([a, x], i) => k.slice(i + 1).forEach(([b, y]) => { if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 3 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 3) o.push(a + '/' + b); }));
+          if (document.getElementById('ok-bar').getBoundingClientRect().bottom > innerHeight) o.push('düğmeler ekran altında'); return o; });
+        assert.deepEqual(sorun, [], `${cihaz} görünüm ${i}`);
+        await p.click('.arac[aria-label^=Görünüm]');
+      }
+      /* Yer tıka basa dolu: beş görünümde de bütün taşlar kaydırmadan görünür */
+      await p.evaluate(() => {
+        const S = JSON.parse(localStorage.getItem('dort-oyun.okey')), t = (c, n, x) => (c * 13 + n - 1) * 2 + x;
+        S.ok = { c: 0, n: 13 }; S.melds = []; S.must = null;
+        for (let c = 0; c < 4; c++) for (let x = 0; x < 2; x++) for (const s of x ? [1, 4, 7] : [1, 5, 9]) S.melds.push({ t: 'run', c, s, by: 1, ids: [0, 1, 2].map(i => t(c, s + i, x)) });
+        S.melds.push({ t: 'grp', n: 12, by: 1, ids: [t(1, 12, 0), t(2, 12, 0), t(0, 13, 0)] }); S.opened = [null, 's', 's', 's'];
+        S.hands[0] = [t(3, 13, 0), t(3, 12, 0)]; S.rack = Array(30).fill(null); S.rack[0] = S.hands[0][0]; S.rack[1] = S.hands[0][1]; localStorage.setItem('dort-oyun.okey', JSON.stringify(S));
+      });
+      await p.reload(); await p.waitForSelector('#ok:not([hidden])');
+      for (let i = 1; i <= 5; i++) {
+        const d = await p.evaluate(() => { const k = document.getElementById('ok-melds').getBoundingClientRect(), x = [...document.querySelectorAll('.per .tas')].map(e => e.getBoundingClientRect()); return { disarda: x.filter(r => r.top < k.top - 1 || r.bottom > k.bottom + 1 || r.left < k.left - 1 || r.right > k.right + 1).length, en: x[0].width }; });
+        await cek('dolu' + i); assert.equal(d.disarda, 0, `${cihaz} görünüm ${i}: ${d.disarda} taş görünmüyor`);
+        await p.click('.arac[aria-label^=Görünüm]');
+      }
+      await p.click('.arac[aria-label^=Görünüm]'); await p.reload(); assert.equal(await p.getAttribute('#ok', 'data-tema'), '2');
+      await c.close();
+    };
     /* Parçalar birbirinden bağımsızdır, birlikte koşar */
-    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, soliter, tavla, masa].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
+    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, soliter, tavla, masa, gorunum].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
     assert.deepEqual(hata, []);
   } finally { await b.close(); sunucu.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

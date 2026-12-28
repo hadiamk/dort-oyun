@@ -86,6 +86,17 @@ const OkeyKural = (() => {
       const s = Math.max(1, Math.min(bas, 14 - ids.length)), son = x.reduce((e, y, i) => y ? i : e, 0), dis = [...h.slice(0, k), ...h.slice(son + 1)], on = x[k].n - s;
       out.push({ t: 'run', c, s, ids: [...dis.slice(0, on), ...h.slice(k, son + 1), ...dis.slice(on)] });
     }
+    /* 5-7'nin yanına konan okey aradaki 6 sayılır; artan okey sona, yer yoksa başa geçer */
+    const joker = ids.filter(id => !face(id, ok));
+    if (joker.length && ids.length < 14 && !out.some(m => m.t === 'run') && g.every(x => x.c === g[0].c)) {
+      const gercek = ids.filter(id => face(id, ok)), no = id => face(id, ok).n;
+      if (no(gercek[0]) > no(gercek.at(-1))) gercek.reverse();
+      const bos = joker.slice(), dizi = [];
+      let s = no(gercek[0]), n = s;
+      for (const id of gercek) { while (n < no(id) && bos.length) { dizi.push(bos.shift()); n++; } if (n++ !== no(id)) return out[0] ?? null; dizi.push(id); }
+      for (const o of bos) if (n <= 13) { dizi.push(o); n++; } else { dizi.unshift(o); s--; }
+      out.push({ t: 'run', c: g[0].c, s, ids: dizi });
+    }
     return out.sort((a, b) => value(b) - value(a))[0] ?? null;
   }
   /* Istakada oyuncunun kendi dizdiği perler: boşlukla ayrılan her sıra en yüksek toplamı verecek biçimde bölünür */

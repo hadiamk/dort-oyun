@@ -173,6 +173,17 @@ test('Tavla: iki kat kararı ve toplama anı', () => {
   assert.ok(!K.toplama(dizi({ 6: 15 }), dizi({ 25: 1, 1: 14 })), 'kırık pul varken karşılaşma sürer');
 });
 
+test('101 Okey: okey eksik perin yanına konunca da sayılır', () => {
+  const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural'), t = (c, n, x = 0) => (c * 13 + n - 1) * 2 + x, ok = { c: 0, n: 5 }, o = t(0, 5), o2 = t(0, 5, 1);
+  const p = (...ids) => { const m = K.per(ids, ok); return m && [m.t, m.s ?? m.n, m.ids.join()]; };
+  const bes = ['run', 5, [t(1, 5), o, t(1, 7)].join()];
+  assert.deepEqual(p(t(1, 5), t(1, 7), o), bes); assert.deepEqual(p(o, t(1, 5), t(1, 7)), bes); assert.deepEqual(p(t(1, 7), t(1, 5), o), bes);
+  assert.deepEqual(p(t(1, 5), t(1, 8), o, o2), ['run', 5, [t(1, 5), o, o2, t(1, 8)].join()]);
+  assert.deepEqual(p(t(1, 11), t(1, 13), o, o2), ['run', 10, [o2, t(1, 11), o, t(1, 13)].join()]);
+  assert.deepEqual(p(t(1, 9), o, t(2, 9)), ['grp', 9, [t(1, 9), o, t(2, 9)].join()]);
+  assert.equal(p(t(1, 5), t(1, 8), o), null); assert.equal(p(t(1, 5), t(2, 7), o), null); assert.equal(p(t(1, 5), t(1, 5, 1), o), null); assert.equal(p(t(1, 5), t(1, 7), t(1, 6)), null);
+});
+
 test('101 Okey: elle dizilen perde okey sayılır ve o dizi açılır', () => {
   const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural'), ok = { c: 0, n: 5 }, t = (c, n, k = 0) => (c * 13 + n - 1) * 2 + k, o = t(0, 5), _ = null;
   const toplam = r => K.dizili(r, ok).sum;
