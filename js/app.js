@@ -2,10 +2,11 @@
   const $ = id => document.getElementById(id);
 
   const GAMES = {
-    'yaris':         { play: Yaris, el: 'yr' },
     'mayin-tarlasi': { play: Mayin, el: 'mayin' },
     'tavla':         { play: Tavla, el: 'tv' },
     'batak':         { play: Batak, el: 'bt' },
+    'okey-101':      { play: Okey, el: 'ok' },
+    'soliter':       { play: Soliter, el: 'sl' },
     'blackjack':     { play: Blackjack, el: 'bj' },
     'texas-holdem':  { play: Holdem, el: 'hd' },
     'kilic':         { play: Kilic, el: 'kl' },
@@ -23,37 +24,28 @@
       if (!menu.hidden) fromMenu = first !== true;
       menu.hidden = true; game.hidden = false;
       last = id;
-      $('back-text').textContent = id === 'yaris' ? 'Ana sayfa' : 'Oyunlar';
       scrollTo(0, 0);
       playing = g.play;
       playing.open($(g.el));
       return;
     }
-    const oyunlar = id === 'oyunlar', back = game.hidden === false;
+    const back = !game.hidden;
     fromMenu = false;
     menu.hidden = false; game.hidden = true;
-    $('ev').hidden = oyunlar; $('oyunlar').hidden = !oyunlar;
-    for (const a of $('sekmeler').children) {
-      if (a.hash === (oyunlar ? '#oyunlar' : '#yarisma')) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    }
-    if (!oyunlar) Yaris.anaSayfa($('ev'));
     if (first === true) return;
-    if (back && oyunlar && last) document.querySelector(`.game[href="#${last}"]`)?.focus({ preventScroll: true });
-    else { scrollTo(0, 0); (oyunlar ? $('oyunlar') : $('ev')).querySelector('h1').focus({ preventScroll: true }); }
+    if (back && last) document.querySelector(`.game[href="#${last}"]`)?.focus({ preventScroll: true });
+    else { scrollTo(0, 0); menu.querySelector('h1').focus({ preventScroll: true }); }
   }
 
   $('back').addEventListener('click', () => {
     if (fromMenu) history.back();
-    else location.replace(last === 'yaris' ? '#yarisma' : '#oyunlar');
-  });
-  /* Sekmeler geçmişe yeni sayfa eklemez */
-  $('sekmeler').addEventListener('click', e => {
-    const a = e.target.closest('a');
-    if (a) { e.preventDefault(); location.replace(a.hash); }
+    else location.replace('#oyunlar');
   });
   addEventListener('hashchange', show);
   show(true);
+
+  /* Kaldırılan bilgi yarışmasının telefonda kalan kayıtları silinir */
+  try { for (const k of ['yaris', 'rekor', 'gorulen', 'skor']) localStorage.removeItem('bilgi.' + k); } catch {}
 
   /* İnternetsiz çalışma */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

@@ -1,5 +1,5 @@
 {
-  "name": "bilgi-yarismasi",
+  "name": "oyun-salonu",
   "private": true,
   "scripts": {
     "test": "node --test testler/*.test.js",

@@ -2,14 +2,14 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Bilgi Yarışması</title>
+<title>Oyun Salonu</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Türkçe bilgi yarışması: altı konu, gittikçe zorlaşan sorular, jokerler. Yanında sekiz klasik oyun. İnternetsiz çalışır.">
+<meta name="description" content="Mayın Tarlası, Tavla, Batak, 101 Okey, Soliter, Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku. Tek kişilik, internetsiz.">
 <meta name="theme-color" content="#10214a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Bilgi Yarışması">
+<meta name="apple-mobile-web-app-title" content="Oyun Salonu">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -18,13 +18,13 @@
 </head>
 <body>
 <main id="menu" class="screen">
-  <section id="ev" aria-label="Bilgi yarışması"></section>
-  <section id="oyunlar" aria-label="Oyunlar" hidden>
-  <header><h1 tabindex="-1">Oyunlar</h1></header>
+  <header><h1 tabindex="-1">Oyun Salonu</h1></header>
   <div class="izgara">
     <a class="game" href="#mayin-tarlasi"><img src="resim/menu/mayin.webp" alt="" draggable="false"><span><b>Mayın Tarlası</b><small>Tek kişilik</small></span></a>
     <a class="game" href="#tavla"><img src="resim/menu/tavla.webp" alt="" draggable="false"><span><b>Tavla</b><small>Bilgisayara karşı</small></span></a>
     <a class="game" href="#batak"><img src="resim/menu/batak.webp" alt="" draggable="false"><span><b>Batak</b><small>3 rakibe karşı</small></span></a>
+    <a class="game" href="#okey-101"><img src="resim/menu/okey.webp" alt="" draggable="false"><span><b>101 Okey</b><small>3 rakibe karşı</small></span></a>
+    <a class="game" href="#soliter"><img src="resim/menu/soliter.webp" alt="" draggable="false"><span><b>Soliter</b><small>Tek kişilik</small></span></a>
     <a class="game" href="#blackjack"><img src="resim/menu/blackjack.webp" alt="" draggable="false"><span><b>Blackjack</b><small>Kasaya karşı</small></span></a>
     <a class="game" href="#texas-holdem"><img src="resim/menu/holdem.webp" alt="" draggable="false"><span><b>Texas Hold'em</b><small>4 rakibe karşı</small></span></a>
     <a class="game" href="#kilic"><img src="resim/menu/kilic.webp" alt="" draggable="false"><span><b>Kılıç</b><small>Kartla kumar</small></span></a>
@@ -33,11 +33,6 @@
   </div>
   <a class="harita" href="galeri/">Galerim: dört araç, üç boyutlu</a>
   <a class="harita" href="harita/">Türkiye haritası (internet ister)</a>
-  </section>
-  <nav id="sekmeler" aria-label="Sekmeler">
-    <a href="#yarisma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300M12 18h.01M12 2.500l2.800 2.700 3.900-.1-.1 3.900L21.500 12l-2.900 3 .1 3.900-3.900-.1L12 21.500l-2.800-2.700-3.900.1.100-3.900L2.500 12l2.900-3-.1-3.900 3.900.1z"/></svg>Yarışma</a>
-    <a href="#oyunlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/></svg>Oyunlar</a>
-  </nav>
 </main>
 
 <main id="game" class="screen" hidden>
@@ -47,10 +42,11 @@
       <span id="back-text">Oyunlar</span>
     </button>
   </header>
-  <section id="yr" aria-label="Yarış" hidden></section>
   <section id="mayin" aria-label="Mayın Tarlası" hidden></section>
   <section id="tv" aria-label="Tavla" hidden></section>
   <section id="bt" aria-label="Batak" hidden></section>
+  <section id="ok" aria-label="101 Okey" hidden></section>
+  <section id="sl" aria-label="Soliter" hidden></section>
   <section id="bj" aria-label="Blackjack" hidden></section>
   <section id="hd" aria-label="Texas Hold'em" hidden></section>
   <section id="kl" aria-label="Kılıç" hidden></section>
@@ -59,20 +55,15 @@
 </main>
 <script src="js/art.js"></script>
 <script src="js/ortak.js"></script>
-<script src="js/sorular.js"></script>
-<script src="js/sorular/tarih.js"></script>
-<script src="js/sorular/cografya.js"></script>
-<script src="js/sorular/bilim.js"></script>
-<script src="js/sorular/edebiyat.js"></script>
-<script src="js/sorular/sanat.js"></script>
-<script src="js/sorular/spor.js"></script>
-<script src="js/yaris-kural.js"></script>
-<script src="js/yaris.js"></script>
 <script src="js/mayin.js"></script>
 <script src="js/tavla-kural.js"></script>
 <script src="js/tavla.js"></script>
 <script src="js/batak-kural.js"></script>
 <script src="js/batak.js"></script>
+<script src="js/okey-kural.js"></script>
+<script src="js/okey.js"></script>
+<script src="js/soliter-kural.js"></script>
+<script src="js/soliter.js"></script>
 <script src="js/kutuphane/sudoku.js"></script>
 <script src="js/kutuphane/pokersolver.js"></script>
 <script src="js/blackjack-kural.js"></script>
