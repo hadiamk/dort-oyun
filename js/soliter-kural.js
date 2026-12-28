@@ -41,7 +41,7 @@ const SoliterKural = (() => {
     return true;
   }
 
-  const HANE = ['h0', 'h1', 'h2', 'h3'], SUTUN = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
+  const HANE = ['h0', 'h1', 'h2', 'h3'], SUTUN = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'], YERLER = ['d', 'a', ...HANE, ...SUTUN];
   /* Dokunulan kartın gideceği en iyi yer: önce hane, sonra dolu sütun, sonra boş sütun */
   const hedef = (S, bas, i) => [...HANE, ...SUTUN.filter(y => dizi(S, y).length), ...SUTUN.filter(y => !dizi(S, y).length)].find(y => olur(S, bas, i, y)) ?? null;
 
@@ -77,5 +77,5 @@ const SoliterKural = (() => {
     for (const y of ['a', ...SUTUN]) for (const h of HANE) if (tasi(S, y, dizi(S, y).length - 1, h)) return true;
     return ac(S);
   }
-  return { say, seri, renk, dagit, dizi, bitti, uyar, alinir, olur, tasi, ac, hedef, ipucu, toplanir, topla, HANE, SUTUN };
+  return { say, seri, renk, dagit, dizi, bitti, uyar, alinir, olur, tasi, ac, hedef, ipucu, toplanir, topla, HANE, SUTUN, YERLER };
 })();

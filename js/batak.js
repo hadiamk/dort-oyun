@@ -1,7 +1,7 @@
 /* Batak ekranı */
 const Batak = (() => {
   const K = BatakKural, KEY = 'dort-oyun.batak', HANDS = 5;
-  const WHO = ['Sen', 'Ayşe', 'Kemal', 'Selin'];
+  const WHO = ['Sen', '1. oyuncu', '2. oyuncu', '3. oyuncu'];
   const { SAY, sign, face, say } = Kart;
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -40,7 +40,7 @@ const Batak = (() => {
       const text = S.phase === 'bid' ? said === null ? 'Bekliyor' : said ? `${said} dedi` : 'Pas' : mine ? `${S.won[p]} / ${S.bid} el` : `${S.won[p]} el`;
       const el = $('bt-p' + p);
       el.className = `koltuk${S.turn === p && S.phase !== 'end' ? ' sira' : ''}${mine ? ' ihaleci' : ''}`;
-      el.innerHTML = `<i class="yuz" aria-hidden="true">${WHO[p][0]}</i><b>${WHO[p]}</b><span>${text}</span><small>${S.total[p]} puan</small>${p ? `<div class="sirtlar" aria-hidden="true">${'<i></i>'.repeat(S.hands[p].length)}</div>` : ''}`;
+      el.innerHTML = `<i class="yuz" aria-hidden="true">${WHO[p][0]}</i>${p ? '' : '<b>Sen</b>'}<span>${text}</span><small>${S.total[p]} puan</small>${p ? `<div class="sirtlar" aria-hidden="true">${'<i></i>'.repeat(S.hands[p].length)}</div>` : ''}`;
     }
     $('bt-trick').innerHTML = S.trick.map((x, i) => `<div class="kart y${x.p}${i === S.trick.length - 1 && S.phase !== 'show' || (i === 3 && !shown) ? ' yeni' : ''}${S.phase === 'show' && x.p === S.turn ? ' alan' : ''}" role="img" aria-label="${WHO[x.p]}: ${say(x.c)}">${face(x.c)}</div>`).join('');
     shown = S.phase === 'show';

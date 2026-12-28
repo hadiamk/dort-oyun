@@ -8,7 +8,7 @@ const Tavla = (() => {
 
   let root, tool, count, info = false, S, saved = null, H = 430, u = 1, run = 0, pick = 0, moves = [], targets = new Map(), men = [], busy = false, setup = false;
 
-  const fresh = level => ({ me: K.start(), op: K.start(), turn: 0, phase: 'first', dice: [], by: 0, left: [], undo: [], score: [0, 0], stat: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], level, msg: 'Zarı büyük atan başlar', won: null });
+  const fresh = level => ({ me: K.start(), op: K.start(), turn: 0, phase: 'first', dice: [], by: 0, left: [], undo: [], score: [0, 0], stat: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], level, msg: 'Zarı büyük atan başlar', won: null, kat: 1, sahip: -1 });
 
   function save() {
     saved = JSON.stringify(S);
@@ -20,7 +20,7 @@ const Tavla = (() => {
       const d = JSON.parse(saved);
       const ok = a => Array.isArray(a) && a.length === 26 && a.every(n => n >= 0) && a.reduce((x, y) => x + y) === 15;
       if (d && ok(d.me) && ok(d.op) && Array.isArray(d.left) && Array.isArray(d.dice) && Array.isArray(d.undo) && Array.isArray(d.score)) {
-        d.stat ??= fresh().stat;
+        d.stat ??= fresh().stat; d.kat ??= 1; d.sahip ??= -1;
         return d;
       }
     } catch {}
@@ -129,7 +129,7 @@ const Tavla = (() => {
 
   /* Oyuncunun o an yapacağı iş: zar atmak, sırayı bitirmek ya da hiçbiri */
   function action() {
-    if (busy || setup || S.phase === 'over') return '';
+    if (busy || setup || S.oto || S.phase === 'over' || S.phase === 'teklif') return '';
     if (S.phase === 'first' || (S.phase === 'roll' && !S.turn)) return 'Zar at';
     return S.phase === 'move' && !S.turn && !moves.length ? 'Bitir' : '';
   }
@@ -138,6 +138,41 @@ const Tavla = (() => {
     if (S.phase === 'first' && a) first();
     else if (a === 'Zar at') roll();
     else if (a) endTurn();
+  }
+
+  /* İki kat: küp ortadaysa iki taraf da, sonra yalnızca kabul eden teklif edebilir.
+     Elindeki değer zaten maçı bitiriyorsa teklif edilmez. */
+  const katOlur = p => S.phase === 'roll' && S.turn === p && S.sahip !== 1 - p && S.score[p] + S.kat < GOAL;
+  function kabul(p) { S.kat *= 2; S.sahip = p; S.phase = 'roll'; }
+  function cekil(p) {
+    S.won = { side: 1 - p, mars: false, cekildi: true, puan: S.kat };
+    S.score[1 - p] += S.kat; S.phase = 'over'; S.undo = []; S.msg = '';
+  }
+  async function teklifEt() {
+    if (busy || setup || S.oto || !katOlur(0)) return;
+    const id = ++run, evet = S.score[0] + S.kat >= GOAL || K.katKabul(S.op, S.me, S.level);
+    /* Cevap hemen kaydedilir; çıkıp girmek cevabı değiştirmez */
+    const once = structuredClone(S);
+    if (evet) { kabul(1); S.msg = `Rakip kabul etti, oyun ${S.kat} puan. Zarını at`; } else cekil(1);
+    const sonra = S; save();
+    S = once; S.msg = 'İki kat teklif ettin, rakip düşünüyor'; busy = true; draw();
+    await wait(1100); if (id !== run) return;
+    S = sonra; busy = false; draw();
+  }
+  /* Toplama başlayınca bir kez sorulur */
+  const otoSor = () => !busy && !setup && S.turn === 0 && (S.phase === 'roll' || S.phase === 'move' && moves.length > 0) && S.oto === undefined && K.toplama(S.me, S.op);
+  async function otoOyna() {
+    const id = run;
+    busy = true; draw();
+    await wait(420); if (id !== run) return;
+    for (const [f, d] of K.choose(S.me, S.op, S.left, 'zor')) {
+      [S.me, S.op] = K.apply(S.me, S.op, f, d);
+      S.left = S.left.slice(); S.left.splice(S.left.indexOf(d), 1);
+      draw();
+      await wait(280); if (id !== run) return;
+    }
+    busy = false;
+    if (!finished()) endTurn();
   }
 
   function dice() {
@@ -187,23 +222,29 @@ const Tavla = (() => {
     const label = action();
     main.textContent = label || 'Zar at';
     main.disabled = !label;
-    $('tv-undo').disabled = !(mine && S.undo.length);
-    const over = S.phase === 'over' && !busy;
-    $('tv-dialog').hidden = !(over || setup || info);
+    const teklif = !busy && !S.oto && katOlur(0);
+    $('tv-undo').textContent = teklif ? 'İki kat' : 'Geri al';
+    $('tv-undo').classList.toggle('kat', teklif);
+    $('tv-undo').disabled = !teklif && !(mine && S.undo.length);
+    for (const p of [0, 1]) { const el = $('tv-k' + p); el.hidden = S.kat < 2 || S.sahip !== p; el.textContent = S.kat; }
+    const over = S.phase === 'over' && !busy, soru = !setup && !info && otoSor(), kat = !setup && !info && !busy && S.phase === 'teklif';
+    $('tv-dialog').hidden = !(over || setup || info || soru || kat);
+    $('tv-oto').hidden = !soru; $('tv-kat').hidden = !kat;
+    if (kat) $('tv-kat-yazi').textContent = `Kabul edersen bu oyun ${S.kat * 2} puan olur ve sonraki teklif hakkı sana geçer. Çekilirsen rakip ${S.kat} puan alır.`;
     $('tv-info').hidden = !info;
     $('tv-over').hidden = !over || setup || info;
     $('tv-setup').hidden = !setup || info;
     if (info) {
       const sum = S.stat.map(x => x.slice(0, 6).reduce((a, n) => a + n, 0) / 2), avg = i => sum[i] ? (S.stat[i].slice(0, 6).reduce((a, n, v) => a + n * (v + 1), 0) / sum[i]).toFixed(1).replace('.', ',') : '-';
       const row = (t, a, b) => `<tr><td>${t}</td><td>${a}</td><td>${b}</td></tr>`;
-      $('tv-stat').innerHTML = '<tr><th>Zar</th><th>Sen</th><th>Bilgisayar</th></tr>' + [0, 1, 2, 3, 4, 5].map(v => row(`${v + 1} gelen`, S.stat[0][v], S.stat[1][v])).join('')
+      $('tv-stat').innerHTML = '<tr><th>Zar</th><th>Sen</th><th>Rakip</th></tr>' + [0, 1, 2, 3, 4, 5].map(v => row(`${v + 1} gelen`, S.stat[0][v], S.stat[1][v])).join('')
         + row('Çift atış', S.stat[0][6], S.stat[1][6]) + row('Toplam atış', sum[0], sum[1]) + row('Atış ortalaması', avg(0), avg(1));
     }
     $('tv-cancel').hidden = !S.live;
     if (over) {
       const match = Math.max(...S.score) >= GOAL, w = S.won;
-      $('tv-title').textContent = w.side ? (match ? 'Maçı bilgisayar kazandı' : 'Bu oyunu bilgisayar aldı') : (match ? 'Maçı kazandın!' : 'Oyunu kazandın!');
-      $('tv-text').textContent = `${w.mars ? 'Mars! 2 puan. ' : ''}Skor: sen ${S.score[0]}, bilgisayar ${S.score[1]}.`;
+      $('tv-title').textContent = w.side ? (match ? 'Maçı rakip kazandı' : 'Bu oyunu rakip aldı') : (match ? 'Maçı kazandın!' : 'Oyunu kazandın!');
+      $('tv-text').textContent = `${w.cekildi ? w.side ? 'İki katı kabul etmedin. ' : 'Rakip iki kattan çekildi. ' : ''}${w.mars ? 'Mars! ' : ''}${w.puan > 1 ? `${w.puan} puan. ` : ''}Skor: sen ${S.score[0]}, rakip ${S.score[1]}.`;
       $('tv-next').textContent = match ? 'Yeni maç' : 'Sonraki oyun';
     }
   }
@@ -226,7 +267,7 @@ const Tavla = (() => {
       await shake(id, 2); if (id !== run) return;
       a = die(); b = die();
       S.dice = [a, b]; S.left = [a, b];
-      S.msg = a === b ? 'Berabere, yeniden atılıyor' : `Sen ${a}, bilgisayar ${b}. ${a > b ? 'Sen başlıyorsun' : 'Bilgisayar başlıyor'}`;
+      S.msg = a === b ? 'Berabere, yeniden atılıyor' : `Sen ${a}, rakip ${b}. ${a > b ? 'Sen başlıyorsun' : 'Rakip başlıyor'}`;
       draw();
       await wait(a === b ? 900 : 1300); if (id !== run) return;
     } while (a === b);
@@ -242,20 +283,21 @@ const Tavla = (() => {
     stat[S.turn][a - 1]++; stat[S.turn][b - 1]++;
     if (a === b) stat[S.turn][6]++;
     const result = { stat, dice: a === b ? [a, a, a, a] : [a, b], by: S.turn, phase: 'move', undo: [] };
-    const who = S.turn ? 'Bilgisayar: ' : '';
+    const who = S.turn ? 'Rakip: ' : '';
     const kept = { ...S, ...result, left: result.dice, live: true, msg: who + rollName(result.dice) };
     const now = S; S = kept; save(); S = now;
-    busy = true; S.by = S.turn; S.msg = S.turn ? 'Bilgisayar zar atıyor' : ''; draw();
+    busy = true; S.by = S.turn; S.msg = S.turn ? 'Rakip zar atıyor' : ''; draw();
     await shake(id, 2); if (id !== run) return;
     S = kept; busy = false;
     if (S.turn) return computer();
+    if (S.oto && K.steps(S.me, S.op, S.left).length) return otoOyna();
     if (!K.steps(S.me, S.op, S.left).length) return pass();
     draw();
   }
 
   async function pass() {
     const id = run;
-    S.msg = `${rollName(S.dice)}. Gele, ${S.turn ? 'bilgisayar oynayamıyor' : 'oynayacak yerin yok'}`;
+    S.msg = `${rollName(S.dice)}. Gele, ${S.turn ? 'rakip oynayamıyor' : 'oynayacak yerin yok'}`;
     busy = true; draw();
     await wait(1700); if (id !== run) return;
     busy = false; endTurn();
@@ -271,7 +313,8 @@ const Tavla = (() => {
     const side = S.me[0] === 15 ? 0 : S.op[0] === 15 ? 1 : -1;
     if (side < 0) return false;
     const mars = (side ? S.me : S.op)[0] === 0;
-    S.won = { side, mars }; S.score[side] += mars ? 2 : 1;
+    const puan = S.kat * (mars ? 2 : 1);
+    S.won = { side, mars, puan }; S.score[side] += puan;
     S.phase = 'over'; S.undo = []; S.msg = '';
     save(); draw();
     $('tv-next').focus({ preventScroll: true });
@@ -295,8 +338,14 @@ const Tavla = (() => {
   }
 
   function go() {
-    if (S.phase === 'over' || setup || S.turn === 0) return;
-    if (S.phase === 'roll') roll();
+    if (S.phase === 'over' || S.phase === 'teklif' || S.phase === 'first' || setup) return;
+    if (S.turn === 0) {
+      if (!S.oto) return;
+      if (S.phase === 'roll') roll(); else otoOyna();
+      return;
+    }
+    if (S.phase === 'roll' && katOlur(1) && K.katTeklif(S.op, S.me, S.level)) { S.phase = 'teklif'; save(); draw(); }
+    else if (S.phase === 'roll') roll();
     else if (S.phase === 'move') computer();
   }
 
@@ -337,7 +386,7 @@ const Tavla = (() => {
     if (match) { setup = true; }
     else {
       S.live = true; S.score = old.score; S.stat = old.stat; S.turn = old.won.side; S.phase = 'roll';
-      S.msg = S.turn ? 'Kazanan başlar: bilgisayar' : 'Kazanan başlar: sıra sende';
+      S.msg = S.turn ? 'Kazanan başlar: rakip' : 'Kazanan başlar: sıra sende';
     }
     save(); draw(); go();
   }
@@ -347,8 +396,8 @@ const Tavla = (() => {
     root.innerHTML = `
       <div id="tv-board">
         <svg id="tv-wood" aria-hidden="true"></svg>
-        <div id="tv-op" class="strip"><b>Bilgisayar</b><span id="tv-s1"></span></div>
-        <div id="tv-me" class="strip"><b>Sen</b><span id="tv-s0"></span></div>
+        <div id="tv-op" class="strip"><b>Rakip</b><span id="tv-s1"></span><em id="tv-k1" class="kup" aria-label="Oyunun katı" hidden></em></div>
+        <div id="tv-me" class="strip"><b>Sen</b><span id="tv-s0"></span><em id="tv-k0" class="kup" aria-label="Oyunun katı" hidden></em></div>
         <div id="tv-men" aria-hidden="true"></div>
         <div id="tv-marks" aria-hidden="true"></div>
         <div id="tv-dice" role="img"></div>
@@ -356,8 +405,10 @@ const Tavla = (() => {
         <button type="button" id="tv-roll" hidden></button>
         <div id="tv-dialog" role="dialog" aria-label="Tavla" hidden><div>
           <div id="tv-over"><h2 id="tv-title"></h2><p id="tv-text"></p><button type="button" id="tv-next"></button></div>
+          <div id="tv-oto" hidden><h2>Toplama başladı</h2><p>Bütün pulların evinde. Gerisini senin yerine kendiliğinden oynayayım mı?</p><button type="button" data-oto="1">Otomatik oyna</button><button type="button" data-oto="" class="sade">Kendim oynarım</button></div>
+          <div id="tv-kat" hidden><h2>Rakip iki kat diyor</h2><p id="tv-kat-yazi"></p><button type="button" data-kabul="1">Kabul et</button><button type="button" data-kabul="" class="sade">Çekil</button></div>
           <div id="tv-info"><h2>Bu maçın zarları</h2><table id="tv-stat"></table><button type="button" id="tv-shut">Kapat</button></div>
-          <div id="tv-setup"><h2>Yeni maç</h2><p>${GOAL} puana ulaşan kazanır. Mars 2 puandır.</p>
+          <div id="tv-setup"><h2>Yeni maç</h2><p>${GOAL} puana ulaşan kazanır. Mars 2 puandır. Zar atmadan önce iki kat teklif edebilirsin; rakip de edebilir.</p>
             <button type="button" data-lv="kolay">Kolay rakip</button><button type="button" data-lv="orta">Orta rakip</button><button type="button" data-lv="zor">Zor rakip</button><button type="button" id="tv-cancel">Vazgeç</button></div>
         </div></div>
       </div>
@@ -377,8 +428,15 @@ const Tavla = (() => {
     count.type = 'button'; count.className = 'arac'; count.textContent = 'Zarlar';
     count.addEventListener('click', () => { info = !info; draw(); });
     $('tv-shut').addEventListener('click', () => { info = false; draw(); });
-    $('tv-undo').addEventListener('click', () => { Object.assign(S, S.undo.pop()); pick = 0; save(); draw(); });
+    $('tv-undo').addEventListener('click', () => { if (S.phase === 'roll') return teklifEt(); Object.assign(S, S.undo.pop()); pick = 0; save(); draw(); });
     $('tv-next').addEventListener('click', next);
+    $('tv-oto').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !otoSor()) return; S.oto = !!b.dataset.oto; S.undo = []; pick = 0; save(); draw(); go(); });
+    $('tv-kat').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b || S.phase !== 'teklif') return;
+      if (b.dataset.kabul) { kabul(0); S.msg = `Kabul ettin, oyun ${S.kat} puan`; } else cekil(0);
+      save(); draw(); go();
+    });
     $('tv-setup').addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;

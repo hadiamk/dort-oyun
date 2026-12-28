@@ -3,7 +3,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const { chromium, devices } = require('playwright');
 const { KOK } = require('./yukle'), resim = process.argv[2];
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': 'ok', soliter: 'sl', blackjack: 'bj', 'texas-holdem': 'hd', kilic: 'kl', barbut: 'bb', sudoku: 'sd' };
+const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': 'ok', soliter: 'sl', spider: 'sp', blackjack: 'bj', 'texas-holdem': 'hd', kilic: 'kl', barbut: 'bb', sudoku: 'sd' };
 
 (async () => {
   const sunucu = http.createServer((q, r) => {
@@ -15,7 +15,7 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
   try {
     const ac = async cihaz => {
       const c = await b.newContext({ ...devices[cihaz] }), p = await c.newPage();
-      p.setDefaultTimeout(8000);
+      p.setDefaultTimeout(12000);
       p.on('pageerror', e => hata.push(e.message));
       return {
         c, p,
@@ -49,16 +49,23 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       const { c, p, cek, tasma } = await ac(cihaz);
       /* 101: maç kurulur, taş çekilip atılır, sıra döner; çıkıp dönünce el aynıdır */
       await p.goto(adres + '#okey-101'); await p.click('[data-kat="0"]');
-      const sira = () => p.waitForFunction(() => /iki kez dokun|Taş çek/.test(document.getElementById('ok-msg').textContent), null, { timeout: 30000 });
+      const sira = () => p.waitForFunction(() => /köşeye sürükle|Taş çek ya|Desteden taş/.test(document.getElementById('ok-msg').textContent), null, { timeout: 30000 });
+      const tut = async (a, z) => {
+        const orta = async q => { const k = await p.locator(q).boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; };
+        await p.mouse.move(...await orta(a)); await p.mouse.down(); const [x, y] = await orta(z);
+        await p.mouse.move(x - 20, y - 20, { steps: 4 }); await p.mouse.move(x, y, { steps: 2 }); await p.mouse.up();
+      };
       for (let i = 0; i < 2; i++) {
         await sira();
-        if (await p.locator('#ok-stock:enabled').count()) await p.click('#ok-stock');
+        /* Taş desteden ıstakanın son gözüne sürüklenir */
+        if (await p.locator('#ok-stock:enabled').count()) await tut('#ok-stock .tas', '#ok-rack > :nth-child(27)');
         const n = await p.locator('#ok-rack button').count(); assert.equal(n, 22);
-        if (!i) { await cek('okey-oyun'); await tasma('101'); }
+        if (!i) { await cek('okey-oyun'); await tasma('101'); assert.ok(await p.evaluate(() => document.getElementById('ok-bar').getBoundingClientRect().bottom <= innerHeight), `${cihaz} 101: düğmeler ekranın altında`); }
         await p.click('[data-sort=p]');
-        const tas = p.locator('#ok-rack button').last(); await tas.click(); const id = await tas.getAttribute('data-id');
-        await p.click(`#ok-rack [data-id="${id}"]`);
-        if (await p.locator('#ok-rack button').count() === 22) await p.click(`#ok-rack [data-id="${id}"]`);
+        /* Birinde sürükleyip, birinde iki kez dokunup atılır; cezalı taş ikinci kez ister */
+        const id = await p.locator('#ok-rack button').last().getAttribute('data-id'), t = `#ok-rack [data-id="${id}"]`;
+        if (i) { await p.click(t); await p.click(t); } else await tut(t, '#ok-mine');
+        if (await p.locator('#ok-rack button').count() === 22) if (i) await p.click(t); else await tut(t, '#ok-mine');
         assert.equal(await p.locator('#ok-rack button').count(), 21);
       }
       const el = () => p.$$eval('#ok-rack button', x => x.map(b => b.dataset.id).join());
@@ -92,10 +99,46 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       assert.match(await p.textContent('#sl-puan'), /1 galibiyet/);
       await p.click('#sl-yeni'); await p.click('[data-cek="1"]'); assert.match(await p.textContent('#sl-hamle'), /0/); await p.waitForTimeout(250); await cek('soliter-yeni');
       await p.setViewportSize({ width: 667, height: 330 }); await p.waitForTimeout(250); await cek('soliter-yan'); await tasma('soliter yan');
+      /* Spider */
+      await p.setViewportSize(devices[cihaz].viewport); await p.click('#back'); await p.click('.game[href="#spider"]'); await p.click('#sp-kur [data-cek="4"]');
+      await p.waitForTimeout(250); await cek('spider'); await tasma('spider'); assert.equal(await p.locator('#sp-masa .kart:not(.kapali-kart):not(.yer)').count(), 10);
+      await p.click('#sp-masa .kart[data-yer=d][tabindex="0"]'); await p.waitForTimeout(250); await cek('spider-acik');
+      assert.equal(await p.locator('#sp-masa .kart:not(.kapali-kart):not(.yer)').count(), 20); await p.click('#sp-geri'); assert.equal(await p.locator('#sp-masa .kart[data-yer=d]:not(.yer)').count(), 50);
+      await c.close();
+    };
+    const tavla = async cihaz => {
+      const { c, p, cek, tasma } = await ac(cihaz); await p.goto(adres);
+      const kur = async ek => {
+        const d = o => { const a = Array(26).fill(0); for (const [k, n] of Object.entries(o)) a[k] = n; return a; };
+        const S = { me: d({ 6: 5, 5: 5, 4: 5 }), op: d({ 6: 5, 5: 5, 4: 5 }), turn: 0, phase: 'roll', dice: [], by: 0, left: [], undo: [], score: [0, 0], level: 'zor', msg: '', won: null, live: true, kat: 1, sahip: -1, ...ek };
+        await p.evaluate(() => { location.hash = '#oyunlar'; }); await p.waitForSelector('#menu:not([hidden])');
+        await p.evaluate(S => localStorage.setItem('dort-oyun.tavla', JSON.stringify(S)), S); await p.click('.game[href="#tavla"]'); await p.waitForSelector('#tv:not([hidden])');
+      };
+      const d = o => { const a = Array(26).fill(0); for (const [k, n] of Object.entries(o)) a[k] = n; return a; };
+      /* Bütün pullar evde: sorar, kabul edince oyunu sonuna kadar kendi oynar */
+      await kur({ me: d({ 0: 9, 1: 6 }), sahip: 0, kat: 2 }); await p.waitForSelector('#tv-oto:not([hidden])'); await cek('tavla-oto'); await tasma('tavla');
+      await p.click('[data-oto="1"]'); await p.waitForSelector('#tv-over:not([hidden])', { timeout: 40000 }); assert.match(await p.textContent('#tv-text'), /Skor: sen [24]/); await cek('tavla-son');
+      /* Teklif ediyorum: çok önde olduğum için rakip çekilir */
+      await kur({ me: d({ 0: 11, 1: 4 }), op: d({ 7: 9, 5: 6 }), oto: false }); assert.equal(await p.textContent('#tv-undo'), 'İki kat'); await cek('tavla-kat');
+      await p.click('#tv-undo'); await p.waitForSelector('#tv-over:not([hidden])'); assert.match(await p.textContent('#tv-text'), /çekildi.*sen 1/);
+      /* Rakip teklif eder: kabul edince oyun iki puan olur */
+      await kur({ me: d({ 7: 9, 5: 6 }), op: d({ 0: 5, 1: 5, 2: 5 }), turn: 1 }); await p.waitForSelector('#tv-kat:not([hidden])'); await cek('tavla-teklif');
+      await p.click('[data-kabul="1"]'); await p.waitForSelector('#tv-k0:not([hidden])'); assert.equal(await p.textContent('#tv-k0'), '2');
+      await c.close();
+    };
+    const masa = async cihaz => {
+      const { c, p, cek } = await ac(cihaz); await p.goto(adres + '#barbut');
+      assert.match(await p.textContent('#bb-laf'), /abi/); await p.click('#bb-chips [data-n="100"]'); await p.click('#bb-dice');
+      const atis = await p.textContent('#bb-laf'); assert.match(atis, /abi/); await cek('barbut-atis');
+      await p.waitForFunction(x => document.getElementById('bb-laf').textContent !== x, atis); await cek('barbut-laf');
+      await p.goto(adres + '#kilic'); await p.click('#kl-shut'); await p.click('#kl-ranks [data-r="5"]'); await p.click('#kl-chips [data-n="100"]'); await cek('kilic-laf');
+      await p.click('#kl-go'); await p.waitForTimeout(700); await cek('kilic-acik'); await p.click('#kl-fast button');
+      await p.waitForFunction(() => /kazandın|kaybettin/.test(document.getElementById('kl-msg').textContent)); await cek('kilic-son');
+      for (const [oyun, dugme] of [['batak', '[data-mode=ihale]'], ['texas-holdem', '#hd-dialog button']]) { await p.goto(adres + '#' + oyun); await p.locator(dugme).first().click(); await p.waitForTimeout(500); await cek(oyun + '-oyun'); }
       await c.close();
     };
     /* Parçalar birbirinden bağımsızdır, birlikte koşar */
-    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, soliter].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
+    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, soliter, tavla, masa].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
     assert.deepEqual(hata, []);
   } finally { await b.close(); sunucu.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

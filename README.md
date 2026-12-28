@@ -1,6 +1,6 @@
 # Oyun Salonu
 
-iPhone için internetsiz çalışan, tek kişilik on klasik oyun (PWA): Mayın Tarlası, Tavla, Batak (ihaleli, gömmeli), 101 Okey (katlamasız, katlamalı), Soliter, Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku. Rakipler bilgisayardır; zarlar, taşlar ve kartlar rastgele gelir. Fişler yalnızca oyun içindir, gerçek para yoktur.
+iPhone için internetsiz çalışan, tek kişilik on bir klasik oyun (PWA): Mayın Tarlası, Tavla, Batak (ihaleli, gömmeli), 101 Okey (katlamasız, katlamalı), Soliter, Spider Soliter, Blackjack, Texas Hold'em, Kılıç, Barbut ve Sudoku. Rakipler bilgisayardır; zarlar, taşlar ve kartlar rastgele gelir. Fişler yalnızca oyun içindir, gerçek para yoktur.
 
 HTML, CSS ve JavaScript ile yazıldı, derleme adımı yoktur. Dosya değişince `sw.js` içindeki `SURUM` artırılmalıdır, yoksa telefonlar yeni sürümü almaz. Yeni dosyalar oradaki `DOSYALAR` listesine de eklenir.
 

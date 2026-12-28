@@ -53,7 +53,13 @@ const Ortak = (() => {
   const fisler = have => [10, 50, 100, 500].map(n => `<button type="button" class="fis f${n}" data-n="${n}" ${have >= n ? '' : 'disabled'} aria-label="${n} ekle"></button>`).join('');
   /* Zar resmi: red 1 ise kırmızı takım */
   const zar = (n, red = 0, cls = '', style = '') => `<i class="zar ${cls}" style="background-position:${(n - 1) * 20}% ${red * 100}%;${style}"></i>`;
-  return { rnd, shuffle, wait, store, kasa, tool, fis, fisler, zar };
+  /* Karşıdakinin lafı: listeden, bir öncekinden farklı biri */
+  let sonLaf = '';
+  function laf(list) {
+    const l = list.filter(x => x !== sonLaf);
+    return sonLaf = (l.length ? l : list)[rnd(l.length || list.length)];
+  }
+  return { rnd, shuffle, wait, store, kasa, tool, fis, fisler, zar, laf };
 })();
 
 /* İskambil kartı: 0-51, seri = c/13, güç = c%13 (0 ikili, 12 as) */

@@ -7,6 +7,7 @@
     'batak':         { play: Batak, el: 'bt' },
     'okey-101':      { play: Okey, el: 'ok' },
     'soliter':       { play: Soliter, el: 'sl' },
+    'spider':        { play: Spider, el: 'sp' },
     'blackjack':     { play: Blackjack, el: 'bj' },
     'texas-holdem':  { play: Holdem, el: 'hd' },
     'kilic':         { play: Kilic, el: 'kl' },

@@ -1,7 +1,7 @@
 /* Texas Hold'em ekranı */
 const Holdem = (() => {
   const K = HoldemKural, fis = Ortak.fis, $ = id => document.getElementById(id);
-  const WHO = ['Sen', 'Ayşe', 'Kemal', 'Selin', 'Murat'];
+  const WHO = ['Sen', '1. oyuncu', '2. oyuncu', '3. oyuncu', '4. oyuncu'];
   const kayit = Ortak.store('dort-oyun.holdem', d => ['chips', 'cards', 'board', 'deck', 'put', 'bet', 'folded', 'out', 'acted', 'say'].every(k => Array.isArray(d[k])) && d.chips.length === K.N);
   let root, tool, S = null, run = 0, setup = false, fast = false, to = 0;
   const alive = () => S.chips.filter(c => c > 0).length;
@@ -24,7 +24,7 @@ const Holdem = (() => {
     for (let p = 0; p < K.N; p++) {
       const el = $('hd-p' + p), show = end && S.end.show && !S.folded[p];
       el.className = `koltuk${!end && S.phase === 'act' && S.turn === p ? ' sira' : ''}${S.folded[p] ? ' pas' : ''}${end && S.end.win.includes(p) ? ' kazanan' : ''}`;
-      el.innerHTML = `<i class="yuz" aria-hidden="true">${WHO[p][0]}</i><b>${WHO[p]}${S.dealer === p ? ' <em title="Dağıtan">D</em>' : ''}</b><span>${S.out[p] ? 'Elendi' : fis(S.chips[p])}</span><small>${S.out[p] ? '' : show ? S.end.name[p] : S.say[p] || '&nbsp;'}</small>${p && !S.folded[p] ? `<div class="mini">${S.cards[p].map(c => Kart.html(show ? c : null)).join('')}</div>` : ''}`;
+      el.innerHTML = `<i class="yuz" aria-hidden="true">${WHO[p][0]}</i>${p && S.dealer !== p ? '' : `<b>${p ? '' : 'Sen '}${S.dealer === p ? '<em title="Dağıtan">D</em>' : ''}</b>`}<span>${S.out[p] ? 'Elendi' : fis(S.chips[p])}</span><small>${S.out[p] ? '' : show ? S.end.name[p] : S.say[p] || '&nbsp;'}</small>${p && !S.folded[p] ? `<div class="mini">${S.cards[p].map(c => Kart.html(show ? c : null)).join('')}</div>` : ''}`;
     }
     $('hd-board').innerHTML = Array.from({ length: 5 }, (_, i) => S.board[i] === undefined ? '<div class="kart yer"></div>' : Kart.html(S.board[i])).join('');
     $('hd-pot').innerHTML = `Pot <b>${fis(end ? S.end.gain.reduce((a, b) => a + b, 0) : K.pot(S))}</b>`;

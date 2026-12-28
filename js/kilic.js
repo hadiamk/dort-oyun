@@ -3,6 +3,17 @@ const Kilic = (() => {
   const K = KilicKural, B = Ortak.kasa, fis = Ortak.fis, $ = id => document.getElementById(id);
   const kayit = Ortak.store('dort-oyun.kilic', d => Array.isArray(d.deck) && Array.isArray(d.sides) && d.sides.length === 2 && Array.isArray(d.past));
   let root, tool, S = null, run = 0, fast = false, rules = false, seen = 0;
+  const LAF = {
+    sec: ['Kartınızı seçin abi', 'Hangi kart abi?', 'Söyleyin abi, ne arıyoruz?'],
+    koy: ['Bahsi koyun abi', 'Ne kadar abi?'],
+    hazir: ['Açıyorum abi, hazır mısınız?', 'Kâğıtlar hazır abi, buyurun'],
+    cok: ['Ooo abi, büyük oynuyosunuz', 'Yürek var abi sizde'],
+    kasa: ['Bende abi', 'Bana abi', 'Bu bana'], sen: ['Sizde abi', 'Size abi', 'Bu size'],
+    al: ['Sizde abi! Helal olsun', 'Geldi abi, aldınız', 'Buyurun abi, sizin'],
+    ver: ['Bende kaldı abi, kısmet', 'Bana düştü abi, bi dahakine', 'Olmadı abi, bi daha?']
+  };
+  const soyle = k => { $('kl-laf').textContent = Ortak.laf(LAF[k]); };
+  const bekle = () => soyle(S.pick < 0 ? 'sec' : !S.bet ? 'koy' : S.bet >= 500 ? 'cok' : 'hazir');
   const name = r => Kart.VAL[r], betting = () => S.phase !== 'open';
 
   const row = (cards, hit) => {
@@ -40,12 +51,13 @@ const Kilic = (() => {
       if (back) B.add(back);
       if (S.phase === 'end') S.bet = S.last <= B.get() ? S.last : 0;
       save(); draw();
+      soyle(S.phase === 'end' ? S.won ? 'al' : 'ver' : S.sides[0].length > S.sides[1].length ? 'kasa' : 'sen');
     }
   }
   function init(el) {
     root = el;
     root.innerHTML = `
-      <div id="kl-0"><p>Kasa</p><div id="kl-c0" class="yelpaze"></div></div>
+      <div id="kl-0"><div class="kl-kasa"><p>Kasa</p><p id="kl-laf" class="laf"></p></div><div id="kl-c0" class="yelpaze"></div></div>
       <div id="kl-mid"><div id="kl-pick"></div><div><p id="kl-msg" role="status"></p><div id="kl-past" class="gecmis" aria-label="Son eller"></div></div></div>
       <div id="kl-1"><p>Sen</p><div id="kl-c1" class="yelpaze"></div></div>
       <div id="kl-ranks" role="group" aria-label="Kart seç"></div>
@@ -60,15 +72,15 @@ const Kilic = (() => {
     $('kl-shut').addEventListener('click', () => { rules = false; draw(); });
     /* Biten elin kartları yeni seçimle masadan kalkar */
     const clear = () => { if (S.phase === 'end') { S.phase = 'bet'; S.sides = [[], []]; } };
-    $('kl-ranks').addEventListener('click', e => { const b = e.target.closest('button'); if (b && betting()) { clear(); S.pick = +b.dataset.r; save(); draw(); } });
-    $('kl-chips').addEventListener('click', e => { const n = +(e.target.closest('button')?.dataset.n ?? 0); if (n && betting() && S.bet + n <= B.get()) { clear(); S.bet += n; save(); draw(); } });
-    $('kl-clear').addEventListener('click', () => { clear(); S.bet = 0; save(); draw(); });
+    $('kl-ranks').addEventListener('click', e => { const b = e.target.closest('button'); if (b && betting()) { clear(); S.pick = +b.dataset.r; save(); draw(); bekle(); } });
+    $('kl-chips').addEventListener('click', e => { const n = +(e.target.closest('button')?.dataset.n ?? 0); if (n && betting() && S.bet + n <= B.get()) { clear(); S.bet += n; save(); draw(); bekle(); } });
+    $('kl-clear').addEventListener('click', () => { clear(); S.bet = 0; save(); draw(); bekle(); });
     $('kl-go').addEventListener('click', () => {
       if (!betting() || !S.bet || S.pick < 0 || S.bet > B.get()) return;
       B.add(-S.bet); K.start(S); fast = false; save(); go();
     });
     $('kl-fast').addEventListener('click', () => { fast = true; });
-    $('kl-refill').addEventListener('click', () => { B.set(B.START); clear(); S.bet = 0; save(); draw(); });
+    $('kl-refill').addEventListener('click', () => { B.set(B.START); clear(); S.bet = 0; save(); draw(); bekle(); });
   }
   return {
     open(el) {
@@ -79,6 +91,7 @@ const Kilic = (() => {
       if (!old) save();
       if (betting() && S.bet > B.get()) S.bet = 0;
       $('back').parentElement.append(tool);
+      if (betting()) bekle();
       go();
     },
     close() { run++; tool.remove(); root.hidden = true; }

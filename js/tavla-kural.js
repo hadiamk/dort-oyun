@@ -103,6 +103,22 @@ const TavlaKural = (() => {
     return v;
   }
 
+  const yaris = (me, op) => { let a = 25, b = 25; while (a && !me[a]) a--; while (b && !op[b]) b--; return a + b < 25; };
+  /* Zar atacak oyuncunun kazanma şansı (0-1). Katsayılar bilgisayarın kendisiyle oynadığı yaklaşık
+     10 bin oyundan çıkarıldı; tahmin ile gerçekleşen arasındaki fark birkaç puandır. */
+  function sans(me, op) {
+    const v = value(op, me);
+    const x = yaris(me, op) ? -.7 + 1.08 * v / Math.sqrt(pips(me) + pips(op) + 10) : -.54 + 1.02 * v / 40;
+    return 1 - 1 / (1 + Math.exp(-x));
+  }
+  /* Kolay rakip şansını daha kaba kestirir */
+  const kestir = (me, op, level) => sans(me, op) + (Math.random() - .5) * (NOISE[level] ?? 0) / 75;
+  const katTeklif = (me, op, level) => kestir(me, op, level) > .72;
+  /* Çekilmek 1 kat, kabul edip kaybetmek 2 kat kaybettirir: dörtte bir şans kabul için yeter */
+  const katKabul = (me, op, level) => 1 - kestir(op, me, level) > .24;
+  /* Bütün pullar evde ve rakiple karşılaşma kalmadı: gerisi yalnızca toplamak */
+  const toplama = (me, op) => me.every((n, p) => p < 7 || !n) && yaris(me, op);
+
   /* Seviyeler yalnızca hamle seçimini değiştirir; zarlar her seviyede aynı biçimde rastgeledir.
      Dağınıklık büyüdükçe rakip daha sık zayıf hamle seçer. */
   const NOISE = { kolay: 30, orta: 12, zor: 0 };
@@ -125,5 +141,5 @@ const TavlaKural = (() => {
     }
     return best.moves;
   }
-  return { start, pips, canMove, apply, plays, steps, choose };
+  return { start, pips, canMove, apply, plays, steps, choose, sans, katTeklif, katKabul, toplama };
 })();
