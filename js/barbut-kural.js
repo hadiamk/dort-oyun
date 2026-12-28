@@ -1,21 +1,65 @@
-/* Barbut kuralları: 3-3, 5-5, 6-6 ve 6-5 atana kazandırır; 1-1, 2-2, 4-4 ve 1-2 kaybettirir.
-   Diğer atışlar boştur, aynı kişi yeniden atar. Kaybeden zarı karşıya verir. */
+/* Barbut kuralları: masada istenen kadar kişi olur, zarı iki kişi atar: atan ve karşı. Önce atan atar, boş gelince zar öbürüne geçer.
+   Zarı elinde tutana 3-3, 5-5, 6-6 ve 6-5 kazandırır; 1-1, 2-2, 4-4 ve 1-2 kaybettirir, diğerleri boştur.
+   Atan kazanırsa, 1-2 ile kaybederse ya da karşı 6-5 ile kazanırsa yerler değişmez; yoksa karşı atan olur, karşısına sıradaki geçer.
+   Ötekiler iki taraftan birine koyar, ödeme bire birdir; iki taraf eşit olasılıkla kazanır. 0 sensin, 1-3 bilgisayar. */
 const BarbutKural = (() => {
   const WIN = [[6, 6], [5, 5], [3, 3], [6, 5]], LOSE = [[4, 4], [2, 2], [1, 1], [2, 1]];
   const has = (list, a, b) => list.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
   const judge = (a, b) => has(WIN, a, b) ? 1 : has(LOSE, a, b) ? -1 : 0;
-  /* who: zarı atan, 0 sen, 1 rakip */
-  const fresh = () => ({ phase: 'bet', bet: 0, last: 0, who: 0, dice: [6, 5], thrown: false, rolls: 0, won: null, past: [] });
-  function start(S) { S.phase = 'roll'; S.rolls = 0; S.won = null; S.last = S.bet; }
+  const otur = () => ({ ...Ortak.otur(), yan: 1 });
+  /* Sıradaki, parası olan oyuncu; kimse yoksa masaya yenisi oturur */
+  function siradaki(S, p) {
+    for (let q = (p + 1) % 4; q !== p; q = (q + 1) % 4) if (!q || S.seats[q].chips >= 10) return q;
+    S.seats[1] = otur();
+    return 1;
+  }
+  /* who: atan, kars: karşı, sira: zar şu an kimde. yan: 1 atandan, -1 karşıdan yana. İlk atanı zar belirler */
+  function fresh() {
+    const S = { phase: 'bet', bet: 0, last: 0, who: Ortak.rnd(4), kars: 0, sira: 0, yan: 1, dice: [6, 5], rolls: 0, won: null, past: [], seats: [null, otur(), otur(), otur()], seri: 0, net: 0, haber: '' };
+    S.sira = S.who; S.kars = siradaki(S, S.who);
+    hazirla(S);
+    return S;
+  }
+  /* Zarı atan iki kişi kendine koyar */
+  const zorunlu = (S, p) => p === S.who ? 1 : p === S.kars ? -1 : 0;
+
+  /* Yeni el: kalkan gider, boş yere biri oturabilir, bilgisayarlar bahsini koyar */
+  function hazirla(S) {
+    const h = [];
+    for (const p of [1, 2, 3]) {
+      const k = S.seats[p];
+      if (k.here && !zorunlu(S, p) && (k.left <= 0 || k.chips < 10)) { S.seats[p] = { here: false, chips: 0, bet: 0, son: 0 }; h.push(`${p} kalktı`); }
+      else if (!k.here && Ortak.rnd(3) === 0) { S.seats[p] = otur(); h.push(`${p} oturdu`); }
+    }
+    for (const p of [1, 2, 3]) {
+      const k = S.seats[p];
+      k.son = 0;
+      if (!k.here) continue;
+      k.bet = Math.min(Math.floor(k.chips / 10) * 10, k.taban * (1 + Ortak.rnd(3)));
+      k.yan = zorunlu(S, p) || (Ortak.rnd(2) ? 1 : -1);
+    }
+    S.yan = zorunlu(S, 0) || S.yan;
+    S.phase = 'bet'; S.haber = h.join(', ');
+  }
+  function start(S) { S.phase = 'roll'; S.rolls = 0; S.won = null; S.last = S.bet; S.sira = S.who; }
   function roll(S, a, b) {
-    const r = judge(a, b);
-    S.dice = [a, b]; S.thrown = true; S.rolls++;
-    if (!r) return 0;
-    S.won = (r > 0) === (S.who === 0);
+    const r = judge(a, b), ilk = S.sira === S.who;
+    S.dice = [a, b]; S.rolls++; S.atti = S.sira;
+    if (!r) { S.sira = ilk ? S.kars : S.who; return 0; }
+    const y = ilk ? r : -r;
+    S.won = y === S.yan;
     const back = S.won ? S.bet * 2 : 0;
-    if (r < 0) S.who = 1 - S.who;
-    S.past = [S.won ? 1 : 0, ...S.past].slice(0, 12); S.phase = 'end'; S.bet = 0;
+    S.net = S.won ? S.bet : -S.bet;
+    S.seri = S.won ? Math.max(0, S.seri) + 1 : Math.min(0, S.seri) - 1;
+    for (const p of [1, 2, 3]) { const k = S.seats[p]; if (k.here) { k.son = y === k.yan ? k.bet : -k.bet; k.chips += k.son; k.left--; } }
+    S.past = [{ z: [a, b], r: S.won ? 1 : -1 }, ...S.past].slice(0, 8); S.phase = 'end'; S.bet = 0; S.y = y;
+    S.degisti = y < 0 && a + b !== (ilk ? 3 : 11);
+    /* Fişi biten atan yerinde kalamaz */
+    if (S.who && S.seats[S.who].chips < 10) S.degisti = true;
+    if (S.degisti) { S.who = S.kars; S.kars = siradaki(S, S.who); }
+    else if (S.kars && S.seats[S.kars].chips < 10) S.kars = siradaki(S, S.kars) === S.who ? siradaki(S, S.who) : siradaki(S, S.kars);
+    S.sira = S.who;
     return back;
   }
-  return { WIN, LOSE, judge, fresh, start, roll };
+  return { WIN, LOSE, judge, fresh, hazirla, zorunlu, start, roll };
 })();

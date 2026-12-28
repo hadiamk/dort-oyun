@@ -177,5 +177,5 @@ const HoldemKural = (() => {
     if (o.raise && S.raises < 2 && luck < st.bluff * .5 && risk < .2) return ['raise', size()];
     return ['fold'];
   }
-  return { N, EVERY, match, deal, options, act, street, pots, pot, inHand, title, solve, rate, equity, ai };
+  return { N, EVERY, NAME, match, deal, options, act, advance, after, pay, street, pots, pot, inHand, title, solve, rate, equity, ai };
 })();

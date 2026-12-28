@@ -5,15 +5,7 @@ const Okey = (() => {
   const $ = id => document.getElementById(id);
   const { wait } = Ortak;
   const kayit = Ortak.store('dort-oyun.okey', d => Array.isArray(d.hands) && d.hands.length === 4 && Array.isArray(d.stock) && Array.isArray(d.melds) && Array.isArray(d.rack) && [27, SLOTS].includes(d.rack.length));
-  /* Masanın beş görünümü; üstteki düğme sırayla değiştirir */
-  const TEMA = ['Klasik', 'Geniş', 'Yuvarlak', 'Kahve', 'Beyaz'];
-  const tema = Ortak.store('dort-oyun.okey-gorunum', d => Number.isInteger(d.n) && d.n >= 0 && d.n < TEMA.length);
-  function giydir(n) {
-    root.dataset.tema = n + 1; sigdir();
-    gorunum.textContent = `${n + 1}/${TEMA.length} ${TEMA[n]}`;
-    gorunum.setAttribute('aria-label', `Görünüm: ${TEMA[n]}. Sonrakine geç`);
-  }
-  let gorunum, root, tool, S = null, run = 0, setup = false, pick = null, warn = null, note = '', give = null, drag = null, fresh = null, atilan = -1, puan = false, kac = 7;
+  let root, tool, S = null, run = 0, setup = false, pick = null, warn = null, note = '', give = null, drag = null, fresh = null, atilan = -1, puan = false, kac = 7;
 
   function yukle() {
     const d = kayit.load();
@@ -62,8 +54,8 @@ const Okey = (() => {
   /* Yerdeki perlerin hepsi kaydırmadan görünsün: sığmadıkça taşlar küçülür, önce alttaki yuvarlaklar kalkar */
   function sigdir() {
     const el = $('ok-melds');
-    const hep = root.dataset.tema === '2', kucul = [1, .95, .9, .85, .8, .75, .7, .65, .6, .55];
-    for (const [genis, k, sik] of [...(hep ? [] : [[0, 1, 0], [0, .9, 0]]), [1, 1, 0], [1, .9, 0], ...kucul.map(k => [1, k, 1])]) {
+    const kucul = [1, .95, .9, .85, .8, .75, .7, .65, .6, .55];
+    for (const [genis, k, sik] of [[0, 1, 0], [0, .9, 0], [1, 1, 0], [1, .9, 0], ...kucul.map(k => [1, k, 1])]) {
       $('ok-masa').classList.toggle('genis', !!genis);
       el.style.setProperty('--k', k); el.classList.toggle('sik', !!sik);
       if (el.scrollHeight <= el.clientHeight + 1) return;
@@ -335,8 +327,6 @@ const Okey = (() => {
         <div id="ok-tablo"><h2>Puan durumu</h2><p id="ok-kacinci"></p><div class="kaydir"><table id="ok-dokum"></table></div><button type="button" id="ok-kapat">Kapat</button></div>
         <div id="ok-end"><h2 id="ok-title"></h2><p id="ok-how"></p><table id="ok-score"></table><button type="button" id="ok-next"></button></div>
       </div></div>`;
-    gorunum = Ortak.tool('', () => { const n = ((tema.load()?.n ?? 0) + 1) % TEMA.length; tema.save({ n }); giydir(n); });
-    giydir(tema.load()?.n ?? 0);
     tool = Ortak.tool('Yeni maç', () => { run++; S = yukle() || S; puan = false; note = ''; setup = true; draw(); });
     $('ok-masa').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !root.dataset.moved) press(b.dataset.do); });
     $('ok-bar').addEventListener('click', e => {
@@ -367,9 +357,9 @@ const Okey = (() => {
       S = yukle(); puan = false; pick = null; warn = null; note = '';
       setup = !S;
       if (!S) { S = { ...K.match(false), rack: Array(SLOTS).fill(null), sort: 's', fake: true }; arrange('s'); }
-      $('back').parentElement.append(gorunum, tool);
+      $('back').parentElement.append(tool);
       go();
     },
-    close() { run++; drag?.g?.remove(); drag = null; root.classList.remove('tasiyor', 'aliyor'); tool.remove(); gorunum.remove(); root.hidden = true; }
+    close() { run++; drag?.g?.remove(); drag = null; root.classList.remove('tasiyor', 'aliyor'); tool.remove(); root.hidden = true; }
   };
 })();

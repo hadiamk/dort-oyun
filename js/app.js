@@ -9,6 +9,7 @@
     'soliter':       { play: Soliter, el: 'sl' },
     'blackjack':     { play: Blackjack, el: 'bj' },
     'texas-holdem':  { play: Holdem, el: 'hd' },
+    'turk-pokeri':   { play: Turk, el: 'tp' },
     'kilic':         { play: Kilic, el: 'kl' },
     'barbut':        { play: Barbut, el: 'bb' },
     'sudoku':        { play: Sudoku, el: 'sd' }

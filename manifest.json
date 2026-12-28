@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Oyun Salonu",
   "short_name": "Oyun Salonu",
-  "description": "On klasik oyun, tek kişilik ve internetsiz",
+  "description": "On bir klasik oyun, tek kişilik ve internetsiz",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

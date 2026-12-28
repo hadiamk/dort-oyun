@@ -59,7 +59,9 @@ const Ortak = (() => {
     const l = list.filter(x => x !== sonLaf);
     return sonLaf = (l.length ? l : list)[rnd(l.length || list.length)];
   }
-  return { rnd, shuffle, wait, store, kasa, tool, fis, fisler, zar, laf };
+  /* Masaya oturan bilgisayar oyuncu: fişi, alışılmış bahsi ve kaç el kalacağı */
+  const otur = () => ({ here: true, chips: 100 * (5 + rnd(26)), taban: 10 * (1 + rnd(10)), left: 4 + rnd(12), bet: 0 });
+  return { otur, rnd, shuffle, wait, store, kasa, tool, fis, fisler, zar, laf };
 })();
 
 /* İskambil kartı: 0-51, seri = c/13, güç = c%13 (0 ikili, 12 as) */

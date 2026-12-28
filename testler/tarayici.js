@@ -3,7 +3,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const { chromium, devices } = require('playwright');
 const { KOK } = require('./yukle'), resim = process.argv[2];
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': 'ok', soliter: 'sl', blackjack: 'bj', 'texas-holdem': 'hd', kilic: 'kl', barbut: 'bb', sudoku: 'sd' };
+const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': 'ok', soliter: 'sl', blackjack: 'bj', 'texas-holdem': 'hd', 'turk-pokeri': 'tp', kilic: 'kl', barbut: 'bb', sudoku: 'sd' };
 
 (async () => {
   const sunucu = http.createServer((q, r) => {
@@ -146,13 +146,19 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       await c.close();
     };
     const masa = async cihaz => {
-      const { c, p, cek } = await ac(cihaz); await p.goto(adres + '#barbut');
-      assert.match(await p.textContent("#bb-laf"), /abi|alışverişler/); await p.click('#bb-chips [data-n="100"]'); await p.click('#bb-dice');
-      const atis = await p.textContent('#bb-laf'); assert.match(atis, /abi/); await cek('barbut-atis');
-      await p.waitForFunction(x => document.getElementById('bb-laf').textContent !== x, atis); await cek('barbut-laf');
-      await p.goto(adres + '#kilic'); await p.click('#kl-shut'); await p.click('#kl-ranks [data-r="5"]'); await p.click('#kl-chips [data-n="100"]'); await cek('kilic-laf');
-      await p.click('#kl-go'); await p.waitForTimeout(700); await cek('kilic-acik'); await p.evaluate(() => document.querySelector('#kl-fast button').click()); /* el ilk kartta bitmiş olabilir */
-      await p.waitForFunction(() => /kazandın|kaybettin/.test(document.getElementById('kl-msg').textContent)); await cek('kilic-son');
+      const { c, p, cek } = await ac(cihaz); await p.goto(adres);
+      await p.evaluate(() => { const S = BarbutKural.fresh(); S.who = 0; S.sira = 0; S.kars = 1; BarbutKural.hazirla(S); localStorage.setItem('dort-oyun.barbut', JSON.stringify(S)); }); await p.goto(adres + '#barbut');
+      assert.match(await p.textContent('#bb-laf'), /abi|alışverişler/); await p.click('#bb-chips [data-n="100"]'); await p.click('#bb-dice');
+      const atis = await p.textContent('#bb-laf'); assert.match(atis, /abi/);
+      await p.waitForFunction(x => document.getElementById('bb-laf').textContent !== x, atis);
+      await p.goto(adres + '#kilic'); await p.click('#kl-shut'); await cek('kl-bos'); await p.click('#kl-ranks [data-r="5"]'); await p.click('#kl-chips [data-n="100"]');
+      await p.click('#kl-go'); await p.waitForTimeout(1700); await cek('kl-acik'); await p.evaluate(() => document.querySelector('#kl-fast button').click()); /* el ilk kartta bitmiş olabilir */
+      const bitti = () => p.waitForFunction(() => document.getElementById('kl-go').textContent === 'Yeni el' && !document.getElementById('kl-bet').hidden); await bitti(); await cek('kl-son');
+      const fis = () => p.evaluate(() => JSON.parse(localStorage.getItem('dort-oyun.kasa')).chips), once = await fis();
+      await p.click('#kl-go'); await p.click('#kl-rol [data-k="1"]'); await cek('kl-kasa'); await p.click('#kl-go'); await p.evaluate(() => document.querySelector('#kl-fast button').click()); await bitti(); await cek('kl-kasason');
+      assert.equal(await fis() - once, await p.evaluate(() => JSON.parse(localStorage.getItem('dort-oyun.kilic')).net));
+      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#kl button')].filter(x => x.offsetParent && x.getBoundingClientRect().bottom > innerHeight + 1).map(x => x.id || x.textContent)), [], `${cihaz} kılıç`);
+      await p.click('#kl-go'); await p.click('#kl-rol [data-k="0"]'); await cek('kl-yeni'); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#kl button')].filter(x => x.offsetParent && x.getBoundingClientRect().bottom > innerHeight + 1).map(x => x.id || x.textContent)), [], `${cihaz} kılıç oyuncu`);
       for (const [oyun, dugme] of [['batak', '[data-mode=ihale]'], ['texas-holdem', '#hd-dialog button']]) { await p.goto(adres + '#' + oyun); await p.locator(dugme).first().click(); await p.waitForTimeout(500); await cek(oyun + '-oyun'); }
       await c.close();
     };
@@ -183,7 +189,28 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
         S.phase = 'play'; S.turn = 0; S.at = 1; S.dealer = [9, 5]; [4, 4, 2, 3].forEach((n, p) => S.seats[p] = { here: true, chips: 500, taban: 10, left: 3, bet: 100, hands: h(n, p > 0) }); localStorage.setItem('dort-oyun.blackjack', JSON.stringify(S)); });
       await c.close();
     };
-    /* 101'in beş görünümü: aynı masa, iki rakip açmış, sıra bende */
+    /* Türk pokeri: kart değiştirme ve kapanış; Barbut: zar başkasındayken taraf seçme */
+    const poker = async cihaz => {
+      const { c, p, cek, tasma } = await ac(cihaz);
+      const sigar = async (kok, ad) => { await cek(ad); await tasma(ad); assert.deepEqual(await p.evaluate(kok => { const k = [...document.querySelectorAll(kok + '>:not(.pencere)')].filter(x => x.offsetParent), o = []; k.slice(1).forEach((x, i) => { if (x.getBoundingClientRect().top < k[i].getBoundingClientRect().bottom - 1) o.push(x.id); });
+        for (const x of document.querySelectorAll(kok + ' button')) if (x.offsetParent && (x.getBoundingClientRect().bottom > innerHeight + 1 || x.scrollWidth > x.clientWidth + 1)) o.push('düğme ' + (x.id || x.textContent)); for (const x of document.querySelectorAll(kok + '-seats>*')) if (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1) o.push('koltuk ' + x.id); return o; }, kok), [], `${cihaz} ${ad}`); };
+      await p.goto(adres + '#turk-pokeri'); await cek('tp-basla'); await p.click('#tp-start'); await sigar('#tp', 'tp-oyun');
+      const kur = async f => { await p.evaluate(f); await p.reload(); await p.waitForSelector('#tp:not([hidden])'); };
+      await kur(() => { for (;;) { const S = TurkKural.match(); let n = 0; while (S.phase !== 'end' && n++ < 80 && !(S.turn === 0 && S.phase === 'degis')) { if (S.phase === 'street') TurkKural.street(S); else if (S.phase === 'degis') TurkKural.degis(S, TurkKural.birak(S.cards[S.turn])); else TurkKural.act(S, ...(S.turn ? TurkKural.ai(S) : ['call'])); } if (S.phase === 'degis') { localStorage.setItem('dort-oyun.turk', JSON.stringify(S)); return; } } });
+      for (const i of [1, 3, 5]) await p.click(`#tp-hand button:nth-child(${i})`); await p.waitForTimeout(200);
+      assert.equal(await p.textContent('#tp-degis'), '3 kart değiştir'); await sigar('#tp', 'tp-degis');
+      const once = await p.$$eval('#tp-hand button', x => x.map(b => b.dataset.c)); await p.click('#tp-degis');
+      const sonra = await p.$$eval('#tp-hand button', x => x.map(b => b.dataset.c)); assert.equal(sonra.length, 5); assert.equal(sonra.filter(x => once.includes(x)).length, 2);
+      for (let i = 0; i < 30 && !/Sonraki|Sonucu/.test(await p.textContent('#tp-next')); i++) { if (await p.isEnabled('#tp-call') && await p.isVisible('#tp-call')) await p.click('#tp-call'); else if (await p.isVisible('#tp-next') && await p.isEnabled('#tp-next')) await p.click('#tp-next'); await p.waitForTimeout(250); }
+      await p.waitForFunction(() => /aldı/.test(document.getElementById('tp-msg').textContent)); await sigar('#tp', 'tp-son');
+      await p.goto(adres + '#barbut'); await p.waitForSelector('#bb:not([hidden])'); await sigar('#bb', 'bb-bos');
+      await p.evaluate(() => { const S = BarbutKural.fresh(); S.who = S.sira = 2; S.kars = 3; BarbutKural.hazirla(S); S.past = [[6, 6, 1], [2, 1, -1], [5, 6, 1], [4, 4, -1], [3, 3, 1], [1, 1, -1], [2, 2, -1], [5, 5, 1]].map(([a, b, r]) => ({ z: [a, b], r })); S.seri = 3; localStorage.setItem('dort-oyun.barbut', JSON.stringify(S)); }); await p.reload(); await p.waitForSelector('#bb:not([hidden])');
+      await p.click('#bb-yan [data-y="-1"]'); await p.click('#bb-chips [data-n="50"]'); await sigar('#bb', 'bb-karsi'); await p.click('#bb-go'); await p.waitForTimeout(330); await cek('bb-atis');
+      await p.waitForFunction(() => /kazandın|kaybettin/.test(document.getElementById('bb-msg').textContent)); await sigar('#bb', 'bb-son');
+      const r = await p.evaluate(() => { const S = JSON.parse(localStorage.getItem('dort-oyun.barbut')); return [S.y, S.net, JSON.parse(localStorage.getItem('dort-oyun.kasa')).chips]; }); assert.equal(r[1], r[0] < 0 ? 50 : -50); assert.equal(r[2], 1000 + r[1]);
+      await c.close();
+    };
+    /* 101 masası, iki rakip açmış, sıra bende */
     const gorunum = async cihaz => {
       const { c, p, cek, tasma } = await ac(cihaz); await p.goto(adres);
       await p.evaluate(() => {
@@ -196,16 +223,14 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       });
       await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])'); await p.click('[data-sort=s]');
       assert.ok(await p.locator('#ok-rack .islek').count() > 0, 'açmadan da işlek taş görünmeli');
-      for (let i = 1; i <= 5; i++) {
-        assert.equal(await p.getAttribute('#ok', 'data-tema'), String(i)); await p.waitForTimeout(80); await cek('gorunum' + i); await tasma('görünüm ' + i);
+      for (let i = 1; i <= 1; i++) { await cek('gorunum' + i); await tasma('görünüm ' + i);
         /* Masadaki hiçbir parça masanın dışına ya da birbirinin üstüne binmez */
         const sorun = await p.evaluate(() => { const k = ['ok-d2', 'ok-p2', 'ok-d1', 'ok-p3', 'ok-melds', 'ok-p1', 'ok-take', 'ok-orta', 'ok-mine'].map(id => [id, document.getElementById(id).getBoundingClientRect()]), o = [];
           k.forEach(([a, x], i) => k.slice(i + 1).forEach(([b, y]) => { if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 3 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 3) o.push(a + '/' + b); }));
           if (document.getElementById('ok-bar').getBoundingClientRect().bottom > innerHeight) o.push('düğmeler ekran altında'); return o; });
         assert.deepEqual(sorun, [], `${cihaz} görünüm ${i}`);
-        await p.click('.arac[aria-label^=Görünüm]');
       }
-      /* Yer tıka basa dolu: beş görünümde de bütün taşlar kaydırmadan görünür */
+      /* Yer tıka basa dolu: bütün taşlar kaydırmadan görünür */
       await p.evaluate(() => {
         const S = JSON.parse(localStorage.getItem('dort-oyun.okey')), t = (c, n, x) => (c * 13 + n - 1) * 2 + x;
         S.ok = { c: 0, n: 13 }; S.melds = []; S.must = null;
@@ -214,16 +239,14 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
         S.hands[0] = [t(3, 13, 0), t(3, 12, 0)]; S.rack = Array(30).fill(null); S.rack[0] = S.hands[0][0]; S.rack[1] = S.hands[0][1]; localStorage.setItem('dort-oyun.okey', JSON.stringify(S));
       });
       await p.reload(); await p.waitForSelector('#ok:not([hidden])');
-      for (let i = 1; i <= 5; i++) {
+      for (let i = 1; i <= 1; i++) {
         const d = await p.evaluate(() => { const k = document.getElementById('ok-melds').getBoundingClientRect(), x = [...document.querySelectorAll('.per .tas')].map(e => e.getBoundingClientRect()); return { disarda: x.filter(r => r.top < k.top - 1 || r.bottom > k.bottom + 1 || r.left < k.left - 1 || r.right > k.right + 1).length, en: x[0].width }; });
         await cek('dolu' + i); assert.equal(d.disarda, 0, `${cihaz} görünüm ${i}: ${d.disarda} taş görünmüyor`);
-        await p.click('.arac[aria-label^=Görünüm]');
       }
-      await p.click('.arac[aria-label^=Görünüm]'); await p.reload(); assert.equal(await p.getAttribute('#ok', 'data-tema'), '2');
       await c.close();
     };
     /* Parçalar birbirinden bağımsızdır, birlikte koşar */
-    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, soliter, tavla, masa, gorunum, blackjack].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
+    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, soliter, tavla, masa, gorunum, blackjack, poker].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
     assert.deepEqual(hata, []);
   } finally { await b.close(); sunucu.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
