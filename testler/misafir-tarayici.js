@@ -40,7 +40,7 @@ const oyna = ([ad, ev]) => {
     return s < .1 ? bas(`#${k}-fold`) || bas(`#${k}-call`) : s < .2 ? bas(`#${k}-up`) || bas(`#${k}-call`) : bas(`#${k}-call`);
   }
   if (ad === 'kilic') return bas('#kl-refill button') || (s < .3 && bas('#kl-ranks button')) || (s < .5 && bas('#kl-chips [data-n="10"]')) || (ev && s < .7 && bas('#kl-rol button')) || (ev && bas('#kl-fast button')) || (ev && bas('#kl-go'));
-  if (ad === 'barbut') return bas('#bb-refill button') || (g('#bb-hepsi button').length && (g('#bb-hepsi [aria-pressed=true]').length < 4 ? bas('#bb-hepsi button:not([aria-pressed=true])') : bas('#bb-tamam'))) || (s < .4 && bas('#bb-chips [data-n="10"]')) || (s < .5 && bas('#bb-yan button')) || bas('#bb-go');
+  if (ad === 'barbut') return bas('#bb-refill button') || (g('#bb-hepsi button').length && (g('#bb-hepsi [aria-pressed=true]').length < 4 ? bas('#bb-hepsi button:not([aria-pressed=true])') : bas('#bb-tamam'))) || (s < .4 && bas('#bb-chips [data-n="10"]')) || (s < .5 && g('#bb-yan button').length && bas('#bb-yan button')) || bas('#bb-go');
   if (ad === 'sudoku') return (ev && bas('#sd-setup [data-lv]')) || (bas('#sd-grid button, [data-c]') && s < .5 ? bas('[data-d]') : bas('#sd-hint'));
 };
 
@@ -56,7 +56,7 @@ const BAK = {
 /* Bu kadar oynanınca oyun yürüyor sayılır */
 const YETER = {
   tavla: (v, h) => v.score[0] + v.score[1] >= 1 && h.at > 8 && h.oyna > 8, batak: (v, h) => v.no >= 3 && h.kart > 14, 'okey-101': (v, h) => v.no >= 2 && h.at > 5,
-  blackjack: (v, h) => h.koy > 5 && h.stand + h.hit > 3, 'texas-holdem': (v, h) => v.no > 5 && h.call > 4, 'turk-pokeri': (v, h) => v.no > 5 && h.degis > 1, kilic: (v, h) => h.kart > 4 && v.past.length > 3, barbut: (v, h) => h.zar > 3 && h.sec > 3 && v.past.length > 3, sudoku: (v, h) => h.yaz > 5
+  blackjack: (v, h) => h.koy > 5 && h.stand + h.hit > 3, 'texas-holdem': (v, h) => v.no > 5 && h.call > 4, 'turk-pokeri': (v, h) => v.no > 5 && h.degis > 1, kilic: (v, h) => h.kart > 4 && v.past.length > 3, barbut: (v, h) => h.zar > 3 && h.sec > 3 && v.past.length > 3 && v.tip === 'iki', 'barbut-klasik': (v, h) => h.zar > 3 && h.yan > 0 && v.past.length > 3 && v.tip === 'klasik', sudoku: (v, h) => h.yaz > 5
 };
 
 (async () => {
@@ -90,7 +90,7 @@ const YETER = {
   };
   const kur = async p => { await p.goto(adres); await p.click('#menu [data-oda]'); await p.click('[data-is=kur]'); const k = (await p.textContent('.oda-kod')).trim(); await p.waitForFunction(() => Oda.rol === 'ev'); return k; };
 
-  const mac = async ad => {
+  const mac = async (is, ad = is.replace('-klasik', '')) => {
     const son = { v: null, i: null, g: [] }, h = new Proxy({}, { get: (o, k) => o[k] ?? 0 });
     const ev = await telefon(`${ad} sahip`, 'iPhone 13');
     const mi = await telefon(`${ad} misafir`, 'iPhone SE', m => {
@@ -106,14 +106,15 @@ const YETER = {
     await ev.p.waitForFunction(() => Oda.konuklar.length === 1);
     if (ad === 'tavla') await mi.cek('misafir-bekler');
     await ev.p.click(`.game[href="#${ad}"]`);
+    if (is === 'barbut-klasik') { await ev.p.click('#bb-tamam'); await ev.p.click('#bb-tip [data-tip=klasik]'); await mi.p.waitForSelector('#bb-p1:not([hidden])'); }
     const t0 = Date.now();
     let cekildi = false;
-    while (!(son.v && YETER[ad](son.v, h))) {
+    while (!(son.v && YETER[is](son.v, h))) {
       assert.ok(Date.now() - t0 < 80000, `${ad} takıldı: ${JSON.stringify(son.v)?.slice(0, 600)} hamle: ${JSON.stringify(h)} sahip: ${await ev.p.evaluate(() => document.getElementById('game').innerText.slice(0, 300))}`);
       await Promise.all([ev.p.evaluate(oyna, [ad, true]), mi.p.evaluate(oyna, [ad, false])]);
       await ev.p.waitForTimeout(25);
       if (!cekildi && son.v && Object.keys(h).length && Date.now() - t0 > 1500) {
-        cekildi = true; await Promise.all([ev.cek(`${ad}-sahip`), mi.cek(`${ad}-misafir`)]);
+        cekildi = true; await Promise.all([ev.cek(`${is}-sahip`), mi.cek(`${is}-misafir`)]);
         for (const x of [ev, mi]) assert.ok(await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${ad}: yana taşma`);
       }
     }
@@ -161,7 +162,7 @@ const YETER = {
     assert.ok(await ev.p.evaluate(() => Oda.konuklar[0].fis) >= 1400);
     await ev.p.click('#back'); await ev.p.click('.game[href="#blackjack"]'); await m[0].p.waitForSelector('#bj:not([hidden])');
     await ver(1000); await m[0].p.waitForFunction(() => /2\.000/.test(document.getElementById('bj-bank').textContent));
-    await ev.p.click('#back'); await ev.p.click('.game[href="#barbut"]'); await m[0].p.waitForFunction(() => /2\.000/.test(document.getElementById('bb-bank')?.textContent));
+    await ev.p.click('#back'); await ev.p.click('.game[href="#barbut"]'); await m[0].p.waitForFunction(() => /2\.000/.test(document.getElementById('bb-bank')?.textContent)); assert.ok(await ev.p.isHidden('#bb-tip') && await m[0].p.isVisible('#bb-p3') && /Kazandırır/.test(await m[0].p.textContent('#bb-list')), 'kalabalık masada klasik barbut açılmadı');
     await ev.p.click('#back'); await ev.p.click('.game[href="#batak"]'); await ev.p.click('[data-mode=ihale]');
     for (const x of m.slice(0, 3)) await x.p.waitForSelector('#bt:not([hidden])');
     await m[3].p.waitForFunction(() => /boş yer yok/.test(document.getElementById('oda-durum').textContent));
