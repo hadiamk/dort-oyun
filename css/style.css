@@ -362,6 +362,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 /* Kapalı taş: okey ve deste */
 .sirt{background:radial-gradient(circle at 50% 45%,#0000 52%,#b99a5b66 54%,#0000 60%),linear-gradient(#efe0ba,#dcc692)}
 .sirt .yildiz{height:auto;color:#b0843a;font-size:.8em;line-height:1}
+.sirt u{position:absolute;right:2px;bottom:2px;min-width:1.5em;padding:1px 2px;border-radius:4px;background:#22120a;color:#ffd84a;font-size:.5em;line-height:1.15;text-align:center;text-decoration:none}
 .per .tas,.atik .tas,#ok-orta .tas{flex:none}
 #ok-melds{overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px 7px;align-content:flex-start;padding:7px 6px;border-radius:10px;background:#0002;box-shadow:inset 0 0 0 1.500px #e3b95b55}
 #ok-melds>p{margin:auto;text-align:center;font-size:16px;opacity:.95}#ok-melds>p b{color:#ffd84a;font-size:20px}

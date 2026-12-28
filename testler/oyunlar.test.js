@@ -198,3 +198,18 @@ test('Tavla: iki kat kararı ve toplama anı', () => {
   assert.ok(K.toplama(iyi, kotu)); assert.ok(!K.toplama(bas, bas));
   assert.ok(!K.toplama(dizi({ 6: 15 }), dizi({ 25: 1, 1: 14 })), 'kırık pul varken karşılaşma sürer');
 });
+
+test('101 Okey: elle dizilen perde okey sayılır ve o dizi açılır', () => {
+  const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural'), ok = { c: 0, n: 5 }, t = (c, n, k = 0) => (c * 13 + n - 1) * 2 + k, o = t(0, 5), _ = null;
+  const toplam = r => K.dizili(r, ok).sum;
+  assert.equal(toplam([t(1, 12), t(1, 13), o]), 36); assert.equal(toplam([o, t(1, 12), t(1, 13)]), 36); assert.equal(toplam([t(1, 10), o, t(1, 12)]), 33);
+  assert.equal(toplam([t(1, 13), t(2, 13), o]), 39); assert.equal(toplam([t(1, 13), o, o + 1]), 39); assert.equal(toplam([t(1, 12), t(1, 11), o]), 33);
+  assert.equal(toplam([t(1, 12), t(1, 13), _, o]), 0); assert.equal(toplam([t(1, 4), t(2, 4), t(1, 4, 1)]), 0); assert.equal(toplam([t(0, 4), 104, t(0, 6)]), 15);
+  assert.equal(toplam([t(1, 1), t(2, 1), t(3, 1), t(2, 7), t(2, 8), t(2, 9)]), 27);
+  for (let i = 0; i < 200; i++) { const S = K.match(false), r = K.solve(S.hands[0], S.ok); assert.equal(K.dizili(r.melds.flatMap(m => [...m.ids, _]), S.ok).sum, r.sum); }
+  /* 36 + 39 + 30: kendi dizdiğiyle açar */
+  const S = K.match(false), elle = [[t(1, 12), t(1, 13), o], [t(1, 13, 1), t(2, 13), t(3, 13)], [t(2, 9), t(2, 10), t(2, 11)]], fazla = [t(3, 1), t(0, 2), t(1, 7)];
+  Object.assign(S, { ok, turn: 0, phase: 'play', must: null }); S.hands[0] = [...elle.flat(), ...fazla];
+  const e = K.offer(S, 0, 's', K.dizili(elle.flatMap(m => [...m, _]), ok).melds);
+  assert.equal(e.sum, 105); assert.ok(e.melds.some(m => m.ids.includes(o)));
+});

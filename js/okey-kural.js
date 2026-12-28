@@ -74,6 +74,42 @@ const OkeyKural = (() => {
   }
   const value = m => m.t === 'run' ? m.ids.reduce((s, _, i) => s + m.s + i, 0) : m.t === 'grp' ? m.n * m.ids.length : 0;
 
+  /* Yan yana dizilmiş taşlar per mi; okey eksik taşın yerine geçer. İki türlü okunabiliyorsa değerlisi alınır */
+  function per(ids, ok) {
+    const f = ids.map(i => face(i, ok)), g = f.filter(Boolean), out = [];
+    if (ids.length < 3 || !g.length) return null;
+    if (ids.length < 5 && g.every(x => x.n === g[0].n) && new Set(g.map(x => x.c)).size === g.length) out.push({ t: 'grp', n: g[0].n, ids });
+    for (const ters of [false, true]) {
+      const h = ters ? ids.slice().reverse() : ids, x = h.map(id => face(id, ok)), k = x.findIndex(Boolean), c = x[k].c, bas = x[k].n - k;
+      if (ids.length > 13 || !x.every((y, i) => !y || (y.c === c && y.n === bas + i))) continue;
+      /* 12-13'ün sağındaki okey 14 olamaz, 11 sayılır; 1'in solundaki de sona geçer */
+      const s = Math.max(1, Math.min(bas, 14 - ids.length)), son = x.reduce((e, y, i) => y ? i : e, 0), dis = [...h.slice(0, k), ...h.slice(son + 1)], on = x[k].n - s;
+      out.push({ t: 'run', c, s, ids: [...dis.slice(0, on), ...h.slice(k, son + 1), ...dis.slice(on)] });
+    }
+    return out.sort((a, b) => value(b) - value(a))[0] ?? null;
+  }
+  /* Istakada oyuncunun kendi dizdiği perler: boşlukla ayrılan her sıra en yüksek toplamı verecek biçimde bölünür */
+  function dizili(rack, ok) {
+    const melds = [];
+    for (let i = 0; i < rack.length;) {
+      if (rack[i] === null) { i++; continue; }
+      let j = i;
+      while (j < rack.length && rack[j] !== null) j++;
+      const sira = rack.slice(i, j), en = Array(sira.length + 1).fill(null);
+      en[sira.length] = { v: 0, m: [] };
+      for (let a = sira.length - 1; a >= 0; a--) {
+        en[a] = en[a + 1];
+        for (let b = a + 3; b <= sira.length && b - a < 14; b++) {
+          const m = per(sira.slice(a, b), ok);
+          if (m && en[b].v + value(m) > en[a].v) en[a] = { v: en[b].v + value(m), m: [m, ...en[b].m] };
+        }
+      }
+      melds.push(...en[0].m);
+      i = j;
+    }
+    return { melds, sum: melds.reduce((s, m) => s + value(m), 0) };
+  }
+
   function pairs(ids, ok) {
     const same = new Map(), wild = [], out = [];
     for (const id of ids) {
@@ -109,11 +145,13 @@ const OkeyKural = (() => {
 
   const need = S => ({ s: S.kat ? S.minS : 101, p: S.kat ? S.minP : 5 });
 
-  /* Oyuncunun şimdi yere indirebileceği perler: {kind, melds, sum} ya da null */
-  function offer(S, p, prefer = 's') {
+  /* Oyuncunun şimdi yere indirebileceği perler: {kind, melds, sum} ya da null.
+     elle: oyuncunun kendi dizdiği perler; yetiyorsa onlar iner */
+  function offer(S, p, prefer = 's', elle = null) {
     const h = S.hands[p], n = need(S), must = S.turn === p ? S.must : null;
-    const series = () => {
-      const r = solve(h, S.ok, must), melds = trim(r.melds, h, must), sum = melds.reduce((a, m) => a + value(m), 0);
+    const series = () => (elle?.length && seri(elle)) || seri(solve(h, S.ok, must).melds);
+    const seri = liste => {
+      const melds = trim(liste, h, must), sum = melds.reduce((a, m) => a + value(m), 0);
       if (!melds.length || (must !== null && !melds.some(m => m.ids.includes(must)))) return null;
       return S.opened[p] === 's' || sum >= n.s ? { kind: 's', melds, sum } : null;
     };
@@ -239,5 +277,5 @@ const OkeyKural = (() => {
     const id = aiDiscard(S), fine = discard(S, id);
     yield { a: 'discard', id, fine };
   }
-  return { print, face, worth, match, deal, solve, pairs, value, need, offer, canAdd, spot, live, draw, canTake, take, giveBack, lay, add, discard, ai, left };
+  return { print, face, worth, match, deal, solve, per, dizili, pairs, value, need, offer, canAdd, spot, live, draw, canTake, take, giveBack, lay, add, discard, ai, left };
 })();

@@ -10,8 +10,10 @@ const Okey = (() => {
   /* Okey masada da ıstakada da kapalı durur; sahte okey yerine geçtiği taşın sayısını gösterir. */
   const okeyMi = id => K.face(id, S.ok) === null;
   const label = id => { if (okeyMi(id)) return 'Okey'; const t = id > 103 ? S.ok : K.print(id); return `${id > 103 ? 'Sahte okey, ' : ''}${SAY[t.c]} ${t.n}`; };
-  const tile = id => { if (okeyMi(id)) return '<i class="yildiz">★</i>'; const t = id > 103 ? S.ok : K.print(id); return `<b class="${INK[t.c]}">${t.n}</b><i class="${INK[t.c]}">${id > 103 ? '◆' : ''}</i>`; };
-  const tas = (id, cls = '') => `<span class="tas${okeyMi(id) ? ' sirt' : ''} ${cls}">${tile(id)}</span>`;
+  /* yerine: okeyin perde yerini tuttuğu sayı */
+  const tile = (id, yerine) => { if (okeyMi(id)) return `<i class="yildiz">★</i>${yerine ? `<u>${yerine}</u>` : ''}`; const t = id > 103 ? S.ok : K.print(id); return `<b class="${INK[t.c]}">${t.n}</b><i class="${INK[t.c]}">${id > 103 ? '◆' : ''}</i>`; };
+  const tas = (id, cls = '', yerine) => `<span class="tas${okeyMi(id) ? ' sirt' : ''} ${cls}">${tile(id, yerine)}</span>`;
+  const sayisi = (m, i) => m.t === 'run' ? m.s + i : m.t === 'grp' ? m.n : 0;
   const sirtlar = n => `<div class="sira-tas" aria-hidden="true">${'<i></i>'.repeat(n)}</div>`;
 
   const save = () => kayit.save(S);
@@ -44,8 +46,9 @@ const Okey = (() => {
     rack();
     const mine = !setup && S.turn === 0, playing = mine && S.phase === 'play', h = S.hands[0];
     if (!h.includes(pick)) pick = null;
-    const best = K.solve(h, S.ok), two = K.pairs(h, S.ok), inSet = new Set((S.sort === 'p' ? two : best.melds).flatMap(m => m.ids));
-    give = playing ? K.offer(S, 0, S.sort) : null;
+    const best = K.solve(h, S.ok), two = K.pairs(h, S.ok), elle = K.dizili(S.rack, S.ok);
+    const inSet = new Map((S.sort === 'p' && !elle.melds.length ? two : elle.melds).flatMap(m => m.ids.map((id, i) => [id, sayisi(m, i)])));
+    give = playing ? K.offer(S, 0, elle.sum >= K.need(S).s ? 's' : S.sort, elle.melds) : null;
     const open = S.opened[0], fits = playing && open && pick !== null && h.length > 1, can = fits && K.live(S, pick), n = K.need(S);
 
     [1, 2, 3].forEach(p => {
@@ -55,7 +58,7 @@ const Okey = (() => {
     });
     /* Herkes sağındaki köşeye atar; sol alttaki köşe 3. oyuncunundur, oradan alınır */
     [1, 2].forEach(p => { const d = S.disc[p].at(-1); $('ok-d' + p).innerHTML = d === undefined ? '<span class="tas bos"></span>' : `<span role="img" aria-label="${WHO[p]} attı: ${label(d)}">${tas(d, atilan === p ? 'dustu' : '')}</span>`; });
-    $('ok-melds').innerHTML = S.melds.length ? S.melds.map((m, i) => `<div class="per${fits && K.canAdd(m, pick, S.ok) ? ' uygun' : ''}" data-m="${i}" role="group" aria-label="${m.ids.map(label).join(', ')}">${m.ids.map(id => tas(id)).join('')}</div>`).join('')
+    $('ok-melds').innerHTML = S.melds.length ? S.melds.map((m, i) => `<div class="per${fits && K.canAdd(m, pick, S.ok) ? ' uygun' : ''}" data-m="${i}" role="group" aria-label="${m.ids.map(label).join(', ')}">${m.ids.map((id, i) => tas(id, '', sayisi(m, i))).join('')}</div>`).join('')
       : `<p>Açmak için<br><b>${n.s}</b> puanlık per<br>ya da <b>${n.p}</b> çift</p>`;
     if (S.melds.length > perler) $('ok-melds').scrollTop = 1e5;
     else if (fits) $('ok-melds').querySelector('.uygun')?.scrollIntoView({ block: 'nearest' });
@@ -74,7 +77,7 @@ const Okey = (() => {
     $('ok-mine').innerHTML = last === undefined ? '<span class="tas bos"></span>' : tas(last);
 
     $('ok-rack').innerHTML = S.rack.map((id, i) => id === null ? `<span class="yuva" data-i="${i}"></span>`
-      : `<button type="button" class="tas${okeyMi(id) ? ' sirt' : ''}${inSet.has(id) ? ' perde' : ''}${id === pick ? ' secili' : ''}${id === S.must ? ' alinan' : ''}${id === fresh ? ' yenitas' : ''}${playing && open && K.live(S, id) ? ' islek' : ''}" data-i="${i}" data-id="${id}" aria-pressed="${id === pick}" aria-label="${label(id)}">${tile(id)}${id === pick && playing && (can || S.must === null) ? `<em>${can ? 'İşle' : warn === id ? 'Yine de at' : 'At'}</em>` : ''}</button>`).join('');
+      : `<button type="button" class="tas${okeyMi(id) ? ' sirt' : ''}${inSet.has(id) ? ' perde' : ''}${id === pick ? ' secili' : ''}${id === S.must ? ' alinan' : ''}${id === fresh ? ' yenitas' : ''}${playing && open && K.live(S, id) ? ' islek' : ''}" data-i="${i}" data-id="${id}" aria-pressed="${id === pick}" aria-label="${label(id)}${okeyMi(id) && inSet.get(id) ? `, ${inSet.get(id)} yerine` : ''}">${tile(id, inSet.get(id))}${id === pick && playing && (can || S.must === null) ? `<em>${can ? 'İşle' : warn === id ? 'Yine de at' : 'At'}</em>` : ''}</button>`).join('');
 
     let msg = note;
     if (!msg) {
@@ -85,7 +88,7 @@ const Okey = (() => {
       else msg = pick === null ? 'Bir taşı sağ alttaki köşeye sürükle, at' : can ? 'İşlemek için taşa bir daha dokun' : 'Atmak için taşa bir daha dokun';
     }
     if ($('ok-msg').textContent !== msg) $('ok-msg').textContent = msg;
-    $('ok-sum').textContent = open ? (open === 's' ? `Açtın. Elinde ${h.length} taş` : `Çift açtın. Elinde ${h.length} taş`) : `Per ${best.sum} / ${n.s}, çift ${two.length} / ${n.p}`;
+    $('ok-sum').textContent = open ? (open === 's' ? `Açtın. Elinde ${h.length} taş` : `Çift açtın. Elinde ${h.length} taş`) : `Per ${elle.sum} / ${n.s}${best.sum > elle.sum ? ` (en çok ${best.sum})` : ''}, çift ${two.length} / ${n.p}`;
     $('ok-pen').textContent = `Ceza ${S.total[0] + (S.gain ? 0 : S.pen[0])}`;
 
     const act = $('ok-open');

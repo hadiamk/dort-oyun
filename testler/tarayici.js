@@ -68,8 +68,18 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
         if (await p.locator('#ok-rack button').count() === 22) if (i) await p.click(t); else await tut(t, '#ok-mine');
         assert.equal(await p.locator('#ok-rack button').count(), 21);
       }
+      /* Elle dizilen okeyli per sayılır, okeyin yerine geçtiği sayı görünür */
+      await sira(); await p.click('#back'); await p.waitForSelector('#menu:not([hidden])');
+      const yedek = await p.evaluate(() => {
+        const eski = localStorage.getItem('dort-oyun.okey'), S = JSON.parse(eski), t = (c, n) => (c * 13 + n - 1) * 2, o = t(S.ok.c, S.ok.n), c = (S.ok.c + 1) % 4;
+        S.hands[0] = [t(c, 12), t(c, 13), o, t((c + 1) % 4, 2)]; S.rack = Array(27).fill(null); S.rack.splice(0, 5, t(c, 12), t(c, 13), null, null, t((c + 1) % 4, 2)); S.rack[26] = o;
+        S.turn = 0; S.phase = 'play'; S.must = null; localStorage.setItem('dort-oyun.okey', JSON.stringify(S)); return eski;
+      });
+      await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])'); assert.match(await p.textContent('#ok-sum'), /Per 0 \/ 101 \(en çok 3[69]\)/);
+      await tut('#ok-rack > :nth-child(27)', '#ok-rack > :nth-child(3)'); assert.match(await p.textContent('#ok-sum'), /Per 36 \/ 101/); assert.equal(await p.textContent('#ok-rack u'), '11'); await cek('okey-per'); await tasma('101 per');
+      await p.click('#back'); await p.waitForSelector('#menu:not([hidden])'); await p.evaluate(x => localStorage.setItem('dort-oyun.okey', x), yedek); await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])');
       const el = () => p.$$eval('#ok-rack button', x => x.map(b => b.dataset.id).join());
-      const once = await el(); await p.click('#back'); await p.click('.game[href="#okey-101"]'); assert.equal(await el(), once); await p.click('#back');
+      const once = await el(); await p.click('#back'); await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])'); assert.equal(await el(), once); await p.click('#back');
 
       await c.close();
     };
