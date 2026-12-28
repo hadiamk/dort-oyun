@@ -134,7 +134,7 @@ test('101 Okey: el dört oyuncuya eşit şansla dağıtılır', () => {
   for (const n of okey) assert.ok(Math.abs(n - 8000 * 2 * 21.25 / 105) < 280, okey.join());
 });
 
-test('Soliter: hamleler kurala uyar, kart kaybolmaz, bazı oyunlar biter', () => {
+test('Soliter: hamleler kurala uyar, kart kaybolmaz, birer de üçer de her dağıtım biter', () => {
   const K = yukle(['js/ortak.js', 'js/soliter-kural.js'], 'SoliterKural');
   let galip = 0;
   for (let oyun = 0; oyun < 150; oyun++) {
@@ -151,8 +151,7 @@ test('Soliter: hamleler kurala uyar, kart kaybolmaz, bazı oyunlar biter', () =>
     }
     if (K.bitti(S)) galip++;
   }
-  assert.ok(galip > 5, `yalnızca ${galip} oyun bitti`);
-  console.log(`soliter: ipucunu izleyen ${galip}/150 oyunu bitirdi`);
+  assert.equal(galip, 150, 'dağıtılan her oyunun çözümü olmalı');
 });
 
 test('Soliter: yanlış hamle reddedilir', () => {

@@ -4,7 +4,7 @@ const SoliterKural = (() => {
   /* Kart.rank ikiliyi 0 sayar; burada as 1, papaz 13 */
   const say = c => (c % 13 + 1) % 13 + 1, seri = c => Math.floor(c / 13), renk = c => seri(c) % 2;
 
-  function dagit(cek) {
+  function karistir(cek) {
     const d = Ortak.shuffle([...Array(52).keys()]);
     const s = Array.from({ length: 7 }, (_, i) => ({ k: d.splice(0, i + 1), kapali: i }));
     return { cek, d, a: [], h: [[], [], [], []], s, hamle: 0 };
@@ -77,5 +77,21 @@ const SoliterKural = (() => {
     for (const y of ['a', ...SUTUN]) for (const h of HANE) if (tasi(S, y, dizi(S, y).length - 1, h)) return true;
     return ac(S);
   }
-  return { say, seri, renk, dagit, dizi, bitti, uyar, alinir, olur, tasi, ac, hedef, ipucu, toplanir, topla, HANE, SUTUN, YERLER };
+  /* İpucunu izleyen oyuncu bu dağıtımı sonuna kadar bitirebiliyor mu */
+  function cozulur(ilk) {
+    const S = structuredClone(ilk);
+    for (let n = 0; n < 500 && !toplanir(S); n++) {
+      const h = ipucu(S);
+      if (!h) return false;
+      if (h.ac) ac(S); else tasi(S, h.bas, h.i, h.son);
+    }
+    return toplanir(S);
+  }
+  /* Kartlar rastgele karılır, çözülemeyen dağıtım atılıp yeniden karılır. Üçlüde yaklaşık 13 dağıtımdan biri uyar */
+  function dagit(cek) {
+    let S = karistir(cek);
+    for (let n = 0; n < 600 && !cozulur(S); n++) S = karistir(cek);
+    return S;
+  }
+  return { say, seri, renk, dagit, cozulur, dizi, bitti, uyar, alinir, olur, tasi, ac, hedef, ipucu, toplanir, topla, HANE, SUTUN, YERLER };
 })();
