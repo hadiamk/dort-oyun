@@ -108,7 +108,7 @@ test('Mayın Tarlası: tahta tahminsiz çözülür, ilk dokunuş güvenlidir', (
 
 for (const kat of [false, true]) test(`101 Okey (${kat ? 'katlamalı' : 'katlamasız'}): 5 el kurallara uygun biter`, () => {
   const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural');
-  let S = K.match(kat);
+  let S = K.match(kat, 5);
   const hepsi = () => [...S.hands.flat(), ...S.stock, S.ind, ...S.disc.flat(), ...S.melds.flatMap(m => m.ids)];
   for (let el = 1; ; el++) {
     assert.equal(S.hands.map(h => h.length).sort().join(), '21,21,21,22');
@@ -119,6 +119,7 @@ for (const kat of [false, true]) test(`101 Okey (${kat ? 'katlamalı' : 'katlama
         if (s.a === 'open') assert.ok(s.o.kind === 's' ? s.o.sum >= 101 : s.o.sum >= 5);
       }
     }
+    assert.equal(S.eller.length, el); assert.equal(topla(S.eller.map(g => g[0])), S.total[0]);
     if (el === 5) break;
     S = K.deal(S);
   }
@@ -163,33 +164,6 @@ test('Soliter: yanlış hamle reddedilir', () => {
   assert.ok(K.tasi(S, 's1', 0, 's0')); assert.ok(K.tasi(S, 's0', 0, 's4')); assert.equal(S.s[4].k.join(), '11,23'); assert.ok(K.tasi(S, 'a', 0, 'h1'));
 });
 
-test('Spider: hamleler kurala uyar, kart kaybolmaz, tek seri çoğu kez biter', () => {
-  const K = yukle(['js/ortak.js', 'js/spider-kural.js'], 'SpiderKural'), galip = {};
-  for (const renk of [1, 2, 4]) for (let oyun = 0; oyun < 40; oyun++) {
-    const S = K.dagit(renk);
-    assert.equal(S.d.length, 50); assert.equal(new Set([...Array(104).keys()].map(c => Math.floor(K.yuz(S, c) / 13))).size, renk);
-    for (let n = 0; n < 800 && !K.bitti(S); n++) {
-      const h = K.ipucu(S);
-      if (!h) break;
-      assert.ok(h.ac ? K.ac(S) : K.tasi(S, h.bas, h.i, h.son));
-      assert.equal(new Set([...S.d, ...S.b, ...S.s.flatMap(t => t.k)]).size, 104); assert.equal(S.b.length % 13, 0);
-      for (const t of S.s) assert.ok(!t.k.length || t.kapali < t.k.length);
-    }
-    if (K.bitti(S)) galip[renk] = (galip[renk] ?? 0) + 1;
-  }
-  assert.ok(galip[1] > 5, JSON.stringify(galip));
-  console.log('spider: ipucunu izleyen, 40 oyunda', JSON.stringify(galip));
-});
-
-test('Spider: karışık dizi taşınmaz, boş sütun varken deste açılmaz, tamam dizi kalkar', () => {
-  const K = yukle(['js/ortak.js', 'js/spider-kural.js'], 'SpiderKural');
-  const bos = () => ({ k: [], kapali: 0 }), S = { renk: 2, d: [...Array(10).keys()].map(i => 40 + i), b: [], hamle: 0, s: Array.from({ length: 10 }, bos) };
-  /* maça papazdan ikiliye 11..0, as 12; kupa 5 = 16, maça 4 = 2 */
-  S.s[0].k = [30, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]; S.s[0].kapali = 1; S.s[1].k = [12]; S.s[2].k = [16, 2 + 26];
-  assert.ok(!K.ac(S)); assert.ok(!K.tasi(S, 's2', 0, 's5'), 'karışık dizi'); assert.ok(K.tasi(S, 's2', 1, 's5'));
-  assert.ok(K.tasi(S, 's1', 0, 's0')); assert.equal(S.b.length, 13); assert.equal(S.s[0].k.join(), '30'); assert.equal(S.s[0].kapali, 0);
-});
-
 test('Tavla: iki kat kararı ve toplama anı', () => {
   const K = yukle(['js/tavla-kural.js'], 'TavlaKural'), dizi = o => { const a = Array(26).fill(0); for (const [p, n] of Object.entries(o)) a[p] = n; return a; };
   const bas = K.start(); assert.ok(K.sans(bas, bas) > .45 && K.sans(bas, bas) < .65); assert.ok(!K.katTeklif(bas, bas, 'zor')); assert.ok(K.katKabul(bas, bas, 'zor'));
@@ -210,6 +184,9 @@ test('101 Okey: elle dizilen perde okey sayılır ve o dizi açılır', () => {
   /* 36 + 39 + 30: kendi dizdiğiyle açar */
   const S = K.match(false), elle = [[t(1, 12), t(1, 13), o], [t(1, 13, 1), t(2, 13), t(3, 13)], [t(2, 9), t(2, 10), t(2, 11)]], fazla = [t(3, 1), t(0, 2), t(1, 7)];
   Object.assign(S, { ok, turn: 0, phase: 'play', must: null }); S.hands[0] = [...elle.flat(), ...fazla];
-  const e = K.offer(S, 0, 's', K.dizili(elle.flatMap(m => [...m, _]), ok).melds);
+  const e = K.offer(S, 0, 's', { per: K.dizili(elle.flatMap(m => [...m, _]), ok).melds, cift: [] });
   assert.equal(e.sum, 105); assert.ok(e.melds.some(m => m.ids.includes(o)));
+  /* Dizilmemiş el, bilgisayar per bulsa da sayılmaz */
+  assert.ok(K.offer(S, 0)); assert.equal(K.offer(S, 0, 's', { per: [], cift: [] }), null);
+  assert.equal(K.ciftler([t(1, 4), t(1, 4, 1), t(2, 9), o, _, t(3, 1), _, t(3, 1, 1)], ok).length, 2);
 });

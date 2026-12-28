@@ -7,7 +7,6 @@
     'batak':         { play: Batak, el: 'bt' },
     'okey-101':      { play: Okey, el: 'ok' },
     'soliter':       { play: Soliter, el: 'sl' },
-    'spider':        { play: Spider, el: 'sp' },
     'blackjack':     { play: Blackjack, el: 'bj' },
     'texas-holdem':  { play: Holdem, el: 'hd' },
     'kilic':         { play: Kilic, el: 'kl' },
@@ -45,8 +44,8 @@
   addEventListener('hashchange', show);
   show(true);
 
-  /* Kaldırılan bilgi yarışmasının telefonda kalan kayıtları silinir */
-  try { for (const k of ['yaris', 'rekor', 'gorulen', 'skor']) localStorage.removeItem('bilgi.' + k); } catch {}
+  /* Kaldırılan bilgi yarışmasının ve Spider'ın telefonda kalan kayıtları silinir */
+  try { for (const k of ['bilgi.yaris', 'bilgi.rekor', 'bilgi.gorulen', 'bilgi.skor', 'dort-oyun.spider', 'dort-oyun.spider-skor']) localStorage.removeItem(k); } catch {}
 
   /* İnternetsiz çalışma */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

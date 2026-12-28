@@ -3,7 +3,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const { chromium, devices } = require('playwright');
 const { KOK } = require('./yukle'), resim = process.argv[2];
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': 'ok', soliter: 'sl', spider: 'sp', blackjack: 'bj', 'texas-holdem': 'hd', kilic: 'kl', barbut: 'bb', sudoku: 'sd' };
+const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': 'ok', soliter: 'sl', blackjack: 'bj', 'texas-holdem': 'hd', kilic: 'kl', barbut: 'bb', sudoku: 'sd' };
 
 (async () => {
   const sunucu = http.createServer((q, r) => {
@@ -48,7 +48,7 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
     const okey = async cihaz => {
       const { c, p, cek, tasma } = await ac(cihaz);
       /* 101: maç kurulur, taş çekilip atılır, sıra döner; çıkıp dönünce el aynıdır */
-      await p.goto(adres + '#okey-101'); await p.click('[data-kat="0"]');
+      await p.goto(adres + '#okey-101'); await p.click('[data-el="11"]'); await p.click('[data-kat="0"]');
       const sira = () => p.waitForFunction(() => /köşeye sürükle|Taş çek ya|Desteden taş/.test(document.getElementById('ok-msg').textContent), null, { timeout: 30000 });
       const tut = async (a, z) => {
         const orta = async q => { const k = await p.locator(q).boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; };
@@ -58,7 +58,7 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       for (let i = 0; i < 2; i++) {
         await sira();
         /* Taş desteden ıstakanın son gözüne sürüklenir */
-        if (await p.locator('#ok-stock:enabled').count()) await tut('#ok-stock .tas', '#ok-rack > :nth-child(27)');
+        if (await p.locator('#ok-stock:enabled').count()) await tut('#ok-stock .tas', '#ok-rack > :nth-child(30)');
         const n = await p.locator('#ok-rack button').count(); assert.equal(n, 22);
         if (!i) { await cek('okey-oyun'); await tasma('101'); assert.ok(await p.evaluate(() => document.getElementById('ok-bar').getBoundingClientRect().bottom <= innerHeight), `${cihaz} 101: düğmeler ekranın altında`); }
         await p.click('[data-sort=p]');
@@ -68,15 +68,19 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
         if (await p.locator('#ok-rack button').count() === 22) if (i) await p.click(t); else await tut(t, '#ok-mine');
         assert.equal(await p.locator('#ok-rack button').count(), 21);
       }
+      /* Puan tablosu kenardaki düğmeyle açılır */
+      await sira(); await p.click('#ok-puan'); assert.match(await p.textContent('#ok-kacinci'), /1\. el \/ 11/); await cek('okey-puan'); await tasma('puan'); await p.click('#ok-kapat');
+      /* Taşların yazısı taşın dışına çıkmaz */
+      assert.deepEqual(await p.$$eval('#ok-rack .tas', x => x.filter(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map(b => b.textContent)), []);
       /* Elle dizilen okeyli per sayılır, okeyin yerine geçtiği sayı görünür */
       await sira(); await p.click('#back'); await p.waitForSelector('#menu:not([hidden])');
       const yedek = await p.evaluate(() => {
         const eski = localStorage.getItem('dort-oyun.okey'), S = JSON.parse(eski), t = (c, n) => (c * 13 + n - 1) * 2, o = t(S.ok.c, S.ok.n), c = (S.ok.c + 1) % 4;
-        S.hands[0] = [t(c, 12), t(c, 13), o, t((c + 1) % 4, 2)]; S.rack = Array(27).fill(null); S.rack.splice(0, 5, t(c, 12), t(c, 13), null, null, t((c + 1) % 4, 2)); S.rack[26] = o;
+        S.pen = [0, 0, 0, 0]; S.eller = [[-101, 88, 202, 41], [130, -202, 64, 202]]; S.no = 3; S.total = [29, -114, 266, 243]; S.hands[0] = [t(c, 12), t(c, 13), o, t((c + 1) % 4, 2), 104]; S.rack = Array(30).fill(null); S.rack.splice(0, 5, t(c, 12), t(c, 13), null, null, t((c + 1) % 4, 2)); S.rack[29] = o; S.rack[12] = 104;
         S.turn = 0; S.phase = 'play'; S.must = null; localStorage.setItem('dort-oyun.okey', JSON.stringify(S)); return eski;
       });
-      await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])'); assert.match(await p.textContent('#ok-sum'), /Per 0 \/ 101 \(en çok 3[69]\)/);
-      await tut('#ok-rack > :nth-child(27)', '#ok-rack > :nth-child(3)'); assert.match(await p.textContent('#ok-sum'), /Per 36 \/ 101/); assert.equal(await p.textContent('#ok-rack u'), '11'); await cek('okey-per'); await tasma('101 per');
+      await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])'); assert.match(await p.textContent('#ok-sum'), /Per 0 \/ 101,/);
+      await tut('#ok-rack > :nth-child(30)', '#ok-rack > :nth-child(3)'); assert.match(await p.textContent('#ok-sum'), /Per 36 \/ 101/); assert.equal(await p.textContent('#ok-rack .sirt u'), '11'); await cek('okey-per'); await tasma('101 per'); await p.click('#ok-puan'); assert.equal(await p.locator('#ok-dokum tbody tr').count(), 2); await cek('okey-tablo'); await p.click('#ok-kapat');
       await p.click('#back'); await p.waitForSelector('#menu:not([hidden])'); await p.evaluate(x => localStorage.setItem('dort-oyun.okey', x), yedek); await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])');
       const el = () => p.$$eval('#ok-rack button', x => x.map(b => b.dataset.id).join());
       const once = await el(); await p.click('#back'); await p.click('.game[href="#okey-101"]'); await p.waitForSelector('#ok:not([hidden])'); assert.equal(await el(), once); await p.click('#back');
@@ -109,11 +113,6 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       assert.match(await p.textContent('#sl-puan'), /1 galibiyet/);
       await p.click('#sl-yeni'); await p.click('[data-cek="1"]'); assert.match(await p.textContent('#sl-hamle'), /0/); await p.waitForTimeout(250); await cek('soliter-yeni');
       await p.setViewportSize({ width: 667, height: 330 }); await p.waitForTimeout(250); await cek('soliter-yan'); await tasma('soliter yan');
-      /* Spider */
-      await p.setViewportSize(devices[cihaz].viewport); await p.click('#back'); await p.click('.game[href="#spider"]'); await p.click('#sp-kur [data-cek="4"]');
-      await p.waitForTimeout(250); await cek('spider'); await tasma('spider'); assert.equal(await p.locator('#sp-masa .kart:not(.kapali-kart):not(.yer)').count(), 10);
-      await p.click('#sp-masa .kart[data-yer=d][tabindex="0"]'); await p.waitForTimeout(250); await cek('spider-acik');
-      assert.equal(await p.locator('#sp-masa .kart:not(.kapali-kart):not(.yer)').count(), 20); await p.click('#sp-geri'); assert.equal(await p.locator('#sp-masa .kart[data-yer=d]:not(.yer)').count(), 50);
       await c.close();
     };
     const tavla = async cihaz => {

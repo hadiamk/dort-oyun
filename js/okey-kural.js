@@ -11,14 +11,14 @@ const OkeyKural = (() => {
   }
   const worth = (id, ok) => face(id, ok)?.n ?? 101;
 
-  const match = kat => deal({ kat, no: 0, starter: rnd(4), total: [0, 0, 0, 0] });
+  const match = (kat, el = 7) => deal({ kat, el, eller: [], no: 0, starter: rnd(4), total: [0, 0, 0, 0] });
   function deal(old) {
     const d = shuffle([...Array(106).keys()]);
     const ind = d.splice(d.findIndex(x => x < 104), 1)[0], g = print(ind);
     const starter = old.no ? (old.starter + 1) % 4 : old.starter;
     const hands = [0, 1, 2, 3].map(p => d.splice(0, p === starter ? 22 : 21));
     return {
-      kat: old.kat, no: old.no + 1, starter, total: old.total, hands, stock: d, ind, ok: { c: g.c, n: g.n % 13 + 1 },
+      kat: old.kat, el: old.el, eller: old.eller, no: old.no + 1, starter, total: old.total, hands, stock: d, ind, ok: { c: g.c, n: g.n % 13 + 1 },
       disc: [[], [], [], []], melds: [], opened: [null, null, null, null], openAt: [-1, -1, -1, -1], minS: 101, minP: 5,
       turn: starter, phase: 'play', must: null, count: 0, pen: [0, 0, 0, 0], gain: null, end: null
     };
@@ -110,6 +110,17 @@ const OkeyKural = (() => {
     return { melds, sum: melds.reduce((s, m) => s + value(m), 0) };
   }
 
+  /* Istakada yan yana duran çiftler */
+  function ciftler(rack, ok) {
+    const out = [];
+    for (let i = 0; i + 1 < rack.length; i++) {
+      if (rack[i] === null || rack[i + 1] === null) continue;
+      const a = face(rack[i], ok), b = face(rack[i + 1], ok);
+      if (a && b ? a.c === b.c && a.n === b.n : a || b) { out.push({ t: 'pair', ids: [rack[i], rack[i + 1]] }); i++; }
+    }
+    return out;
+  }
+
   function pairs(ids, ok) {
     const same = new Map(), wild = [], out = [];
     for (const id of ids) {
@@ -146,17 +157,17 @@ const OkeyKural = (() => {
   const need = S => ({ s: S.kat ? S.minS : 101, p: S.kat ? S.minP : 5 });
 
   /* Oyuncunun şimdi yere indirebileceği perler: {kind, melds, sum} ya da null.
-     elle: oyuncunun kendi dizdiği perler; yetiyorsa onlar iner */
+     elle: {per, cift}, oyuncunun ıstakada dizdikleri; verilirse yalnızca onlar sayılır */
   function offer(S, p, prefer = 's', elle = null) {
     const h = S.hands[p], n = need(S), must = S.turn === p ? S.must : null;
-    const series = () => (elle?.length && seri(elle)) || seri(solve(h, S.ok, must).melds);
+    const series = () => seri(elle ? elle.per : solve(h, S.ok, must).melds);
     const seri = liste => {
       const melds = trim(liste, h, must), sum = melds.reduce((a, m) => a + value(m), 0);
       if (!melds.length || (must !== null && !melds.some(m => m.ids.includes(must)))) return null;
       return S.opened[p] === 's' || sum >= n.s ? { kind: 's', melds, sum } : null;
     };
     const twos = () => {
-      const melds = trim(pairs(h, S.ok), h, must);
+      const melds = trim(elle ? elle.cift : pairs(h, S.ok), h, must);
       if (!melds.length || (must !== null && !melds.some(m => m.ids.includes(must)))) return null;
       return S.opened[p] === 'p' || melds.length >= n.p ? { kind: 'p', melds, sum: melds.length } : null;
     };
@@ -228,6 +239,7 @@ const OkeyKural = (() => {
     S.gain = S.hands.map((h, q) => cancel ? 0 : S.pen[q] + (q === p ? -101 * k
       : k * (S.opened[q] ? h.reduce((s, i) => s + worth(i, S.ok), 0) * (S.opened[q] === 'p' ? 2 : 1) : 202)));
     S.total = S.total.map((x, q) => x + S.gain[q]);
+    S.eller = [...S.eller, S.gain];
     return false;
   }
 
@@ -277,5 +289,5 @@ const OkeyKural = (() => {
     const id = aiDiscard(S), fine = discard(S, id);
     yield { a: 'discard', id, fine };
   }
-  return { print, face, worth, match, deal, solve, per, dizili, pairs, value, need, offer, canAdd, spot, live, draw, canTake, take, giveBack, lay, add, discard, ai, left };
+  return { print, face, worth, match, deal, solve, per, dizili, ciftler, pairs, value, need, offer, canAdd, spot, live, draw, canTake, take, giveBack, lay, add, discard, ai, left };
 })();
