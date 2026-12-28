@@ -42,7 +42,7 @@
   }
 
   /* ---- Misafir oyuncu ---- */
-  let pencere = false, uyari = '', mesaj = null;
+  let pencere = false, uyari = '', mesaj = null, fisAc = '', okunmadi = 0, balon = 0;
   const adres = () => `${location.origin}${location.pathname}#oda-${Oda.kod}`;
   const kisi = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-8 2-8 5v2h11v-3h-1v-2h1v-1.600A13 13 0 0 0 9 13zm9-1h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg>';
 
@@ -59,8 +59,10 @@
       uyari = neden; pencere = !!neden;
     }
     const ev = Oda.rol === 'ev', mis = Oda.misafir, k = Oda.konuklar;
-    document.body.classList.toggle('misafir', mis);
-    $('back-text').textContent = mis ? 'Kalk' : 'Oyunlar';
+    document.body.classList.toggle('misafir', mis); document.body.classList.toggle('odada', !!Oda.rol);
+    if (!Oda.rol) { $('sohbet').hidden = $('soz-balon').hidden = true; $('soz-liste').textContent = ''; okunmadi = 0; }
+    rozet();
+    $('back-text').textContent = mis ? 'Kalk' : 'Oyunlar'; $('back').setAttribute('aria-label', mis ? 'Masadan kalk' : 'Oyunlar');
     $('oda-ac').innerHTML = kisi + (ev && k.length ? `<b>${k.length}</b>` : '');
     menu.querySelector('[data-oda]').textContent = ev ? `Masa ${Oda.kod}` : mis ? 'Masadasın' : 'Misafir çağır';
     const d = $('oda-durum');
@@ -70,7 +72,7 @@
     if (!pencere) return;
     $('oda').firstElementChild.innerHTML = (uyari ? `<p class="uyari">${uyari}</p>` : '') + (ev ? `<h2>Masan açık</h2><p>Linki ya da kodu gönder. Sen hangi oyunu açarsan misafirler de o oyuna oturur, boş yerlerde bilgisayar oynar.</p>
       <p class="oda-kod">${Oda.kod}</p><button type="button" data-is="gonder">Linki gönder</button>
-      <ul>${k.map(x => `<li><span>${x.no}. misafir<small>${x.bag ? x.yer > 0 ? `${x.yer} numarada` : 'Bekliyor' : 'Bağlantısı koptu'}</small></span><button type="button" data-at="${x.kim}">Çıkar</button></li>`).join('') || '<li>Henüz gelen yok</li>'}</ul>
+      <ul>${k.map(x => `<li><span>${x.no}. misafir<small>${x.bag ? x.yer > 0 ? `${x.yer} numarada` : 'Bekliyor' : 'Bağlantısı koptu'}, ${Ortak.fis(x.fis)} fiş</small></span><button type="button" class="ver" data-fis="${x.kim}" aria-expanded="${fisAc === x.kim}">Fiş ver</button><button type="button" data-at="${x.kim}">Çıkar</button>${fisAc === x.kim ? `<div>${[100, 500, 1000, 5000].map(n => `<button type="button" data-ver="${n}">+${Ortak.fis(n)}</button>`).join('')}</div>` : ''}</li>`).join('') || '<li>Henüz gelen yok</li>'}</ul>
       <button type="button" class="sade" data-is="kapat">Masayı kapat</button><button type="button" class="vazgec" data-is="tamam">Oyuna dön</button>`
       : mis ? `<h2>Masa ${Oda.kod}</h2><p>Oyunu masa sahibi açar ve yeni eli o başlatır.</p><button type="button" data-is="tamam">Oyuna dön</button><button type="button" class="vazgec" data-is="kapat">Masadan kalk</button>`
       : `<h2>Misafir oyuncu</h2><p>Herkes kendi telefonundan oynar. İnternet gerekir, üyelik gerekmez.</p><button type="button" data-is="kur">Masa kur</button>
@@ -81,13 +83,39 @@
     try { await navigator.clipboard.writeText(adres()); uyari = 'Link kopyalandı'; } catch { uyari = adres(); }
     ciz();
   }
-  Oda.dinle(geldi, ciz);
+  /* ---- Sohbet ---- */
+  const kimdir = s => s.ben ? 'Sen' : s.yer > 0 && s.o !== 'sudoku' ? s.o === 'tavla' ? 'Rakip' : `${s.yer}. oyuncu` : s.ev ? 'Masa sahibi' : `${s.no}. misafir`;
+  function rozet() {
+    for (const b of document.querySelectorAll('.soz-ac')) { b.hidden = !Oda.rol; b.lastElementChild.hidden = !okunmadi; b.lastElementChild.textContent = okunmadi > 9 ? '9+' : okunmadi; b.setAttribute('aria-label', okunmadi ? `Sohbet, ${okunmadi} yeni mesaj` : 'Sohbet'); }
+  }
+  function duy(s) {
+    if (!s.m) return;
+    const p = document.createElement('p'), b = document.createElement('b'), l = $('soz-liste');
+    b.textContent = kimdir(s); p.append(b, s.m); if (s.ben) p.className = 'ben';
+    l.append(p); while (l.children.length > 100) l.firstChild.remove();
+    l.scrollTop = l.scrollHeight;
+    if (!$('sohbet').hidden || s.ben) return;
+    okunmadi++; rozet();
+    const y = $('soz-balon'); y.replaceChildren(p.cloneNode(true)); y.hidden = false;
+    clearTimeout(balon); balon = setTimeout(() => { y.hidden = true; }, 5000);
+  }
+  function sohbet(ac) {
+    $('sohbet').hidden = !ac;
+    if (ac) { okunmadi = 0; $('soz-balon').hidden = true; rozet(); $('soz-liste').scrollTop = 1e6; }
+  }
+  $('soz-form').addEventListener('submit', e => { e.preventDefault(); const y = $('soz-yaz'); if (Oda.soyle(y.value)) y.value = ''; });
+  $('soz-hazir').addEventListener('click', e => { const b = e.target.closest('button'); if (b) Oda.soyle(b.textContent); });
+  $('soz-kapat').addEventListener('click', () => sohbet(false));
+  Oda.dinle(geldi, ciz, duy);
   document.addEventListener('click', e => {
     if (e.target.closest('[data-oda]')) { pencere = true; uyari = ''; return ciz(); }
+    if (e.target.closest('[data-soz]')) return sohbet($('sohbet').hidden);
     const b = e.target.closest('#oda button');
     if (!b) return;
     const is = b.dataset.is;
-    if (b.dataset.at) Oda.at(b.dataset.at);
+    if (b.dataset.fis) { fisAc = fisAc === b.dataset.fis ? '' : b.dataset.fis; ciz(); }
+    else if (b.dataset.ver) Oda.ver(fisAc, +b.dataset.ver);
+    else if (b.dataset.at) Oda.at(b.dataset.at);
     else if (is === 'kur') { uyari = ''; Oda.kur(); }
     else if (is === 'gonder') gonder();
     else if (is === 'tamam') { pencere = false; uyari = ''; ciz(); }

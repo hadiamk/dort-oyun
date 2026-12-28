@@ -1,0 +1,6 @@
+{
+  "name": "oyun-odasi",
+  "pages_build_output_dir": "acik",
+  "compatibility_date": "2026-09-01",
+  "services": [{ "binding": "ODA_SUNUCU", "service": "oyun-odasi-motor" }]
+}

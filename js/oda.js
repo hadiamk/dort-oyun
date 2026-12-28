@@ -4,11 +4,11 @@
    Her oyun Oda.ac ile şunları verir: yer (misafirin oturabileceği koltuklar), esle(p) (koltuğu p'nin gözünden çevirir),
    gorus(p), hamle(p, e), degis(p, geldi) ve misafir telefonunda goster(v). */
 const Oda = (() => {
-  const SUNUCU = globalThis.ODA_SUNUCU ?? 'wss://oyun-odasi.ADRES.workers.dev/oda/', HARF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', BEKLE = 20000, SURE = 12 * 3600e3;
+  const SUNUCU = globalThis.ODA_SUNUCU ?? 'wss://ADRES.pages.dev/oda/', HARF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', BEKLE = 20000, SURE = 12 * 3600e3;
   const kayit = Ortak.store('dort-oyun.oda', d => typeof d.kod === 'string' && typeof d.kim === 'string');
   const kimlik = () => Array.from({ length: 24 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Ortak.rnd(36)]).join('');
   /* konuk: sıra sıra misafirler {kim, bag, saat}; çıkanın yeri null kalır */
-  let rol = '', kod = '', kim = '', ws = null, oyun = null, konuk = [], son = new Map(), deneme = 0, sayac = 0, yokla = 0, evde = false, kopuk = false, insanlar = [], dinleyen = () => {}, ekran = () => {};
+  let rol = '', kod = '', kim = '', ws = null, oyun = null, konuk = [], son = new Map(), deneme = 0, sayac = 0, yokla = 0, evde = false, kopuk = false, insanlar = [], dinleyen = () => {}, ekran = () => {}, duyan = () => {}, cuzdan = {};
 
   const yeri = i => oyun?.yer[i] ?? -1;
   const konukNo = p => konuk.findIndex((k, i) => k && yeri(i) === p);
@@ -25,7 +25,10 @@ const Oda = (() => {
     const dolu = [0, ...konuk.map((k, i) => k && !k.gitti ? yeri(i) : -1).filter(p => p > 0)];
     konuk.forEach((k, i) => {
       if (!k?.bag) return;
-      const p = yeri(i), v = p > 0 ? oyun.gorus(p) : null, e = p > 0 ? oyun.esle(p) : null;
+      const p = yeri(i), v = p > 0 ? oyun.gorus(p) : null;
+      /* Fiş oyundan oyuna taşınır; turnuvaların fişi ayrıdır */
+      if (v && oyun.para && !oyun.turnuva && cuzdan[k.kim] !== oyun.para(p)) { cuzdan[k.kim] = oyun.para(p); sakla(); }
+      const e = p > 0 ? oyun.esle(p) : null;
       const d = JSON.stringify({ o: oyun?.id ?? '', v, i: v ? dolu.filter(q => q !== p).map(e) : [], y: !oyun || p > 0 });
       if (son.get(k.kim) === d) return;
       son.set(k.kim, d); yolla({ k: k.kim, d: JSON.parse(d) });
@@ -58,6 +61,18 @@ const Oda = (() => {
     if (hemen) bitir(); else { k.saat = setTimeout(bitir, BEKLE); ekran(); }
   }
 
+  /* Sohbet: yazı kodlanmış gider, ekrana düz metin olarak basılır. Kimden -1 ise masa sahibi */
+  const kodla = m => encodeURIComponent(Array.from(m.trim()).slice(0, 200).join(''));
+  const coz = m => { try { return decodeURIComponent(m); } catch { return ''; } };
+  const soz = (kimden, kime) => {
+    const q = kimden < 0 ? 0 : yeri(kimden), p = kime < 0 ? 0 : yeri(kime);
+    return { ben: kimden === kime, ev: kimden < 0, no: kimden + 1, yer: oyun && q >= 0 && p >= 0 ? oyun.esle(p)(q) : 0, o: oyun?.id ?? '' };
+  };
+  function dagit(kimden, m, yalniz) {
+    konuk.forEach((k, i) => { if (k?.bag && (yalniz === undefined || yalniz === i)) yolla({ k: k.kim, d: { s: { ...soz(kimden, i), m } } }); });
+    if (yalniz === undefined) duyan({ ...soz(kimden, -1), m: coz(m) });
+  }
+
   function al(m) {
     if (rol === 'ev') {
       if (m.g) geldi(m.g);
@@ -65,12 +80,18 @@ const Oda = (() => {
       else if (m.k && m.d) {
         const i = konuk.findIndex(k => k?.kim === m.k), p = yeri(i);
         if (m.d.kalk) return cikti(m.k, true);
+        if (typeof m.d.s === 'string') {
+          const k = konuk[i], an = Date.now(), t = coz(m.d.s);
+          if (!k || !t.trim() || an - (k.soz ?? 0) < 300) return;
+          k.soz = an; return dagit(i, kodla(t));
+        }
         if (i < 0 || p <= 0 || m.d.o !== oyun.id) return;
         /* Bozuk ya da kurala aykırı hamle oyunu durduramaz; misafire son durum yeniden gider */
         try { oyun.hamle(p, m.d.e ?? {}); } catch (e) { console.warn('hamle', e); }
         son.delete(m.k); yay();
       }
     } else if ('ev' in m) { evde = m.ev; ekran(); }
+    else if (m.d?.s) duyan({ ...m.d.s, m: coz(m.d.s.m) });
     else if (m.d) { evde = true; insanlar = m.d.i ?? []; dinleyen(m.d); ekran(); }
   }
 
@@ -93,7 +114,7 @@ const Oda = (() => {
     yokla = setInterval(() => { if (Date.now() - cevap > 25000) { w.close(); w.onclose({ code: 0 }); } else if (w.readyState === 1) w.send('?'); }, 10000);
   }
   const yeniKod = () => Array.from({ length: 5 }, () => HARF[Ortak.rnd(HARF.length)]).join('');
-  const sakla = () => kayit.save({ kod, kim, rol, t: Date.now() });
+  const sakla = () => kayit.save({ kod, kim, rol, cuzdan, t: Date.now() });
 
   function birak(neden = '') {
     const eski = ws, onceki = rol;
@@ -102,7 +123,7 @@ const Oda = (() => {
     try { eski?.close(); } catch {}
     try { localStorage.removeItem('dort-oyun.oda'); } catch {}
     const gidenler = konuk.map((k, i) => { clearTimeout(k?.saat); return k && !k.gitti ? i : -1; }).filter(i => i >= 0);
-    konuk = []; son.clear();
+    konuk = []; son.clear(); cuzdan = {};
     if (onceki === 'ev') for (const i of gidenler) yerlesti(i, false);
     ekran(neden, onceki);
   }
@@ -111,20 +132,38 @@ const Oda = (() => {
 
   return {
     get misafir() { return rol === 'misafir'; }, get rol() { return rol; }, get kod() { return kod; }, get evde() { return evde; }, get kopuk() { return kopuk; },
-    get konuklar() { return konuk.map((k, i) => k && !k.gitti ? { kim: k.kim, no: i + 1, yer: yeri(i), bag: k.bag } : null).filter(Boolean); },
+    get konuklar() { return konuk.map((k, i) => k && !k.gitti ? { kim: k.kim, no: i + 1, yer: yeri(i), bag: k.bag, fis: oyun?.para && yeri(i) > 0 ? oyun.para(yeri(i)) : cuzdan[k.kim] ?? 1000 } : null).filter(Boolean); },
     insan, im, yay,
+    get fisli() { return !!oyun?.para; },
+    fisi: p => cuzdan[konuk[konukNo(p)]?.kim] ?? 1000,
+    /* Masa sahibi misafire fiş verir; turnuvada el sürüyorsa el bitince eklenir */
+    ver(id, n) {
+      const i = konuk.findIndex(k => k?.kim === id), p = yeri(i);
+      if (i < 0 || rol !== 'ev') return;
+      let sonra = false;
+      if (oyun?.para && p > 0) { sonra = oyun.ver(p, n); if (sonra === false) return; }
+      else { cuzdan[id] = (cuzdan[id] ?? 1000) + n; sakla(); }
+      dagit(-1, kodla(`Sana ${Ortak.fis(n)} fiş verdim${sonra ? ', el bitince eklenir' : ''}`), i);
+      ekran();
+    },
+    soyle(m) {
+      const k = kodla(m);
+      if (!k || ws?.readyState !== 1) return false;
+      if (rol === 'ev') dagit(-1, k); else yolla({ s: k });
+      return true;
+    },
     ac(o) { oyun = o; if (rol === 'ev') konuk.forEach((k, i) => { if (k && !k.gitti) yerlesti(i, true); }); yay(); },
     kapat() { oyun = null; yay(); },
     gonder: e => yolla({ o: oyun?.id, e }),
-    dinle(f, e) { dinleyen = f; ekran = e; },
-    kur() { rol = 'ev'; kod = yeniKod(); kim = kimlik(); konuk = []; sakla(); baglan(); oyun && yay(); ekran(); },
+    dinle(f, e, s) { dinleyen = f; ekran = e; duyan = s; },
+    kur() { rol = 'ev'; kod = yeniKod(); kim = kimlik(); konuk = []; cuzdan = {}; sakla(); baglan(); oyun && yay(); ekran(); },
     katil(k) {
       const d = kayit.load();
       if (d?.kod === k && d.rol === 'ev') return this.don();
       rol = 'misafir'; kod = k; kim = d?.kod === k ? d.kim : kimlik(); evde = false; sakla(); baglan(); ekran();
     },
     /* Sayfa yenilenince masa sahibinin odası sürer */
-    don() { const d = kayit.load(); if (d?.rol !== 'ev' || Date.now() - d.t > SURE) return false; rol = 'ev'; kod = d.kod; kim = d.kim; baglan(); ekran(); return true; },
+    don() { const d = kayit.load(); if (d?.rol !== 'ev' || Date.now() - d.t > SURE) return false; rol = 'ev'; kod = d.kod; kim = d.kim; cuzdan = d.cuzdan ?? {}; baglan(); ekran(); return true; },
     at(id) { yolla({ at: id }); cikti(id, true); },
     birak() { if (rol === 'ev') yolla({ kapat: true }); else yolla({ kalk: true }); birak(); }
   };

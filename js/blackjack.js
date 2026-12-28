@@ -87,7 +87,6 @@ const Blackjack = (() => {
     if (betting()) {
       if (e.a === 'koy' && [10, 50, 100, 500].includes(e.n) && k.koy + e.n <= Math.min(k.chips, K.EN_COK)) k.koy += e.n;
       else if (e.a === 'sil') k.koy = 0;
-      else if (e.a === 'doldur' && k.chips < K.EN_AZ) { k.chips = B.START; k.koy = 0; }
       else return;
       save(); return draw();
     }
@@ -96,8 +95,9 @@ const Blackjack = (() => {
     K.act(S, e.a); go();
   }
   const masa = {
+    para: p => S.seats[p].chips, ver(p, n) { S.seats[p].chips += n; save(); draw(); },
     id: 'blackjack', yer: [2, 1, 3], hamle, esle: p => q => q === p ? 0 : q === 0 ? p : q,
-    degis(p, geldi) { B.add(K.misafir(S, p, geldi)); if (S.phase === 'end') again(); go(); },
+    degis(p, geldi) { B.add(K.misafir(S, p, geldi, Oda.fisi(p))); if (S.phase === 'end') again(); go(); },
     gorus(p) {
       const m = this.esle(p), k = S.seats[p];
       if (!k.misafir) return null;
@@ -165,12 +165,13 @@ const Blackjack = (() => {
       B.add(K.act(S, what)); go();
     });
     for (const [id, yes] of [['bj-yes', true], ['bj-no', false]]) $(id).addEventListener('click', () => { if (S.phase === 'ins') { if (Oda.misafir) return Oda.gonder({ a: 'sig', e: yes }); B.add(K.insure(S, yes)); go(); if (S.phase === 'end') kutla(); } });
-    $('bj-refill').addEventListener('click', () => { if (Oda.misafir) return Oda.gonder({ a: 'doldur' }); B.set(B.START); S.bet = 0; save(); draw(); });
+    $('bj-refill').addEventListener('click', () => { if (Oda.misafir) return Oda.soyle('Fişim bitti, fiş verir misin?'); B.set(B.START); S.bet = 0; save(); draw(); });
   }
   return {
     open(el, v) {
       el.hidden = false;
       if (!root) init(el);
+      $('bj-refill').firstElementChild.textContent = v ? 'Masa sahibinden fiş iste' : `Fişin bitti, ${fis(B.START)} fiş al`;
       if (v) { S = null; gorulen = null; $('bj-kutla').innerHTML = ''; Oda.ac(masa); return masa.goster(v); }
       eskiyiKapat();
       S = kayit.load() ?? K.fresh(); gorulen = null; $('bj-kutla').innerHTML = '';

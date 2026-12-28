@@ -9,7 +9,7 @@ const Turk = (() => {
   const bitti = () => alive() === 1 || (!S.chips[0] && !S.chips.some((c, p) => c && Oda.insan(p)));
 
   function message() {
-    if (Oda.misafir && S.out[0]) return 'Elendin, yeni turnuvada yine oynarsın';
+    if (Oda.misafir && S.out[0]) return S.chips[0] || S.ek?.[0] ? 'Fişin geldi, sonraki elde oyundasın' : 'Elendin, masa sahibi fiş verebilir';
     if (S.phase === 'end') {
       const p = S.end.win[0], n = fis(S.end.gain[p]), ad = S.end.show ? `, ${S.end.name[p].toLocaleLowerCase('tr')}` : '';
       return p ? `${WHO[p]} ${n} aldı${ad}` : `Potu aldın: ${n}${ad}`;
@@ -21,7 +21,10 @@ const Turk = (() => {
     if (!S.stage && !S.cur) return o.raise ? 'Açabilirsin' : 'Açmak için papaz per gerekir';
     return o.call ? `Sıra sende, görmek ${fis(o.call)}` : 'Sıra sende';
   }
+  /* El sürerken verilen fiş el bitince eklenir */
+  function ekle() { if (S.ek && S.phase === 'end') { S.chips = S.chips.map((c, p) => c + S.ek[p]); delete S.ek; } }
   function draw() {
+    if (!Oda.misafir) ekle();
     const end = S.phase === 'end', my = S.phase === 'act' && S.turn === 0, sec = S.phase === 'degis' && S.turn === 0, o = my ? K.options(S) : null;
     for (let p = 0; p < K.N; p++) {
       const el = $('tp-p' + p), show = end && S.end.show && !S.folded[p];
@@ -84,12 +87,13 @@ const Turk = (() => {
     save(); go();
   }
   const masa = {
-    id: 'turk-pokeri', yer: [1, 3, 2, 4], hamle, degis: () => go(),
+    id: 'turk-pokeri', yer: [1, 3, 2, 4], turnuva: true, para: p => S.chips[p] + (S.ek?.[p] ?? 0),
+    ver(p, n) { if (S.fake) return false; S.ek ??= Array(K.N).fill(0); S.ek[p] += n; save(); draw(); return S.ek ? true : undefined; }, hamle, degis: () => go(),
     esle: p => q => q < 0 ? q : (q - p + K.N) % K.N,
     gorus(p) {
       if (S.fake) return null;
       const m = this.esle(p), d = a => a.map((_, q) => a[(q + p) % K.N]), acik = S.phase === 'end' && S.end.show;
-      return { ...S, chips: d(S.chips), out: d(S.out), deck: [], atik: [], degisti: d(S.degisti), acan: m(S.acan), cards: d(S.cards.map((k, q) => q === p || (acik && !S.folded[q]) ? k : k.map(() => null))), dealer: m(S.dealer),
+      return { ...S, chips: d(S.chips), ek: S.ek && d(S.ek), out: d(S.out), deck: [], atik: [], degisti: d(S.degisti), acan: m(S.acan), cards: d(S.cards.map((k, q) => q === p || (acik && !S.folded[q]) ? k : k.map(() => null))), dealer: m(S.dealer),
         folded: d(S.folded), bet: d(S.bet), put: d(S.put), acted: d(S.acted), say: d(S.say), turn: m(S.turn),
         end: S.end && { show: S.end.show, gain: d(S.end.gain), win: S.end.win.map(m), name: d(S.end.show ? S.end.name : S.end.name.map(() => '')) } };
     },

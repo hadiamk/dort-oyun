@@ -18,7 +18,7 @@
 </head>
 <body>
 <main id="menu" class="screen">
-  <header><h1 tabindex="-1">Oyun Salonu</h1><button type="button" class="misafir-ac" data-oda>Misafir çağır</button></header>
+  <header><h1 tabindex="-1">Oyun Salonu</h1><button type="button" class="soz-ac" data-soz aria-label="Sohbet" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h12V8zm0 4v2h8v-2z"/></svg><b hidden></b></button><button type="button" class="misafir-ac" data-oda>Misafir çağır</button></header>
   <div class="izgara">
     <a class="game" href="#tavla"><img src="resim/menu/tavla.webp" alt="" draggable="false"><span><b>Tavla</b><small>1 rakip</small></span></a>
     <a class="game" href="#batak"><img src="resim/menu/batak.webp" alt="" draggable="false"><span><b>Batak</b><small>4 kişilik masa</small></span></a>
@@ -36,10 +36,11 @@
 
 <main id="game" class="screen" hidden>
   <header>
-    <button id="back" type="button">
+    <button id="back" type="button" aria-label="Oyunlar">
       <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span id="back-text">Oyunlar</span>
     </button>
+    <button type="button" class="soz-ac" data-soz aria-label="Sohbet" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h12V8zm0 4v2h8v-2z"/></svg><b hidden></b></button>
     <button type="button" id="oda-ac" class="misafir-ac" data-oda aria-label="Misafir çağır"></button>
   </header>
   <section id="tv" aria-label="Tavla" hidden></section>
@@ -53,6 +54,12 @@
   <section id="sd" aria-label="Sudoku" hidden></section>
 </main>
 <p id="oda-durum" role="status" hidden></p>
+<p id="soz-balon" role="status" hidden></p>
+<div id="sohbet" role="dialog" aria-label="Sohbet" hidden>
+  <div id="soz-liste" aria-live="polite"></div>
+  <div id="soz-hazir"><button type="button">Sıra sende</button><button type="button">Bekle geliyorum</button><button type="button">İyi oynadın</button><button type="button">Bir el daha</button></div>
+  <form id="soz-form"><input id="soz-yaz" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Mesaj yaz" aria-label="Mesaj yaz"><button>Gönder</button><button type="button" id="soz-kapat">Kapat</button></form>
+</div>
 <div id="oda" class="pencere" role="dialog" aria-label="Misafir oyuncu" hidden><div></div></div>
 <script src="js/art.js"></script>
 <script src="js/ortak.js"></script>

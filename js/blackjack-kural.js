@@ -128,9 +128,9 @@ const BlackjackKural = (() => {
   /* Oyuncunun beklemediği tek adım: kart dağıtma, bilgisayarın hamlesi ya da kasanın kartı */
   const bekler = S => S.phase === 'deal' || S.phase === 'dealer' || (S.phase === 'play' && S.turn !== 0 && !S.seats[S.turn].misafir);
   /* Misafir oturur ya da kalkar; ortadaki el sürer, kalkanın yerine bilgisayar bitirir. Dönen değer fişteki değişimdir */
-  function misafir(S, p, geldi) {
+  function misafir(S, p, geldi, fis = 1000) {
     const k = S.seats[p];
-    if (geldi) { S.seats[p] = { here: true, hands: k.hands, chips: 1000, koy: 0, son: k.hands[0]?.bet ?? 0, net: 0, ins: 0, misafir: true }; return 0; }
+    if (geldi) { S.seats[p] = { here: true, hands: k.hands, chips: fis, koy: 0, son: k.hands[0]?.bet ?? 0, net: 0, ins: 0, misafir: true }; return 0; }
     const sira = S.phase === 'ins' && S.sor.includes(p);
     S.seats[p] = { ...otur(), hands: k.hands, bet: k.son ?? 0, left: 0, gidiyor: S.phase === 'bet' || S.phase === 'end' };
     if (!sira) return 0;

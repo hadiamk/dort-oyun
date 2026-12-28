@@ -44,9 +44,9 @@ const KilicKural = (() => {
     return back;
   }
   /* Misafir oturur ya da kalkar. Açık elde oturanın kartı ve bahsi, o koltuktaki bilgisayarınkidir */
-  function misafir(S, p, geldi) {
+  function misafir(S, p, geldi, fis = 1000) {
     const k = S.seats[p], acik = S.phase !== 'bet' && k.here;
-    if (geldi) S.seats[p] = { here: true, misafir: true, chips: 1000, left: 0, past: [], pick: acik ? k.pick : -1, bet: acik ? Math.min(1000, k.bet) : 0, won: acik ? k.won ?? null : null, oynadi: 0 };
+    if (geldi) S.seats[p] = { here: true, misafir: true, chips: fis, left: 0, past: [], pick: acik ? k.pick : -1, bet: acik ? Math.min(fis, k.bet) : 0, won: acik ? k.won ?? null : null, oynadi: 0 };
     else S.seats[p] = S.phase === 'bet' || !k.oynadi ? { here: false, chips: 0, bet: 0 } : { ...k, misafir: false, left: 0 };
     if (geldi && acik && S.phase === 'open') S.seats[p].oynadi = S.seats[p].bet;
   }

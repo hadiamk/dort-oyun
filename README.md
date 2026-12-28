@@ -28,4 +28,4 @@ Görsellerin kaynağı `resim/LICENSE.txt` içindedir.
 
 Masayı kuran linki ya da 5 harfli kodu gönderir. Oyunu onun telefonu yönetir (`js/oda.js`); misafire yalnızca kendi koltuğundan görünen durum gider, başkasının kapalı kartı ya da taşı gönderilmez. Misafirin hamlesi masa sahibinin telefonunda kurala göre denetlenir. Bağlantısı 20 saniyeden uzun kopan misafirin yerine bilgisayar oynar, dönünce yerini geri alır.
 
-Mesajları `sunucu/oda.js` taşır (Cloudflare Worker ve Durable Object). Yayınlamak için `sunucu/` içinde `npx wrangler deploy`; adresi `js/oda.js` içindeki `SUNUCU` satırına yazılır.
+Mesajları `sunucu/oda.js` taşır (Cloudflare Worker ve Durable Object). Yayınlamak için `sunucu/` içinde `npx wrangler deploy`, sonra `sunucu/kapi/` içinde `npx wrangler pages deploy`. Dışarıya yalnız ikincisinin `pages.dev` adresi açılır; bu adres `js/oda.js` içindeki `SUNUCU` satırına yazılır.

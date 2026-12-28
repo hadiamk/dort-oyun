@@ -57,25 +57,25 @@ const Barbut = (() => {
     $('bb-go').textContent = `${son ? Oda.misafir ? 'Yeni el bekleniyor' : 'Yeni el' : ben ? 'Zarı at' : `${V.sira} atsın`}${V.bet && !son ? ` (${fis(V.bet)})` : ''}`;
   }
   /* Zarı sırası gelen atar; bilgisayarın zarını masa sahibi attırır */
-  const kilit = V => busy || (V.phase === 'end' ? Oda.misafir : V.phase === 'roll' ? V.sira !== 0 && (Oda.misafir || Oda.insan(V.sira)) : Oda.misafir ? V.sira !== 0 || !V.bet || V.evBekle : Oda.insan(V.sira) || !V.bet);
+  const kilit = V => busy || (V.phase === 'end' ? Oda.misafir : V.phase === 'roll' ? V.sira !== 0 && (Oda.misafir || Oda.insan(V.sira)) : Oda.misafir ? V.sira !== 0 || (!V.bet && V.banka >= 10) || V.evBekle : Oda.insan(V.sira) || !V.bet);
   const save = () => { if (!Oda.misafir) kayit.save(S); };
   const evBekle = () => !!K.zorunlu(S, 0) && !S.bet;
   function hamle(p, e) {
     const k = S.seats[p];
     if (busy || !k?.misafir) return;
-    if (e.a === 'zar' && S.sira === p && (S.phase === 'roll' || (S.phase === 'bet' && k.bet && !evBekle()))) return roll();
+    if (e.a === 'zar' && S.sira === p && (S.phase === 'roll' || (S.phase === 'bet' && (k.bet || k.chips < 10) && !evBekle()))) return roll();
     if (S.phase === 'roll') return;
     if (e.a === 'koy' && [10, 50, 100, 500].includes(e.n) && k.bet + e.n <= k.chips) k.bet += e.n;
     else if (e.a === 'sil') k.bet = 0;
     else if (e.a === 'yan' && !K.zorunlu(S, p)) k.yan = e.y > 0 ? 1 : -1;
-    else if (e.a === 'doldur' && k.chips < 10) { k.chips = B.START; k.bet = 0; }
     else return;
     save(); draw();
   }
   const masa = {
+    para: p => S.seats[p].chips, ver(p, n) { S.seats[p].chips += n; save(); if (!busy) draw(); },
     id: 'barbut', yer: [2, 1, 3], hamle, esle: p => q => q === p ? 0 : q === 0 ? p : q,
     degis(p, geldi) {
-      K.misafir(S, p, geldi); save();
+      K.misafir(S, p, geldi, Oda.fisi(p)); save();
       if (!busy) draw();
       if (!geldi && !busy && S.phase === 'roll' && S.sira === p) roll();
     },
@@ -172,12 +172,13 @@ const Barbut = (() => {
     $('bb-clear').addEventListener('click', () => { if (Oda.misafir) return Oda.gonder({ a: 'sil' }); if (S.phase !== 'roll') { yeniEl(); S.bet = 0; save(); draw(); } });
     $('bb-go').addEventListener('click', dokun);
     $('bb-dice').addEventListener('click', dokun);
-    $('bb-refill').addEventListener('click', () => { if (Oda.misafir) return Oda.gonder({ a: 'doldur' }); B.set(B.START); yeniEl(); S.bet = 0; save(); draw(); });
+    $('bb-refill').addEventListener('click', () => { if (Oda.misafir) return Oda.soyle('Fişim bitti, fiş verir misin?'); B.set(B.START); yeniEl(); S.bet = 0; save(); draw(); });
   }
   return {
     open(el, v) {
       el.hidden = false;
       if (!root) init(el);
+      $('bb-refill').firstElementChild.textContent = v ? 'Masa sahibinden fiş iste' : `Fişin bitti, ${fis(B.START)} fiş al`;
       if (v) { S = null; shown = null; sonAtis = v.atis?.n ?? 0; Oda.ac(masa); return masa.goster(v); }
       eskiyiKapat();
       S = kayit.load();

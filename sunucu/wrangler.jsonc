@@ -1,6 +1,8 @@
 {
-  "name": "oyun-odasi",
+  "name": "oyun-odasi-motor",
   "main": "oda.js",
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_date": "2026-09-01",
   "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda"] }]

@@ -8,7 +8,7 @@ const Tavla = (() => {
 
   let root, tool, count, info = false, S, saved = null, H = 430, u = 1, run = 0, pick = 0, moves = [], targets = new Map(), men = [], busy = false, setup = false;
 
-  const fresh = level => ({ me: K.start(), op: K.start(), turn: 0, phase: 'first', dice: [], by: 0, left: [], undo: [], score: [0, 0], stat: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], level, msg: 'Zarı büyük atan başlar', won: null, kat: 1, sahip: -1 });
+  const fresh = level => ({ gecmis: [], me: K.start(), op: K.start(), turn: 0, phase: 'first', dice: [], by: 0, left: [], undo: [], score: [0, 0], stat: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], level, msg: 'Zarı büyük atan başlar', won: null, kat: 1, sahip: -1 });
 
   function save() {
     if (Oda.misafir) return;
@@ -148,6 +148,22 @@ const Tavla = (() => {
   function kabul(p) { S.kat *= 2; S.sahip = p; S.phase = 'roll'; }
   /* Karşıda misafir var mı; varsa hamlesi ve kararı ondan beklenir */
   const konuk = () => Oda.insan(1);
+  /* Hamle dökümü: {s: kim, d: zarlar, m: [[nereden, nereye, kırdı mı]]}; durum değişmeden önce yazılır */
+  function yaz(side, yol) {
+    const g = S.gecmis ?? [], son = g.at(-1), m = [];
+    if (!son) return;
+    let [a, b] = side ? [S.op, S.me] : [S.me, S.op];
+    for (const [f, d] of yol) { const [x, y] = K.apply(a, b, f, d); m.push([f, Math.max(0, f - d), y[25] > b[25] ? 1 : 0]); a = x; b = y; }
+    S.gecmis = [...g.slice(0, -1), { ...son, m: [...son.m, ...m] }];
+  }
+  const sakli = () => ({ me: S.me, op: S.op, left: S.left, n: S.gecmis?.at(-1)?.m.length ?? 0 });
+  function geriAl() {
+    const { me, op, left, n } = S.undo.pop(), g = S.gecmis ?? [];
+    S.me = me; S.op = op; S.left = left;
+    if (g.length) S.gecmis = [...g.slice(0, -1), { ...g.at(-1), m: g.at(-1).m.slice(0, n ?? 0) }];
+  }
+  const adim = ([f, t, k]) => `${f === 25 ? 'kırık' : f}→${t || 'dışarı'}${k ? ' kırdı' : ''}`;
+  const kirdi = s => (S.gecmis ?? []).reduce((a, h) => a + (h.s === s ? h.m.filter(x => x[2]).length : 0), 0);
   function cekil(p) {
     S.won = { side: 1 - p, mars: false, cekildi: true, puan: S.kat };
     S.score[1 - p] += S.kat; S.phase = 'over'; S.undo = []; S.msg = '';
@@ -172,6 +188,7 @@ const Tavla = (() => {
     busy = true; draw();
     await wait(420); if (id !== run) return;
     for (const [f, d] of K.choose(S.me, S.op, S.left, 'zor')) {
+      yaz(0, [[f, d]]);
       [S.me, S.op] = K.apply(S.me, S.op, f, d);
       S.left = S.left.slice(); S.left.splice(S.left.indexOf(d), 1);
       draw();
@@ -223,6 +240,9 @@ const Tavla = (() => {
       b.tabIndex = live ? 0 : -1;
       b.setAttribute('aria-label', `${p === 0 ? 'Topladığın pullar' : p === 25 ? 'Kırık pulun' : p + '. hane'}: ${a ? a + ' beyaz' : c ? c + ' siyah' : 'boş'}${targets.has(p) ? ', buraya oyna' : p && p === pick ? ', seçili' : ''}`);
     }
+    [S.me, S.op].forEach((a, p) => { $('tv-y' + p).innerHTML = `<b>${a[0]}</b> pul topladı<br>Yolu <b>${K.pips(a)}</b>`; });
+    const sonEl = (S.gecmis ?? []).filter(h => h.m.length).at(-1);
+    $('tv-son').textContent = sonEl ? `${sonEl.s ? 'Rakip' : 'Sen'} ${sonEl.m.map(adim).join(', ')}` : '';
     if ($('tv-msg').textContent !== S.msg) $('tv-msg').textContent = S.msg;
     const main = $('tv-main');
     const label = action();
@@ -244,7 +264,10 @@ const Tavla = (() => {
     if (info) {
       const sum = S.stat.map(x => x.slice(0, 6).reduce((a, n) => a + n, 0) / 2), avg = i => sum[i] ? (S.stat[i].slice(0, 6).reduce((a, n, v) => a + n * (v + 1), 0) / sum[i]).toFixed(1).replace('.', ',') : '-';
       const row = (t, a, b) => `<tr><td>${t}</td><td>${a}</td><td>${b}</td></tr>`;
-      $('tv-stat').innerHTML = '<tr><th>Zar</th><th>Sen</th><th>Rakip</th></tr>' + [0, 1, 2, 3, 4, 5].map(v => row(`${v + 1} gelen`, S.stat[0][v], S.stat[1][v])).join('')
+      const sira = (S.gecmis ?? []).map((h, i) => `<li><b>${i + 1}. ${h.s ? 'Rakip' : 'Sen'} ${h.d.join('-')}</b> ${h.m.length ? h.m.map(adim).join(', ') : S.phase === 'move' && i === S.gecmis.length - 1 ? 'oynuyor' : 'gele'}</li>`).reverse();
+      $('tv-hamle').innerHTML = sira.join('') || '<li>Henüz hamle yok</li>';
+      $('tv-stat').innerHTML = '<tr><th>Bu oyun</th><th>Sen</th><th>Rakip</th></tr>' + row('Topladığı pul', S.me[0], S.op[0]) + row('Kırdığı pul', kirdi(0), kirdi(1)) + row('Kalan yol', K.pips(S.me), K.pips(S.op));
+      $('tv-zar').innerHTML = '<tr><th>Bu maçın zarları</th><th>Sen</th><th>Rakip</th></tr>' + [0, 1, 2, 3, 4, 5].map(v => row(`${v + 1} gelen`, S.stat[0][v], S.stat[1][v])).join('')
         + row('Çift atış', S.stat[0][6], S.stat[1][6]) + row('Toplam atış', sum[0], sum[1]) + row('Atış ortalaması', avg(0), avg(1));
     }
     $('tv-cancel').hidden = !S.live;
@@ -289,7 +312,7 @@ const Tavla = (() => {
     const stat = S.stat.map(x => x.slice());
     stat[S.turn][a - 1]++; stat[S.turn][b - 1]++;
     if (a === b) stat[S.turn][6]++;
-    const result = { stat, dice: a === b ? [a, a, a, a] : [a, b], by: S.turn, phase: 'move', undo: [] };
+    const result = { stat, dice: a === b ? [a, a, a, a] : [a, b], by: S.turn, phase: 'move', undo: [], gecmis: [...(S.gecmis ?? []), { s: S.turn, d: [a, b], m: [] }] };
     const who = S.turn ? 'Rakip: ' : '';
     const kept = { ...S, ...result, left: result.dice, live: true, msg: who + rollName(result.dice) };
     const now = S; S = kept; save(); S = now;
@@ -336,6 +359,7 @@ const Tavla = (() => {
     const path = K.choose(S.op, S.me, S.left, S.oto1 ? 'zor' : S.level);
     if (!path.length) return pass();
     for (const [f, d] of path) {
+      yaz(1, [[f, d]]);
       [S.op, S.me] = K.apply(S.op, S.me, f, d);
       S.left = S.left.slice(); S.left.splice(S.left.indexOf(d), 1);
       draw();
@@ -384,11 +408,11 @@ const Tavla = (() => {
         if (!K.steps(me, op, left).some(m => m[0] === f && m[1] === d)) return;
         [me, op] = K.apply(me, op, f, d); left.splice(left.indexOf(d), 1);
       }
-      S.undo.push({ me: S.me, op: S.op, left: S.left });
+      S.undo.push(sakli()); yaz(1, e.yol);
       S.op = me; S.me = op; S.left = left;
       if (finished()) return;
     }
-    else if (e.a === 'geri' && S.undo.length) Object.assign(S, S.undo.pop());
+    else if (e.a === 'geri' && S.undo.length) geriAl();
     else if (e.a === 'bitir' && !K.steps(S.op, S.me, S.left).length) return endTurn();
     else return;
     save(); draw();
@@ -397,7 +421,7 @@ const Tavla = (() => {
   const masa = {
     id: 'tavla', yer: [1], hamle, esle: () => q => 1 - q,
     degis() { if (S.live && !busy && !setup) go(); },
-    gorus: () => !S.live ? null : { ...S, me: S.op, op: S.me, turn: 1 - S.turn, by: 1 - S.by, dice: S.pair ? cevir(S.dice) : S.dice, score: cevir(S.score), stat: cevir(S.stat),
+    gorus: () => !S.live ? null : { ...S, me: S.op, op: S.me, turn: 1 - S.turn, by: 1 - S.by, dice: S.pair ? cevir(S.dice) : S.dice, score: cevir(S.score), stat: cevir(S.stat), gecmis: (S.gecmis ?? []).map(h => ({ ...h, s: 1 - h.s })),
       sahip: S.sahip < 0 ? -1 : 1 - S.sahip, teklifci: 1 - (S.teklifci ?? 1), won: S.won && { ...S.won, side: 1 - S.won.side }, undo: S.undo.map(x => ({ me: x.op, op: x.me, left: x.left })), oto: S.oto1, oto1: undefined, mesgul: busy, gele: /Gele/.test(S.msg) },
     goster(v) {
       const id = ++run, d = v.dice;
@@ -414,7 +438,7 @@ const Tavla = (() => {
   function play(p) {
     const t = targets.get(p);
     if (Oda.misafir) { pick = 0; return Oda.gonder({ a: 'oyna', yol: t.path }); }
-    S.undo.push({ me: S.me, op: S.op, left: S.left });
+    S.undo.push(sakli()); yaz(0, t.path);
     S.me = t.me; S.op = t.op; S.left = t.left; pick = 0;
     if (finished()) return;
     save(); draw();
@@ -459,8 +483,8 @@ const Tavla = (() => {
     root.innerHTML = `
       <div id="tv-board">
         <svg id="tv-wood" aria-hidden="true"></svg>
-        <div id="tv-op" class="strip"><b>Rakip</b><span id="tv-s1"></span><em id="tv-k1" class="kup" aria-label="Oyunun katı" hidden></em></div>
-        <div id="tv-me" class="strip"><b>Sen</b><span id="tv-s0"></span><em id="tv-k0" class="kup" aria-label="Oyunun katı" hidden></em></div>
+        <div id="tv-op" class="strip"><b>Rakip</b><span id="tv-s1"></span><small id="tv-y1"></small><em id="tv-k1" class="kup" aria-label="Oyunun katı" hidden></em></div>
+        <div id="tv-me" class="strip"><b>Sen</b><span id="tv-s0"></span><small id="tv-y0"></small><em id="tv-k0" class="kup" aria-label="Oyunun katı" hidden></em></div>
         <div id="tv-men" aria-hidden="true"></div>
         <div id="tv-marks" aria-hidden="true"></div>
         <div id="tv-dice" role="img"></div>
@@ -470,12 +494,12 @@ const Tavla = (() => {
           <div id="tv-over"><h2 id="tv-title"></h2><p id="tv-text"></p><p class="bekle">Devamını masa sahibi başlatır</p><button type="button" id="tv-next"></button></div>
           <div id="tv-oto" hidden><h2>Toplama başladı</h2><p>Bütün pulların evinde. Gerisini senin yerine kendiliğinden oynayayım mı?</p><button type="button" data-oto="1">Otomatik oyna</button><button type="button" data-oto="" class="sade">Kendim oynarım</button></div>
           <div id="tv-kat" hidden><h2>Rakip iki kat diyor</h2><p id="tv-kat-yazi"></p><button type="button" data-kabul="1">Kabul et</button><button type="button" data-kabul="" class="sade">Çekil</button></div>
-          <div id="tv-info"><h2>Bu maçın zarları</h2><table id="tv-stat"></table><button type="button" id="tv-shut">Kapat</button></div>
+          <div id="tv-info"><h2>Oyun dökümü</h2><div class="kaydir"><table id="tv-stat"></table><h3>Hamleler</h3><ol id="tv-hamle"></ol><table id="tv-zar"></table></div><button type="button" id="tv-shut">Kapat</button></div>
           <div id="tv-setup"><h2>Yeni maç</h2><p>${GOAL} puana ulaşan kazanır. Mars 2 puandır. Zar atmadan önce iki kat teklif edebilirsin; rakip de edebilir.</p>
             <button type="button" data-lv="kolay">Kolay rakip</button><button type="button" data-lv="orta">Orta rakip</button><button type="button" data-lv="zor">Zor rakip</button><button type="button" id="tv-cancel">Vazgeç</button></div>
         </div></div>
       </div>
-      <div id="tv-bar"><button type="button" id="tv-undo">Geri al</button><p id="tv-msg" role="status"></p><button type="button" id="tv-main"></button></div>`;
+      <div id="tv-bar"><button type="button" id="tv-undo">Geri al</button><p id="tv-msg" role="status"></p><button type="button" id="tv-main"></button><p id="tv-son"></p></div>`;
     men = Array.from({ length: 30 }, (_, i) => {
       const m = { side: i < 15 ? 0 : 1, p: -1, k: 0, el: document.createElement('div') };
       $('tv-men').append(m.el);
@@ -488,10 +512,10 @@ const Tavla = (() => {
     $('tv-main').addEventListener('click', act);
     $('tv-roll').addEventListener('click', act);
     count = document.createElement('button');
-    count.type = 'button'; count.className = 'arac'; count.textContent = 'Zarlar';
+    count.type = 'button'; count.className = 'arac'; count.textContent = 'Döküm';
     count.addEventListener('click', () => { info = !info; draw(); });
     $('tv-shut').addEventListener('click', () => { info = false; draw(); });
-    $('tv-undo').addEventListener('click', () => { if (S.phase === 'roll') return teklifEt(); if (Oda.misafir) return Oda.gonder({ a: 'geri' }); Object.assign(S, S.undo.pop()); pick = 0; save(); draw(); });
+    $('tv-undo').addEventListener('click', () => { if (S.phase === 'roll') return teklifEt(); if (Oda.misafir) return Oda.gonder({ a: 'geri' }); geriAl(); pick = 0; save(); draw(); });
     $('tv-next').addEventListener('click', next);
     $('tv-oto').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !otoSor()) return; if (Oda.misafir) { Oda.gonder({ a: 'oto', e: !!b.dataset.oto }); return; } S.oto = !!b.dataset.oto; S.undo = []; pick = 0; save(); draw(); go(); });
     $('tv-kat').addEventListener('click', e => {

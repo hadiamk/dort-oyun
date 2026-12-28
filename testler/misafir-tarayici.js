@@ -21,6 +21,7 @@ function odalar(Oda) {
 const oyna = ([ad, ev]) => {
   const g = q => [...document.querySelectorAll(q)].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).display !== 'none'), sec = l => l[Math.floor(Math.random() * l.length)];
   const bas = q => { const b = sec(g(q)); if (b) b.click(); return !!b; }, s = Math.random();
+  if (ev) for (const k of Oda.konuklar) if (Oda.fisli && (k.fis < 10 || s < .02)) { Oda.ver(k.kim, 100); break; }
   if (ad === 'tavla') return bas('#tv-kat button') || bas('#tv-oto .sade') || (ev && (bas('[data-lv=kolay]') || bas('#tv-next'))) || (s < .03 && bas('#tv-undo.kat')) || bas('#tv-main') || bas('#tv-keys button[tabindex="0"]');
   if (ad === 'batak') return (ev && (bas('[data-mode=gom]') || bas('#bt-next'))) || bas('#bt-gom') || (g('.koz').length && !g('.koz[aria-pressed=true]').length && bas('.koz')) || (g('.koz').length ? bas('#bt-hand button:not(.secili)') : s < .4 ? bas('[data-bid]') : bas('[data-bid="0"]')) || bas('#bt-hand button:not(.yok)');
   if (ad === 'okey-101') {
@@ -71,8 +72,8 @@ const YETER = {
     p.setDefaultTimeout(12000);
     p.on('pageerror', e => hata.push(`${ad}: ${e.message}`));
     p.on('console', m => { if (m.type() === 'warning' && m.text().startsWith('hamle')) hata.push(`${ad}: ${m.text()}`); });
-    /* Beklemeler kısalır, oyun hızlı akar */
-    await p.addInitScript(() => { const s = setTimeout; window.setTimeout = (f, ms, ...a) => s(f, (ms || 0) / 15, ...a); });
+    /* Beklemeler kısalır, oyun hızlı akar; mesaj balonu (5 sn) aynı kalır */
+    await p.addInitScript(() => { const s = setTimeout; window.setTimeout = (f, ms, ...a) => s(f, ms === 5000 ? ms : (ms || 0) / 15, ...a); });
     await p.routeWebSocket(/\/oda\//, w => {
       if (hat.kes) return w.close({ code: 1001 });
       const u = new URL(w.url()), o = oda(u.pathname.split('/').pop());
@@ -90,11 +91,11 @@ const YETER = {
   const kur = async p => { await p.goto(adres); await p.click('#menu [data-oda]'); await p.click('[data-is=kur]'); const k = (await p.textContent('.oda-kod')).trim(); await p.waitForFunction(() => Oda.rol === 'ev'); return k; };
 
   const mac = async ad => {
-    const son = { v: null, i: null }, h = new Proxy({}, { get: (o, k) => o[k] ?? 0 });
+    const son = { v: null, i: null, g: [] }, h = new Proxy({}, { get: (o, k) => o[k] ?? 0 });
     const ev = await telefon(`${ad} sahip`, 'iPhone 13');
     const mi = await telefon(`${ad} misafir`, 'iPhone SE', m => {
       if (!m.d) return;
-      if (m.d.v) { assert.ok(BAK[ad]?.(m.d.v) ?? true, `${ad}: kapalı bilgi misafire gitti`); son.v = m.d.v; }
+      if (m.d.v) { assert.ok(BAK[ad]?.(m.d.v) ?? true, `${ad}: kapalı bilgi misafire gitti`); son.v = m.d.v; if ((son.v.gecmis?.length ?? 0) > son.g.length) son.g = son.v.gecmis; }
       son.i = m.d;
     }, m => { if (m.e) h[m.e.a] = h[m.e.a] + 1; });
     const kod = await kur(ev.p);
@@ -115,6 +116,12 @@ const YETER = {
         cekildi = true; await Promise.all([ev.cek(`${ad}-sahip`), mi.cek(`${ad}-misafir`)]);
         for (const x of [ev, mi]) assert.ok(await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${ad}: yana taşma`);
       }
+    }
+    if (ad === 'tavla') {
+      const g = son.g; /* yeni oyun başlamış olabilir */ assert.ok(g.some(x => x.s === 0 && x.m.length) && g.some(x => x.s === 1 && x.m.length), 'tavla: hamle dökümü eksik');
+      await mi.p.evaluate(() => { document.querySelectorAll('#game .arac')[0].click(); }); await mi.cek('tavla-dokum'); assert.ok(await mi.p.locator('#tv-hamle li').count() > 0);
+      assert.ok(await mi.p.evaluate(() => { const r = document.getElementById('tv-shut').getBoundingClientRect(); return r.bottom <= document.getElementById('tv-board').getBoundingClientRect().bottom; }), 'tavla: döküm ekrana sığmıyor');
+      await mi.p.click('#tv-shut');
     }
     /* Kısa kopukluk oyunu bozmaz, misafir yerine döner */
     mi.hat.ws.kes();
@@ -142,12 +149,25 @@ const YETER = {
     await ev.p.click('.game[href="#texas-holdem"]'); await ev.p.click('#hd-start');
     for (const x of m) await x.p.waitForSelector('#hd:not([hidden])');
     assert.equal(await m[0].p.locator('#hd .insan').count(), 4);
+    /* Sohbet: herkes görür, yazılan kod çalışmaz */
+    await m[0].p.click('#game [data-soz]'); await m[0].p.fill('#soz-yaz', '<img src=x onerror=1> "selam" & 100% 👍'); await m[0].p.click('#soz-form button');
+    await ev.p.waitForSelector('#soz-balon:not([hidden])'); assert.match(await ev.p.textContent('#soz-balon'), /^1\. oyuncu<img src=x onerror=1> "selam" & 100% 👍$/); await ev.cek('sohbet-balon');
+    await m[2].p.waitForSelector('#soz-balon:not([hidden])'); assert.match(await m[0].p.textContent('#soz-liste'), /^Sen</);
+    await ev.p.click('#game [data-soz]'); await ev.p.click('#soz-hazir button'); await m[0].p.waitForFunction(() => /Sıra sende/.test(document.getElementById('soz-liste').textContent));
+    await m[0].cek('sohbet-misafir'); await ev.cek('sohbet-sahip'); await ev.p.click('#soz-kapat'); await m[0].p.click('#soz-kapat');
+    /* Fiş dağıtma: turnuvada el bitince, blackjackte hemen; oyundan oyuna taşınır */
+    const ver = async n => { await ev.p.click('#oda-ac'); await ev.p.click('#oda li:nth-child(1) .ver'); await ev.p.click(`#oda [data-ver="${n}"]`); await ev.cek('fis-ver'); await ev.p.click('#oda .ver[aria-expanded=true]'); await ev.p.click('#oda [data-is=tamam]'); };
+    await ver(500); await m[0].p.waitForFunction(() => /500 fiş verdim/.test(document.getElementById('soz-liste').textContent));
+    assert.ok(await ev.p.evaluate(() => Oda.konuklar[0].fis) >= 1400);
+    await ev.p.click('#back'); await ev.p.click('.game[href="#blackjack"]'); await m[0].p.waitForSelector('#bj:not([hidden])');
+    await ver(1000); await m[0].p.waitForFunction(() => /2\.000/.test(document.getElementById('bj-bank').textContent));
+    await ev.p.click('#back'); await ev.p.click('.game[href="#barbut"]'); await m[0].p.waitForFunction(() => /2\.000/.test(document.getElementById('bb-bank')?.textContent));
     await ev.p.click('#back'); await ev.p.click('.game[href="#batak"]'); await ev.p.click('[data-mode=ihale]');
     for (const x of m.slice(0, 3)) await x.p.waitForSelector('#bt:not([hidden])');
     await m[3].p.waitForFunction(() => /boş yer yok/.test(document.getElementById('oda-durum').textContent));
     /* Sahibi sayfayı yenilerse masa sürer */
     await ev.p.reload(); await ev.p.waitForFunction(() => Oda.konuklar.length === 4);
-    await ev.p.click('#oda-ac'); await ev.cek('misafirler'); await ev.p.click('#oda li:nth-child(1) button');
+    await ev.p.click('#oda-ac'); await ev.cek('misafirler'); await ev.p.click('#oda li:nth-child(1) [data-at]');
     await m[0].p.waitForFunction(() => /kaldırıldın/.test(document.getElementById('oda').textContent));
     await ev.p.click('#oda [data-is=kapat]');
     await m[1].p.waitForFunction(() => Oda.rol === '' && /kapandı/.test(document.getElementById('oda').textContent));
