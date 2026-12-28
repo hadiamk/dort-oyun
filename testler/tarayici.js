@@ -3,7 +3,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const { chromium, devices } = require('playwright');
 const { KOK } = require('./yukle'), resim = process.argv[2];
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'texas-holdem': 'hd', 'turk-pokeri': 'tp', kilic: 'kl', barbut: 'bb', sudoku: 'sd' };
+const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'texas-holdem': 'hd', 'turk-pokeri': 'tp', kilic: 'kl', barbut: 'bb', sudoku: 'sd', queens: 'qn' };
 
 (async () => {
   const sunucu = http.createServer((q, r) => {
@@ -247,7 +247,37 @@ const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'tex
       await c.close();
     };
     /* Parçalar birbirinden bağımsızdır, birlikte koşar */
-    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, tavla, masa, gorunum, blackjack, poker].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
+    /* Queens: üç seviye, dokunma, sürükleme, çakışma, geri alma, ipucu, çözüm, rekor, yarım kalan oyun */
+    const queens = async cihaz => {
+      const { c, p, cek, tasma } = await ac(cihaz), kay = () => p.evaluate(() => JSON.parse(localStorage.getItem('dort-oyun.queens')));
+      const orta = async i => { const k = await p.locator(`#qn-grid [data-c="${i}"]`).boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; }, bas = async i => p.touchscreen.tap(...await orta(i));
+      await p.goto(adres + '#queens');
+      for (const lv of ['zor', 'orta', 'kolay']) {
+        if (await p.isHidden('#qn-setup')) await p.click('.arac:has-text("Yeni")');
+        if (lv === 'zor') await cek('qn-sec');
+        await p.click(`#qn-setup [data-lv=${lv}]`); await p.waitForSelector('#qn-dialog', { state: 'hidden' }); await tasma(`queens ${lv}`);
+        assert.ok(await p.evaluate(() => { const r = document.getElementById('qn-hint').getBoundingClientRect(), k = document.querySelector('#qn-grid button').getBoundingClientRect(); return r.bottom <= innerHeight && k.width >= 27 && Math.abs(k.width - k.height) < 3; }), `${cihaz}: queens ${lv} sığmıyor`);
+        const S = await kay(), n = S.sol.length, yer = S.sol.map((k, r) => r * n + k), bos = [...S.renk.keys()].filter(i => !yer.includes(i));
+        /* Boş, çarpı, vezir, boş */
+        for (const v of [1, 2, 0]) { await bas(bos[0]); assert.equal((await kay()).m[bos[0]], v); }
+        /* Sürükleme bir satırı çarpılar, geri al hepsini kaldırır */
+        const [x0, y0] = await orta(0), [x1, y1] = await orta(n - 1); await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x1, y1, { steps: 3 }); await p.mouse.up();
+        assert.deepEqual((await kay()).m.slice(0, n), Array(n).fill(1)); await p.click('#qn-undo'); assert.ok((await kay()).m.every(x => !x));
+        /* Yanlış vezir: çakışma görünür, ipucu yanlışı gösterir */
+        await bas(yer[0]); await bas(yer[0]); const kot = bos.find(i => Math.floor(i / n) === 0); await p.click('#qn-oto'); await bas(kot); await bas(kot);
+        assert.equal(await p.locator('#qn-grid .hata').count(), 2); await p.click('#qn-hint'); assert.match(await p.textContent('#qn-msg'), /yanlış yerde/); await cek(`qn-${lv}-hata`); await p.click('#qn-undo'); await p.click('#qn-undo'); await p.click('#qn-oto');
+        await p.click('#qn-hint'); assert.match(await p.textContent('#qn-msg'), /Vezir buraya/);
+        if (lv === 'zor') { await p.reload(); await p.waitForSelector('#qn-grid svg'); assert.equal((await kay()).m.filter(x => x === 2).length, 2); await p.click('.arac:has-text("Kurallar")'); await cek('qn-kural'); assert.ok(await p.evaluate(() => document.querySelector('#qn-dialog>div').getBoundingClientRect().top >= document.querySelector('#game header').getBoundingClientRect().bottom), `${cihaz}: queens kuralları sığmıyor`); await p.click('#qn-shut'); }
+        await p.click('#qn-sil'); for (const i of yer.slice(0, -1)) { while ((await kay()).m[i] !== 2) await bas(i); } await cek(`qn-${lv}`);
+        while ((await kay()).m[yer.at(-1)] !== 2) await bas(yer.at(-1)); await p.waitForSelector('#qn-end:not([hidden])'); if (lv === 'kolay') await cek('qn-son'); await p.click('#qn-next');
+      }
+      /* İpuçsuz bitince süre rekora yazılır */
+      await p.click('#qn-setup [data-lv=kolay]'); await p.waitForSelector('#qn-dialog', { state: 'hidden' }); const S = await kay(), yer = S.sol.map((k, r) => r * 7 + k); await p.waitForTimeout(1100);
+      for (const i of yer) while ((await kay()).m[i] !== 2) await bas(i);
+      assert.match(await p.textContent('#qn-result'), /Kolay, süre 0:\d\d\. En iyi süren 0:/); assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('dort-oyun.queens-rekor')).kolay > 0));
+      await c.close();
+    };
+    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, tavla, masa, gorunum, blackjack, poker, queens].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
     assert.deepEqual(hata, []);
   } finally { await b.close(); sunucu.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

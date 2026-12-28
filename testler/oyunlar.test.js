@@ -353,3 +353,22 @@ test('101 Okey: elle dizilen perde okey sayılır ve o dizi açılır', () => {
   assert.ok(K.offer(S, 0)); assert.equal(K.offer(S, 0, 's', { per: [], cift: [] }), null);
   assert.equal(K.ciftler([t(1, 4), t(1, 4, 1), t(2, 9), o, _, t(3, 1), _, t(3, 1, 1)], ok).length, 2);
 });
+
+test('Queens: her seviyede tek çözümlü, tahminsiz çözülen, renkleri tek parça tahta', () => {
+  const K = yukle(['js/ortak.js', 'js/queens-kural.js'], 'QueensKural');
+  for (const [lv, adet] of [['kolay', 40], ['orta', 15], ['zor', 4]]) for (let i = 0; i < adet; i++) {
+    const { renk, sol, zor } = K.make(lv), n = K.LEVELS[lv].n;
+    assert.equal(sol.length, n); assert.equal(renk.length, n * n); assert.equal(new Set(renk).size, n);
+    assert.equal(new Set(sol).size, n); assert.equal(new Set(sol.map((c, r) => renk[r * n + c])).size, n); assert.ok(sol.every((c, r) => !r || Math.abs(c - sol[r - 1]) > 1));
+    /* Kural motorundan bağımsız sayım: bütün dizilişler denenir */
+    let say = 0; const dizi = (r, q, rk) => { if (r === n) { say++; return; } for (let c = 0; c < n; c++) if (!q.includes(c) && !rk.includes(renk[r * n + c]) && (!r || Math.abs(q[r - 1] - c) > 1)) dizi(r + 1, [...q, c], [...rk, renk[r * n + c]]); };
+    dizi(0, [], []); assert.equal(say, 1);
+    const [az, cok] = K.LEVELS[lv].en; assert.ok(zor >= az && zor <= cok);
+    /* Renkler tek parça */
+    for (let k = 0; k < n; k++) { const l = renk.flatMap((x, c) => x === k ? [c] : []), gor = [l[0]]; for (const c of gor) for (const d of l) if (!gor.includes(d) && (Math.abs(c - d) === n || (Math.abs(c - d) === 1 && Math.floor(c / n) === Math.floor(d / n)))) gor.push(d); assert.equal(gor.length, l.length); }
+    /* Yalnız ipucuyla da biter */
+    const m = renk.map(() => 0); for (let j = 0; j < n; j++) { const t = K.ipucu(renk, sol, m); assert.ok(!t.yanlis && m[t.c] !== 2); m[t.c] = 2; } assert.ok(K.bitti(sol, m)); assert.equal(K.cakisan(renk, m).size, 0);
+  }
+  /* Değme kuralı: bitişik çapraz olmaz, uzak çapraz olur */
+  const r = Array.from({ length: 49 }, (_, i) => i); assert.ok(K.gorur(r, 7, 0, 8)); assert.ok(!K.gorur(r, 7, 0, 16)); assert.ok(K.gorur(r, 7, 0, 5)); assert.ok(K.gorur(r, 7, 0, 42)); assert.ok(!K.gorur(r, 7, 6, 14));
+});

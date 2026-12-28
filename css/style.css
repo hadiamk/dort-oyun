@@ -402,6 +402,26 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 #sd-pad small{display:block;margin-top:3px;font-size:13px;font-weight:500}
 #sd-pad button:disabled{opacity:.3;cursor:default}
 
+/* Queens */
+#qn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px var(--r) calc(var(--b) + 10px) env(safe-area-inset-left,0px);background:#2a140a var(--ahsap);color:var(--ivory)}
+#qn>:not(.pencere){width:min(100% - 20px,520px)}
+#qn-info{white-space:pre;text-align:center;font-weight:700;font-size:19px}
+#qn-grid{width:min(100% - 28px,500px)!important;aspect-ratio:1;display:grid;grid-template:repeat(var(--n),1fr)/repeat(var(--n),1fr);border:3px solid #22120a;border-radius:4px;background:#22120a;box-shadow:0 6px 16px #000a,0 0 0 7px #fbf4e3;touch-action:none;-webkit-user-select:none;user-select:none}
+#qn-grid button{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0 solid #22120a;border-radius:0;box-shadow:inset -1px -1px #22120a4d;color:#22120a;cursor:pointer;touch-action:none}
+#qn-grid .sag{border-right-width:2.500px}#qn-grid .alt{border-bottom-width:2.500px}
+#qn-grid svg{width:74%;height:74%;pointer-events:none}
+#qn-grid i{width:34%;height:34%;pointer-events:none;background:linear-gradient(45deg,#0000 42%,#22120a 42% 58%,#0000 58%),linear-gradient(-45deg,#0000 42%,#22120a 42% 58%,#0000 58%)}
+#qn-grid .oto{opacity:.42}
+#qn-grid .hata{color:#fff;background:#c4161f}
+#qn-grid .sec::after{content:"";position:absolute;inset:1px;border:3px solid #ffd84a;box-shadow:0 0 0 1px #22120a,inset 0 0 0 1px #22120a}
+#qn-grid .q0:not(.hata){background:#c4aef0}#qn-grid .q1:not(.hata){background:#ffc78a}#qn-grid .q2:not(.hata){background:#9cc4ff}#qn-grid .q3:not(.hata){background:#b3dfa0}#qn-grid .q4:not(.hata){background:#e3e1dc}#qn-grid .q5:not(.hata){background:#ff8f78}#qn-grid .q6:not(.hata){background:#e8ee86}#qn-grid .q7:not(.hata){background:#c9b18f}#qn-grid .q8:not(.hata){background:#f5a8d2}
+#qn-msg{min-height:23px;text-align:center}
+#qn-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#qn-tools button{min-height:44px;border:0;border-radius:8px;background:#0008;box-shadow:inset 0 0 0 1px #e3b95b55;color:#fff;font:700 17px/1 Zilla,Rockwell,Georgia,serif;cursor:pointer}
+#qn-tools button:disabled{opacity:.45}
+#qn-tools [aria-pressed=true]{background:#1557b0}
+#qn [hidden]{display:none}
+
 /* 101 Okey: dört kişilik masa, köşelerde atılan taşlar */
 #ok{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;background:#04211c;padding:6px var(--r) calc(var(--b) + 8px) env(safe-area-inset-left,0px)}
 #ok>div:not(.pencere){width:min(100% - 12px,560px)}
@@ -559,7 +579,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background
 .yuz.insan,#bj .koltuk .no.insan{background:#5fd38a;color:#0c2615}
 .bekle{display:none}
 .misafir .bekle{display:block}
-.misafir :is(#bt-next,#ok-next,#tv-next,#sd-next,#hd-next,#tp-next){display:none!important}
+.misafir :is(#bt-next,#ok-next,#tv-next,#sd-next,#qn-next,#hd-next,#tp-next){display:none!important}
 @media (max-width:350px){#bt-koz{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}}
 #oda li{flex-wrap:wrap}#oda li .ver{color:var(--kobalt)}#oda li button{padding:0 8px}
 #oda li div{flex-basis:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-bottom:10px}

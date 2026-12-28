@@ -10,7 +10,8 @@
     'turk-pokeri':   { play: Turk, el: 'tp' },
     'kilic':         { play: Kilic, el: 'kl' },
     'barbut':        { play: Barbut, el: 'bb' },
-    'sudoku':        { play: Sudoku, el: 'sd' }
+    'sudoku':        { play: Sudoku, el: 'sd' },
+    'queens':        { play: Queens, el: 'qn' }
   };
   const menu = $('menu'), game = $('game');
   let playing = null, last = null, fromMenu = false, acik = '';
@@ -85,7 +86,7 @@
     ciz();
   }
   /* ---- Sohbet ---- */
-  const kimdir = s => s.ben ? 'Sen' : s.yer > 0 && s.o !== 'sudoku' ? s.o === 'tavla' ? 'Rakip' : `${s.yer}. oyuncu` : s.ev ? 'Masa sahibi' : `${s.no}. misafir`;
+  const kimdir = s => s.ben ? 'Sen' : s.yer > 0 && !['sudoku', 'queens'].includes(s.o) ? s.o === 'tavla' ? 'Rakip' : `${s.yer}. oyuncu` : s.ev ? 'Masa sahibi' : `${s.no}. misafir`;
   function rozet() {
     for (const b of document.querySelectorAll('.soz-ac')) { b.hidden = !Oda.rol; b.lastElementChild.hidden = !okunmadi; b.lastElementChild.textContent = okunmadi > 9 ? '9+' : okunmadi; b.setAttribute('aria-label', okunmadi ? `Sohbet, ${okunmadi} yeni mesaj` : 'Sohbet'); }
   }

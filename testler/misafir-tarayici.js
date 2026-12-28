@@ -41,6 +41,7 @@ const oyna = ([ad, ev]) => {
   }
   if (ad === 'kilic') return bas('#kl-refill button') || (s < .3 && bas('#kl-ranks button')) || (s < .5 && bas('#kl-chips [data-n="10"]')) || (ev && s < .7 && bas('#kl-rol button')) || (ev && bas('#kl-fast button')) || (ev && bas('#kl-go'));
   if (ad === 'barbut') return bas('#bb-refill button') || (g('#bb-hepsi button').length && (g('#bb-hepsi [aria-pressed=true]').length < 4 ? bas('#bb-hepsi button:not([aria-pressed=true])') : bas('#bb-tamam'))) || (s < .4 && bas('#bb-chips [data-n="10"]')) || (s < .5 && g('#bb-yan button').length && bas('#bb-yan button')) || bas('#bb-go');
+  if (ad === 'queens') { if (ev && bas('#qn-setup [data-lv]')) return 1; if (s < .15) return bas('#qn-hint'); const b = sec(g('#qn-grid button')); if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; }
   if (ad === 'sudoku') return (ev && bas('#sd-setup [data-lv]')) || (bas('#sd-grid button, [data-c]') && s < .5 ? bas('[data-d]') : bas('#sd-hint'));
 };
 
@@ -56,7 +57,7 @@ const BAK = {
 /* Bu kadar oynanınca oyun yürüyor sayılır */
 const YETER = {
   tavla: (v, h) => v.score[0] + v.score[1] >= 1 && h.at > 8 && h.oyna > 8, batak: (v, h) => v.no >= 3 && h.kart > 14, 'okey-101': (v, h) => v.no >= 2 && h.at > 5,
-  blackjack: (v, h) => h.koy > 5 && h.stand + h.hit > 3, 'texas-holdem': (v, h) => v.no > 5 && h.call > 4, 'turk-pokeri': (v, h) => v.no > 5 && h.degis > 1, kilic: (v, h) => h.kart > 4 && v.past.length > 3, barbut: (v, h) => h.zar > 3 && h.sec > 3 && v.past.length > 3 && v.tip === 'iki', 'barbut-klasik': (v, h) => h.zar > 3 && h.yan > 0 && v.past.length > 3 && v.tip === 'klasik', sudoku: (v, h) => h.yaz > 5
+  blackjack: (v, h) => h.koy > 5 && h.stand + h.hit > 3, 'texas-holdem': (v, h) => v.no > 5 && h.call > 4, 'turk-pokeri': (v, h) => v.no > 5 && h.degis > 1, kilic: (v, h) => h.kart > 4 && v.past.length > 3, barbut: (v, h) => h.zar > 3 && h.sec > 3 && v.past.length > 3 && v.tip === 'iki', 'barbut-klasik': (v, h) => h.zar > 3 && h.yan > 0 && v.past.length > 3 && v.tip === 'klasik', sudoku: (v, h) => h.yaz > 5, queens: (v, h) => h.koy > 8 && h.ipucu > 0
 };
 
 (async () => {

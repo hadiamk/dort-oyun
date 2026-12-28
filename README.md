@@ -1,6 +1,6 @@
 # Oyun Salonu
 
-iPhone için dokuz klasik oyun (PWA), tek başına internetsiz ya da misafirlerle herkes kendi telefonundan: Tavla, Batak (ihaleli, gömmeli), 101 Okey (katlamasız, katlamalı), Blackjack, Texas Hold'em, Türk Pokeri, Kılıç, Barbut ve Sudoku. Boş koltuklarda bilgisayar oynar; zarlar, taşlar ve kartlar rastgele gelir. Fişler yalnızca oyun içindir, gerçek para yoktur.
+iPhone için on oyun (PWA), tek başına internetsiz ya da misafirlerle herkes kendi telefonundan: Tavla, Batak (ihaleli, gömmeli), 101 Okey (katlamasız, katlamalı), Blackjack, Texas Hold'em, Türk Pokeri, Kılıç, Barbut, Sudoku ve Queens. Boş koltuklarda bilgisayar oynar; zarlar, taşlar ve kartlar rastgele gelir. Fişler yalnızca oyun içindir, gerçek para yoktur.
 
 HTML, CSS ve JavaScript ile yazıldı, derleme adımı yoktur. Dosya değişince `sw.js` içindeki `SURUM` artırılmalıdır, yoksa telefonlar yeni sürümü almaz. Yeni dosyalar oradaki `DOSYALAR` listesine de eklenir.
 
