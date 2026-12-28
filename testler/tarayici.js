@@ -132,7 +132,7 @@ const OYUN = { 'mayin-tarlasi': 'mayin', tavla: 'tv', batak: 'bt', 'okey-101': '
       const atis = await p.textContent('#bb-laf'); assert.match(atis, /abi/); await cek('barbut-atis');
       await p.waitForFunction(x => document.getElementById('bb-laf').textContent !== x, atis); await cek('barbut-laf');
       await p.goto(adres + '#kilic'); await p.click('#kl-shut'); await p.click('#kl-ranks [data-r="5"]'); await p.click('#kl-chips [data-n="100"]'); await cek('kilic-laf');
-      await p.click('#kl-go'); await p.waitForTimeout(700); await cek('kilic-acik'); await p.click('#kl-fast button');
+      await p.click('#kl-go'); await p.waitForTimeout(700); await cek('kilic-acik'); await p.evaluate(() => document.querySelector('#kl-fast button').click()); /* el ilk kartta bitmiş olabilir */
       await p.waitForFunction(() => /kazandın|kaybettin/.test(document.getElementById('kl-msg').textContent)); await cek('kilic-son');
       for (const [oyun, dugme] of [['batak', '[data-mode=ihale]'], ['texas-holdem', '#hd-dialog button']]) { await p.goto(adres + '#' + oyun); await p.locator(dugme).first().click(); await p.waitForTimeout(500); await cek(oyun + '-oyun'); }
       await c.close();
