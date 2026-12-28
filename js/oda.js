@@ -4,7 +4,7 @@
    Her oyun Oda.ac ile şunları verir: yer (misafirin oturabileceği koltuklar), esle(p) (koltuğu p'nin gözünden çevirir),
    gorus(p), hamle(p, e), degis(p, geldi) ve misafir telefonunda goster(v). */
 const Oda = (() => {
-  const SUNUCU = globalThis.ODA_SUNUCU ?? 'wss://ADRES.pages.dev/oda/', HARF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', BEKLE = 20000, SURE = 12 * 3600e3;
+  const SUNUCU = globalThis.ODA_SUNUCU ?? 'wss://oyun-odasi.pages.dev/oda/', HARF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', BEKLE = 20000, SURE = 12 * 3600e3;
   const kayit = Ortak.store('dort-oyun.oda', d => typeof d.kod === 'string' && typeof d.kim === 'string');
   const kimlik = () => Array.from({ length: 24 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Ortak.rnd(36)]).join('');
   /* konuk: sıra sıra misafirler {kim, bag, saat}; çıkanın yeri null kalır */
