@@ -1,4 +1,4 @@
-/* Sekiz oyunun kuralları: tasarım değişirken bozulmadıklarını gösterir. */
+/* Oyunların kuralları: tasarım değişirken bozulmadıklarını gösterir. */
 const test = require('node:test'), assert = require('node:assert/strict');
 const { yukle } = require('./yukle');
 const topla = a => a.reduce((x, y) => x + y, 0);
@@ -104,4 +104,62 @@ test('Mayın Tarlası: tahta tahminsiz çözülür, ilk dokunuş güvenlidir', (
     assert.ok(![40, ...yan[40]].some(i => mayin[i]));
     assert.ok(K.solvable(yan, K.count(yan, mayin), n, 40));
   }
+});
+
+for (const kat of [false, true]) test(`101 Okey (${kat ? 'katlamalı' : 'katlamasız'}): 5 el kurallara uygun biter`, () => {
+  const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural');
+  let S = K.match(kat);
+  const hepsi = () => [...S.hands.flat(), ...S.stock, S.ind, ...S.disc.flat(), ...S.melds.flatMap(m => m.ids)];
+  for (let el = 1; ; el++) {
+    assert.equal(S.hands.map(h => h.length).sort().join(), '21,21,21,22');
+    for (let tur = 0; S.phase !== 'end'; tur++) {
+      assert.ok(tur < 300, 'el bitmedi');
+      for (const s of K.ai(S)) {
+        assert.equal(new Set(hepsi()).size, 106); assert.equal(hepsi().length, 106);
+        if (s.a === 'open') assert.ok(s.o.kind === 's' ? s.o.sum >= 101 : s.o.sum >= 5);
+      }
+    }
+    if (el === 5) break;
+    S = K.deal(S);
+  }
+});
+
+test('101 Okey: el dört oyuncuya eşit şansla dağıtılır', () => {
+  const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural'), okey = [0, 0, 0, 0];
+  for (let i = 0; i < 8000; i++) {
+    const S = K.match(false);
+    S.hands.forEach((h, p) => { for (const t of h) if (K.face(t, S.ok) === null) okey[p]++; });
+  }
+  /* 2 okey, 105 taş, elde ortalama 21,25 taş: kişi başı yaklaşık 3.238 */
+  for (const n of okey) assert.ok(Math.abs(n - 8000 * 2 * 21.25 / 105) < 280, okey.join());
+});
+
+test('Soliter: hamleler kurala uyar, kart kaybolmaz, bazı oyunlar biter', () => {
+  const K = yukle(['js/ortak.js', 'js/soliter-kural.js'], 'SoliterKural');
+  let galip = 0;
+  for (let oyun = 0; oyun < 150; oyun++) {
+    const S = K.dagit(oyun % 3 ? 1 : 3);
+    assert.equal(S.d.length, 24);
+    for (let n = 0; n < 600 && !K.bitti(S); n++) {
+      const h = K.toplanir(S) ? null : K.ipucu(S);
+      if (K.toplanir(S)) assert.ok(K.topla(S)); else if (!h) break; else assert.ok(h.ac ? K.ac(S) : K.tasi(S, h.bas, h.i, h.son));
+      assert.equal(new Set([...S.d, ...S.a, ...S.h.flat(), ...S.s.flatMap(t => t.k)]).size, 52);
+      for (const t of S.s) {
+        assert.ok(!t.k.length || t.kapali < t.k.length);
+        for (let i = t.kapali + 1; i < t.k.length; i++) assert.ok(K.say(t.k[i - 1]) === K.say(t.k[i]) + 1 && K.renk(t.k[i - 1]) !== K.renk(t.k[i]));
+      }
+    }
+    if (K.bitti(S)) galip++;
+  }
+  assert.ok(galip > 5, `yalnızca ${galip} oyun bitti`);
+  console.log(`soliter: ipucunu izleyen ${galip}/150 oyunu bitirdi`);
+});
+
+test('Soliter: yanlış hamle reddedilir', () => {
+  const K = yukle(['js/ortak.js', 'js/soliter-kural.js'], 'SoliterKural');
+  /* maça as 12, kupa as 25, maça papaz 11, kupa kız 23, sinek kız 36 */
+  const S = { cek: 1, d: [], a: [25], h: [[], [], [], []], s: [[11], [23], [36], [], [], [], []].map(k => ({ k, kapali: 0 })), hamle: 0 };
+  assert.ok(!K.tasi(S, 's2', 0, 's0'), 'aynı renk'); assert.ok(!K.tasi(S, 's1', 0, 's3'), 'boş sütuna kız'); assert.ok(!K.tasi(S, 'a', 0, 'h0'), 'yanlış hane');
+  assert.equal(S.hamle, 0);
+  assert.ok(K.tasi(S, 's1', 0, 's0')); assert.ok(K.tasi(S, 's0', 0, 's4')); assert.equal(S.s[4].k.join(), '11,23'); assert.ok(K.tasi(S, 'a', 0, 'h1'));
 });
