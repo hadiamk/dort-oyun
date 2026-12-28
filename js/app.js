@@ -2,11 +2,9 @@
   const $ = id => document.getElementById(id);
 
   const GAMES = {
-    'mayin-tarlasi': { play: Mayin, el: 'mayin' },
     'tavla':         { play: Tavla, el: 'tv' },
     'batak':         { play: Batak, el: 'bt' },
     'okey-101':      { play: Okey, el: 'ok' },
-    'soliter':       { play: Soliter, el: 'sl' },
     'blackjack':     { play: Blackjack, el: 'bj' },
     'texas-holdem':  { play: Holdem, el: 'hd' },
     'turk-pokeri':   { play: Turk, el: 'tp' },
@@ -45,8 +43,8 @@
   addEventListener('hashchange', show);
   show(true);
 
-  /* Kaldırılan bilgi yarışmasının ve Spider'ın telefonda kalan kayıtları silinir */
-  try { for (const k of ['bilgi.yaris', 'bilgi.rekor', 'bilgi.gorulen', 'bilgi.skor', 'dort-oyun.spider', 'dort-oyun.spider-skor']) localStorage.removeItem(k); } catch {}
+  /* Kaldırılan oyunların telefonda kalan kayıtları silinir */
+  try { for (const k of ['bilgi.yaris', 'bilgi.rekor', 'bilgi.gorulen', 'bilgi.skor', 'dort-oyun.spider', 'dort-oyun.spider-skor', 'dort-oyun.mayin', 'dort-oyun.soliter', 'dort-oyun.soliter-skor']) localStorage.removeItem(k); } catch {}
 
   /* İnternetsiz çalışma */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
