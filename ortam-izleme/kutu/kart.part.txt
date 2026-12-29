@@ -1,0 +1,28 @@
+partdown 3
+part "Devre kartı" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#1c6b43"
+  bought
+  // rough: modüller kutu olarak çizildi, gerçek boyları ve yerleri satıcıya göre değişir
+  sketch kart_plan on xy {
+    outline = rect(91 mm, 30 mm) - rect(2 mm, 20 mm, center: [-14.5 mm, 0]) - repeat(circle(d: 2.7 mm), at: [[-18.5 mm, 8.3 mm], [-18.5 mm, -8.3 mm]])
+  }
+  kart = extrude(kart_plan, 1.6 mm)
+  sketch esp_plan on xy(1.4 mm) { esp = rect(22.5 mm, 18 mm, center: [-33.25 mm, 0]) }
+  esp = extrude(esp_plan, 3.7 mm)
+  sketch usb_plan on xy(5 mm) { usb = rect(8 mm, 9 mm, center: [-42.5 mm, 0], corner: 1 mm) }
+  usb = extrude(usb_plan, 3.3 mm)
+  sketch sensor_plan on xy(1.4 mm) {
+    sgp = rect(14 mm, 14 mm, center: [-0.7 mm, 6.6 mm])
+    bme = rect(15.4 mm, 13 mm, center: [18.35 mm, 7.1 mm])
+    bh = rect(14 mm, 18.5 mm, center: [35.6 mm, 4.3 mm])
+  }
+  sensorler = extrude(sensor_plan, 5 mm)
+  sketch kond_plan on xy(1.4 mm) { k47 = circle(d: 5 mm, center: [13.27 mm, -12 mm]) }
+  kondansator = extrude(kond_plan, 11.2 mm)
+  color esp "#20242b"
+  color usb "#c4c9ce"
+  color sensorler "#5b2a86"
+  color kondansator "#2b2f36"
+  frame alt = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

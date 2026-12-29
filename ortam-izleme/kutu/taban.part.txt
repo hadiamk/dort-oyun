@@ -1,0 +1,55 @@
+partdown 3
+part "Taban" {
+  material "PETG"
+  color "#e9e6df"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  param kart_boy = 91 mm in 88..100 mm "Kart boyu"
+  param kart_en = 30 mm in 28..40 mm "Kart eni"
+  param yukseklik = 22 mm in 20..32 mm "Taban yüksekliği"
+  param duvar = 2 mm in 1.6..3 mm "Duvar"
+  let bosluk = 0.5 mm
+  let ic_x = kart_boy / 2 + bosluk
+  let ic_y = kart_en / 2 + bosluk
+  let sol = -kart_boy / 2
+
+  // Dış gövde
+  sketch dis_plan on xy { outline = rect(2 * ic_x + 2 * duvar, 2 * ic_y + 2 * duvar, corner: 3 mm) }
+  govde = extrude(dis_plan, yukseklik)
+  // Alt kenar tablaya ve ele keskin gelmesin
+  alt_pah = chamfer(edges(govde.bottom, govde.sides), 0.6 mm)
+  // Kartın oturduğu boşluk
+  sketch ic_plan on xy(yukseklik) { outline = rect(2 * ic_x, 2 * ic_y, corner: 1 mm) }
+  ic = cut(ic_plan, depth: yukseklik - 2 mm)
+  // Kartı lehimlerin üstünde taşıyan iki basamak
+  sketch basamak_plan on xy(1.5 mm) {
+    arka = rect(kart_boy, 2 mm, center: [0, ic_y - 0.7 mm])
+    on_ = rect(kart_boy, 2 mm, center: [0, -ic_y + 0.7 mm])
+  }
+  basamak = extrude(basamak_plan, 4.5 mm)
+  // Kart deliklerinin altındaki vida ayakları
+  sketch ayak_plan on xy(1.5 mm) { ayaklar = repeat(circle(d: 7 mm), at: [[sol + 27 mm, 8.3 mm], [sol + 27 mm, -8.3 mm]]) }
+  ayak = extrude(ayak_plan, 4.5 mm)
+  // Kartın yarığından geçen ısı perdesi
+  sketch perde_plan on xy(1.5 mm) { perde = rect(1.2 mm, 19 mm, center: [sol + 31 mm, 0]) }
+  perde = extrude(perde_plan, yukseklik - 2 mm)
+  // M2.5 vida, başı tabana gömülür
+  vida = hole(govde.bottom, at: [[sol + 27 mm, 8.3 mm, 0], [sol + 27 mm, -8.3 mm, 0]], d: 2.9 mm, counterbore_d: 5.4 mm, counterbore_depth: 2.2 mm)
+  // USB fişi. Üstü açık, çünkü kart yukarıdan indirilir
+  sketch usb_plan on yz(-ic_x + 0.5 mm) { usb = rect(14 mm, yukseklik - 8.2 mm + 1 mm, center: [0, (yukseklik + 9.2 mm) / 2]) }
+  usb = cut(usb_plan, depth: duvar + 2 mm)
+  // Kapağın sağ tırnağı
+  sketch tirnak_plan on yz(ic_x + duvar + 1 mm) { yuva = rect(10.6 mm, 2.3 mm, center: [0, yukseklik - 4 mm]) }
+  tirnak_yuvasi = cut(tirnak_plan, depth: duvar + 2 mm)
+  // Yan hava yarıkları: sensör tarafında sık, işlemci tarafında ayrı
+  sketch hava_plan on xz {
+    sensor = repeat(slot(from: [0, 10 mm], to: [0, 17 mm], width: 2.4 mm), at: row(from: [-8 mm, 0], to: [40 mm, 0], count: 13))
+    islemci = repeat(slot(from: [0, 10 mm], to: [0, 17 mm], width: 2.4 mm), at: row(from: [-40 mm, 0], to: [-24 mm, 0], count: 5))
+  }
+  hava = cut(hava_plan)
+
+  frame kart_yeri = place(origin: [0, 0, 6 mm], z: [0, 0, 1])
+  frame kapak_yeri = place(origin: [ic_x + duvar, 0, yukseklik], z: [0, 1, 0], x: [1, 0, 0])
+  frame print_bed = place(govde.bottom, at: [0, 0])
+}

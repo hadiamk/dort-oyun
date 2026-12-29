@@ -1,0 +1,11 @@
+partdown 3
+assembly "Ortam izleme kutusu" {
+  use taban = part("taban.part")
+  use kart = part("kart.part")
+  use kapak = part("kapak.part")
+  joint kart_oturur = fixed(taban.kart_yeri, kart.alt, same_way: true)
+  // why: sağdaki tırnak düz kaldırınca takılır, kapak sağ kenarından yatırılarak açılır
+  joint kapak_acilir = revolute(taban.kapak_yeri, kapak.oturma, same_way: true, limit: 0..60 deg, at: 0 deg)
+  pose acik = [kapak_acilir: 35 deg]
+  check no_collisions()
+}

@@ -1,0 +1,47 @@
+partdown 3
+part "Kapak" {
+  use taban = part("taban.part")
+  material "PETG"
+  color "#c9684a"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  param kalin = 2 mm in 1.6..3 mm "Kapak kalınlığı"
+  param pay = 0.25 mm in 0.15..0.4 mm "Geçme boşluğu"
+  let ic_x = taban.kart_boy / 2 + 0.5 mm
+  let ic_y = taban.kart_en / 2 + 0.5 mm
+  let sol = -taban.kart_boy / 2
+
+  // Kapak levhası, alt yüzü tabanın üst kenarına oturur
+  sketch dis_plan on xy { outline = rect(2 * ic_x + 2 * taban.duvar, 2 * ic_y + 2 * taban.duvar, corner: 3 mm) }
+  levha = extrude(dis_plan, kalin)
+  ust_pah = chamfer(edges(levha.top, levha.sides), 0.8 mm)
+  // Tabanın içine giren kenar
+  sketch kenar_plan on xy(0.5 mm) {
+    disi = rect(2 * (ic_x - pay), 2 * (ic_y - pay), corner: 1 mm)
+    ici = rect(2 * (ic_x - pay) - 3 mm, 2 * (ic_y - pay) - 3 mm)
+    outline = disi - ici
+  }
+  kenar = extrude(kenar_plan, 2.5 mm, down: true)
+  // USB açıklığının üstünü kapatan dil
+  sketch dil_plan on xy(0.5 mm) { dil = rect(taban.duvar + 0.5 mm, 13.5 mm, center: [-ic_x - taban.duvar / 2 + 0.25 mm, 0]) }
+  dil = extrude(dil_plan, taban.yukseklik - 17.2 mm + 0.5 mm, down: true)
+  // Sağ duvardaki yuvaya giren tırnak
+  sketch kol_plan on xy(0.5 mm) { kol = rect(1.5 mm, 10 mm, center: [ic_x - pay - 0.75 mm, 0]) }
+  kol = extrude(kol_plan, 5.5 mm, down: true)
+  sketch tirnak_plan on xz { uc = polygon([[ic_x - 1 mm, -5 mm], [ic_x + 1.1 mm, -3.9 mm], [ic_x + 1.1 mm, -3.5 mm], [ic_x - 1 mm, -3.5 mm]]) }
+  tirnak = extrude(tirnak_plan, 10 mm, both: true)
+  // Kartı alttaki ayaklara bastıran vida kuleleri
+  sketch kule_plan on xy(0.5 mm) { kuleler = repeat(circle(d: 5.2 mm), at: [[sol + 27 mm, 8.3 mm], [sol + 27 mm, -8.3 mm]]) }
+  kule = extrude(kule_plan, taban.yukseklik - 7.7 mm + 0.5 mm, down: true)
+  pilot = hole(kule.end, at: [[sol + 27 mm, 8.3 mm, 0], [sol + 27 mm, -8.3 mm, 0]], d: 2.1 mm, depth: 9 mm)
+  // Sensörlerin üstündeki açıklık. Işık sensörü de buradan görür
+  sketch izgara_plan on levha.top {
+    sensor = repeat(slot(from: [0, -9 mm], to: [0, 9 mm], width: 3 mm), at: row(from: [-8 mm, 0], to: [40 mm, 0], count: 11))
+    islemci = repeat(slot(from: [0, -5 mm], to: [0, 5 mm], width: 3 mm), at: row(from: [-39 mm, 0], to: [-29.4 mm, 0], count: 3))
+  }
+  izgara = cut(izgara_plan)
+
+  frame oturma = place(origin: [ic_x + taban.duvar, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame print_bed = place(levha.top, at: [0, 0])
+}
