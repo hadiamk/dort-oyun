@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ortam İzleme</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/simge.png">
+<link rel="icon" href="/simge.png">
+<meta name="apple-mobile-web-app-title" content="Ortam">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<main id="giris" hidden>
+  <form id="girisFormu">
+    <h1>Ortam İzleme</h1>
+    <input type="text" name="username" value="ortam" autocomplete="username" hidden>
+    <label for="sifre">Şifre</label>
+    <input id="sifre" type="password" autocomplete="current-password" required>
+    <button>Giriş yap</button>
+    <p id="girisHata" role="alert"></p>
+  </form>
+</main>
+<main id="panel" hidden>
+  <header><h1>Ortam İzleme</h1><p id="durum" role="status"></p></header>
+  <section id="kutular" aria-label="Anlık ölçümler"></section>
+  <div id="aralik" role="group" aria-label="Grafik aralığı">
+    <button data-a="24s" aria-pressed="true">24 saat</button>
+    <button data-a="7g" aria-pressed="false">7 gün</button>
+    <button data-a="30g" aria-pressed="false">30 gün</button>
+  </div>
+  <section id="grafikler" aria-label="Geçmiş"></section>
+  <details class="kart"><summary>Değer tablosu</summary><div class="kaydir"><table id="tablo"></table></div></details>
+  <section class="kart"><h2>Son uyarılar</h2><ul id="uyarilar"></ul></section>
+  <section class="kart">
+    <h2>Bildirimler</h2>
+    <p id="bildirimDurum"></p>
+    <button id="bildirimAc">Bu telefona bildirim gönder</button>
+  </section>
+  <form class="kart" id="ayarFormu">
+    <h2>Uyarı sınırları</h2>
+    <p class="soluk">Boş bıraktığın sınır için uyarı gelmez.</p>
+    <div class="ikili"><label>En düşük sıcaklık (°C)<input name="sicaklikAlt" type="number" step="0.5" inputmode="decimal"></label>
+    <label>En yüksek sıcaklık (°C)<input name="sicaklikUst" type="number" step="0.5" inputmode="decimal"></label>
+    <label>En düşük nem (%)<input name="nemAlt" type="number" step="1" inputmode="numeric"></label>
+    <label>En yüksek nem (%)<input name="nemUst" type="number" step="1" inputmode="numeric"></label>
+    <label>En yüksek VOC endeksi<input name="vocUst" type="number" step="1" inputmode="numeric"></label></div>
+    <label class="onay"><input name="baglanti" type="checkbox"> Cihaz 15 dakika susarsa haber ver</label>
+    <button>Kaydet</button><p id="ayarSonuc" role="status"></p>
+  </form>
+  <button id="cikis" class="duz">Çıkış yap</button>
+</main>
+<script src="/uygulama.js"></script>
+</body>
+</html>

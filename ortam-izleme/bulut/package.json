@@ -1,0 +1,9 @@
+{
+  "name": "ortam-izleme-bulut",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "anahtar": "node anahtar-uret.js"
+  }
+}

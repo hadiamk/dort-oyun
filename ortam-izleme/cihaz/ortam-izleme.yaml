@@ -1,0 +1,106 @@
+# ESP32-C3 + BME280 + SGP40 + BH1750. Gizli değerler secrets.yaml içindedir.
+substitutions:
+  sicaklik_duzeltme: "0.0"   # Referans termometreye göre fark (°C)
+
+esphome:
+  name: ortam-izleme
+  friendly_name: Ortam İzleme
+
+esp32:
+  variant: esp32c3
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+# Wi-Fi bilgisi derlemeye yazılmaz. Cihaz bağlanamazsa kendi kurulum ağını açar.
+wifi:
+  output_power: 15dB
+  ap:
+    ssid: "Ortam-Izleme-Kurulum"
+    password: !secret kurulum_sifresi
+captive_portal:
+improv_serial:
+
+ota:
+  - platform: esphome
+    password: !secret ota_sifresi
+
+i2c:
+  sda: GPIO6
+  scl: GPIO7
+  frequency: 100kHz
+  scan: true
+
+sensor:
+  - platform: bme280_i2c
+    address: 0x76
+    update_interval: 10s
+    temperature:
+      id: sicaklik
+      name: Sıcaklık
+      filters:
+        - offset: ${sicaklik_duzeltme}
+        - sliding_window_moving_average: {window_size: 6, send_every: 1}
+    humidity:
+      id: nem
+      name: Nem
+      filters:
+        - sliding_window_moving_average: {window_size: 6, send_every: 1}
+    pressure:
+      id: basinc
+      name: Basınç
+  - platform: sgp4x
+    voc:
+      id: voc
+      name: VOC endeksi
+    compensation:
+      temperature_source: sicaklik
+      humidity_source: nem
+    store_baseline: true
+    update_interval: 10s
+  - platform: bh1750
+    id: isik
+    name: Işık
+    address: 0x23
+    update_interval: 10s
+  - platform: wifi_signal
+    id: sinyal
+    name: Wi-Fi sinyali
+    update_interval: 60s
+
+http_request:
+  verify_ssl: true
+  timeout: 10s
+  useragent: ortam-izleme
+
+interval:
+  - interval: 60s
+    startup_delay: 30s
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - http_request.post:
+                url: !secret sunucu_adresi
+                request_headers:
+                  Content-Type: application/json
+                  Authorization: !secret cihaz_yetkisi
+                json: |-
+                  // Okunamayan sensör gönderilmez, panelde "veri yok" görünür.
+                  if (!isnan(id(sicaklik).state)) root["sicaklik"] = id(sicaklik).state;
+                  if (!isnan(id(nem).state)) root["nem"] = id(nem).state;
+                  if (!isnan(id(basinc).state)) root["basinc"] = id(basinc).state;
+                  if (!isnan(id(voc).state) && id(voc).state > 0) root["voc"] = id(voc).state;
+                  if (!isnan(id(isik).state)) root["isik"] = id(isik).state;
+                  if (!isnan(id(sinyal).state)) root["sinyal"] = id(sinyal).state;
+                on_response:
+                  then:
+                    - logger.log:
+                        format: "Sunucu yaniti: %d"
+                        args: [response->status_code]
+                on_error:
+                  then:
+                    - logger.log: "Gonderilemedi, bir dakika sonra yeniden denenecek"

@@ -1,0 +1,3 @@
+{ "name": "Ortam İzleme", "short_name": "Ortam", "lang": "tr", "start_url": "/", "display": "standalone",
+  "background_color": "#f4f5f6", "theme_color": "#f4f5f6",
+  "icons": [{ "src": "/simge.png", "sizes": "512x512", "type": "image/png" }] }

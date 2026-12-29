@@ -1,0 +1,5 @@
+cihaz/secrets.yaml
+cihaz/.esphome/
+bulut/.dev.vars
+bulut/gizli.json
+kart/*.kicad_prl
