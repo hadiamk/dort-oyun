@@ -11,7 +11,8 @@ function odalar(Oda) {
   return kod => {
     if (!hepsi.has(kod)) {
       const depo = new Map(), ws = new Set();
-      hepsi.set(kod, { ws, oda: new Oda({ getWebSockets: () => [...ws], storage: { get: async k => depo.get(k), put: async (k, v) => { depo.set(k, v); }, setAlarm: async () => {}, deleteAlarm: async () => {}, deleteAll: async () => depo.clear() } }) });
+      const o = new Oda({ getWebSockets: () => [...ws], storage: { get: async k => depo.get(k), put: async (k, v) => { depo.set(k, v); }, setAlarm: async () => {}, deleteAlarm: async () => {}, deleteAll: async () => depo.clear() } });
+      o.bekle = 400; hepsi.set(kod, { ws, oda: o });
     }
     return hepsi.get(kod);
   };
@@ -68,7 +69,8 @@ const YETER = {
     r.writeHead(200, { 'content-type': TUR[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
   }).listen(0);
   const adres = `http://localhost:${sunucu.address().port}/`, b = await chromium.launch(), hata = [];
-  const telefon = async (ad, cihaz, gelen = () => {}, giden = () => {}) => {
+  /* istek: canlı bağlantı engelli, telefon sıradan isteklerle konuşur */
+  const telefon = async (ad, cihaz, gelen = () => {}, giden = () => {}, istek = false) => {
     const c = await b.newContext({ ...devices[cihaz], serviceWorkers: 'block' }), p = await c.newPage(), hat = { kes: false, ws: null };
     p.setDefaultTimeout(12000);
     p.on('pageerror', e => hata.push(`${ad}: ${e.message}`));
@@ -76,7 +78,7 @@ const YETER = {
     /* Beklemeler kısalır, oyun hızlı akar; mesaj balonu (5 sn) aynı kalır */
     await p.addInitScript(() => { const s = setTimeout; window.setTimeout = (f, ms, ...a) => s(f, ms === 5000 ? ms : (ms || 0) / 15, ...a); });
     await p.routeWebSocket(/\/oda\//, w => {
-      if (hat.kes) return w.close({ code: 1001 });
+      if (hat.kes || istek) return w.close({ code: 1001 });
       const u = new URL(w.url()), o = oda(u.pathname.split('/').pop());
       let ek = null, acik = true;
       const bitti = () => { if (!acik) return; acik = false; o.oda.webSocketClose(x); o.ws.delete(x); };
@@ -87,18 +89,31 @@ const YETER = {
       const k = [u.searchParams.get('kim'), u.searchParams.get('kur') === '1'];
       o.oda.ret(...k).then(r => { if (r) return x.close(...r); o.ws.add(x); return o.oda.gir(x, ...k); });
     });
+    if (istek) {
+      hat.ws = { kes() { hat.tek = true; } };
+      await p.route(/\/oda\//, async r => {
+        const u = new URL(r.request().url()), o = oda(u.pathname.split('/').pop());
+        if (hat.kes) return r.abort();
+        if (hat.tek) { hat.tek = false; for (const h of [...o.oda.hatlar.values()]) if (h.no === u.searchParams.get('no')) { o.oda.webSocketClose(h); o.oda.sil(h); } }
+        const g = r.request().postDataJSON(); hat.istek = (hat.istek ?? 0) + 1;
+        if (u.searchParams.get('ist') === 'ver') for (const s of g.l) giden(JSON.parse(s));
+        const c = await o.oda.fetch(new Request(u, { method: 'POST', body: r.request().postData(), headers: { Origin: adres.slice(0, -1) } })), yazi = await c.text();
+        for (const s of JSON.parse(yazi).m ?? []) gelen(JSON.parse(s));
+        await r.fulfill({ status: 200, headers: Object.fromEntries(c.headers), body: yazi }).catch(() => {});
+      });
+    }
     return { c, p, hat, cek: r => resim && p.screenshot({ path: path.join(resim, r + '.png') }) };
   };
   const kur = async p => { await p.goto(adres); await p.click('#menu [data-oda]'); await p.click('[data-is=kur]'); const k = (await p.textContent('.oda-kod')).trim(); await p.waitForFunction(() => Oda.rol === 'ev'); return k; };
 
-  const mac = async (is, ad = is.replace('-klasik', '')) => {
+  const mac = async (is, yol = '', ad = is.replace('-klasik', '')) => {
     const son = { v: null, i: null, g: [] }, h = new Proxy({}, { get: (o, k) => o[k] ?? 0 });
-    const ev = await telefon(`${ad} sahip`, 'iPhone 13');
+    const ev = await telefon(`${ad} sahip`, 'iPhone 13', undefined, undefined, yol === 'istek' || yol === 'sahip');
     const mi = await telefon(`${ad} misafir`, 'iPhone SE', m => {
       if (!m.d) return;
       if (m.d.v) { assert.ok(BAK[ad]?.(m.d.v) ?? true, `${ad}: kapalı bilgi misafire gitti`); son.v = m.d.v; if ((son.v.gecmis?.length ?? 0) > son.g.length) son.g = son.v.gecmis; }
       son.i = m.d;
-    }, m => { if (m.e) h[m.e.a] = h[m.e.a] + 1; });
+    }, m => { if (m.e) h[m.e.a] = h[m.e.a] + 1; }, yol === 'istek' || yol === 'misafir');
     const kod = await kur(ev.p);
     if (ad === 'tavla') await ev.cek('masa-acik');
     await ev.p.click('[data-is=tamam]');
@@ -134,9 +149,10 @@ const YETER = {
     await ev.p.waitForFunction(() => Oda.konuklar.length === 0);
     assert.equal(await mi.p.evaluate(() => Oda.rol), '');
     /* Misafirlik kendi kayıtlarına dokunmaz */
-    assert.deepEqual(await mi.p.evaluate(() => Object.keys(localStorage)), [], `${ad}: misafirin telefonuna kayıt yazıldı`);
+    assert.deepEqual(await mi.p.evaluate(() => Object.keys(localStorage).filter(k => k !== 'dort-oyun.yol')), [], `${ad}: misafirin telefonuna kayıt yazıldı`);
+    if (yol) assert.ok((ev.hat.istek ?? 0) + (mi.hat.istek ?? 0) > 10);
     await ev.c.close(); await mi.c.close();
-    console.log(`${ad}: tamam (${((Date.now() - t0) / 1000).toFixed(0)} sn, misafirin hamleleri ${JSON.stringify(h)})`);
+    console.log(`${ad}${yol && ` (${yol} engelli)`}: tamam (${((Date.now() - t0) / 1000).toFixed(0)} sn, misafirin hamleleri ${JSON.stringify(h)})`);
   };
 
   /* Dört misafirli masa, oyun değiştirme, çıkarma, yenileme, yanlış kod, kapatma */
@@ -178,8 +194,8 @@ const YETER = {
     console.log('masa: tamam');
   };
   try {
-    const isler = yalniz ? yalniz.split(',') : ['masa', ...Object.keys(YETER)], sonuc = [];
-    const kos = async () => { for (let ad; (ad = isler.shift());) await (ad === 'masa' ? masa() : mac(ad)).catch(e => { sonuc.push(ad); console.error(`${ad}: ${e.message}`); }); };
+    const isler = yalniz ? yalniz.split(',') : ['masa', ...Object.keys(YETER), 'tavla:istek', 'blackjack:istek', 'queens:sahip', 'texas-holdem:misafir'], sonuc = [];
+    const kos = async () => { for (let ad; (ad = isler.shift());) await (ad === 'masa' ? masa() : mac(...ad.split(':'))).catch(e => { sonuc.push(ad); console.error(`${ad}: ${e.message}`); }); };
     await Promise.all([kos(), kos(), kos(), kos()]);
     assert.deepEqual(hata, []); assert.deepEqual(sonuc, []);
   } finally { await b.close(); sunucu.close(); }

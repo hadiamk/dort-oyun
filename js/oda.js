@@ -6,6 +6,8 @@
 const Oda = (() => {
   const SUNUCU = globalThis.ODA_SUNUCU ?? 'wss://oyun-odasi.pages.dev/oda/', HARF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', BEKLE = 20000, SURE = 12 * 3600e3;
   const kayit = Ortak.store('dort-oyun.oda', d => typeof d.kod === 'string' && typeof d.kim === 'string');
+  /* Son açılan bağlantı sıradan istekse o gün önce o denenir */
+  const yolKayit = Ortak.store('dort-oyun.yol', d => typeof d.t === 'number');
   const kimlik = () => Array.from({ length: 24 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Ortak.rnd(36)]).join('');
   /* konuk: sıra sıra misafirler {kim, bag, saat}; çıkanın yeri null kalır */
   let rol = '', kod = '', kim = '', ws = null, oyun = null, konuk = [], son = new Map(), deneme = 0, sayac = 0, yokla = 0, evde = false, kopuk = false, bagli = false, ulasti = false, insanlar = [], dinleyen = () => {}, ekran = () => {}, duyan = () => {}, cuzdan = {};
@@ -16,6 +18,49 @@ const Oda = (() => {
   const insan = p => rol === 'ev' && p > 0 && konukNo(p) >= 0 && !konuk[konukNo(p)].gitti;
   const im = p => (rol === 'ev' ? insan(p) : rol === 'misafir' && insanlar.includes(p)) ? ' insan' : '';
   const yolla = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
+
+  /* Bazı ağlar canlı bağlantıyı (WebSocket) geçirmez. Aynı işi sıradan isteklerle yapar, dışarıdan WebSocket gibi kullanılır */
+  class Istek {
+    constructor(adres) {
+      this.readyState = 0; this.adres = `${adres.replace(/^ws/, 'http')}&no=${kimlik()}`; this.giden = []; this.ilk = this.gelen = 0; this.dolu = false;
+      this.sor('ac', {}).then(r => { if (this.readyState) return; if ('x' in r) return this.bit(r.x); this.readyState = 1; this.onopen(); this.al(); this.bosalt(); }, () => this.bit(0));
+    }
+    async sor(ist, g, sure = 10000) {
+      const k = new AbortController(), s = setTimeout(() => k.abort(), sure);
+      try { const r = await fetch(`${this.adres}&ist=${ist}`, { method: 'POST', body: JSON.stringify(g), credentials: 'omit', cache: 'no-store', signal: k.signal }); if (!r.ok) throw Error(r.status); return await r.json(); } finally { clearTimeout(s); }
+    }
+    /* Tek istek takılırsa bağlantı kopmuş sayılmaz */
+    async israr(...a) { for (let i = 0; ; i++) try { return await this.sor(...a); } catch (e) { if (i === 2 || this.readyState !== 1) throw e; await new Promise(r => setTimeout(r, 500)); } }
+    async al() {
+      try {
+        while (this.readyState === 1) {
+          const r = await this.israr('al', { n: this.gelen }, 25000);
+          this.onmessage({ data: '!' });
+          for (const s of (r.m ?? []).slice(this.gelen - r.n)) { if (this.readyState !== 1) return; this.gelen++; this.onmessage({ data: s }); }
+          if ('x' in r) return this.bit(r.x);
+        }
+      } catch { this.bit(0); }
+    }
+    async bosalt() {
+      if (this.dolu || this.readyState !== 1) return;
+      this.dolu = true;
+      try {
+        while (this.giden.length && this.readyState === 1) {
+          const l = this.giden.slice(0, 40), r = await this.israr('ver', { n: this.ilk, l });
+          if ('x' in r) return this.bit(r.x);
+          this.giden.splice(0, l.length); this.ilk += l.length;
+        }
+      } catch { this.bit(0); } finally { this.dolu = false; }
+    }
+    send(s) { if (s === '?') return; this.giden.push(s); this.bosalt(); }
+    close() {
+      if (this.readyState > 1) return;
+      this.readyState = 3;
+      fetch(`${this.adres}&ist=ver`, { method: 'POST', body: JSON.stringify({ n: this.ilk, l: this.giden, kapa: true }), credentials: 'omit', keepalive: true }).catch(() => {});
+    }
+    bit(code) { if (this.readyState > 1) return; this.readyState = 3; this.onclose({ code }); }
+  }
+  let istekle = false;
 
   /* Karşıdan gelen yazı ekrana HTML olarak giremez */
   const oku = s => { try { return JSON.parse(s, (k, x) => typeof x === 'string' ? x.replace(/[<>&"]/g, '') : x); } catch { return null; } };
@@ -97,13 +142,14 @@ const Oda = (() => {
 
   function baglan() {
     clearTimeout(sayac); clearInterval(yokla);
-    const w = ws = new WebSocket(`${SUNUCU}${kod}?kim=${kim}${rol === 'ev' ? '&kur=1' : ''}`);
-    let cevap = Date.now();
+    if (!deneme) istekle = Date.now() - (yolKayit.load()?.t ?? 0) < 24 * 3600e3;
+    const yol = istekle, w = ws = new (yol ? Istek : WebSocket)(`${SUNUCU}${kod}?kim=${kim}${rol === 'ev' ? '&kur=1' : ''}&z=${Date.now()}`);
+    let cevap = Date.now(), cevapli = false;
     bagli = false;
-    /* Hiç açılmayan bağlantı 10 saniyede bırakılır */
-    const acilis = setTimeout(() => { if (w === ws && w.readyState === 0) { w.close(); w.onclose({ code: 0 }); } }, 10000);
-    w.onopen = () => { clearTimeout(acilis); if (w !== ws) return; deneme = 0; kopuk = false; bagli = ulasti = true; ekran(); };
-    w.onmessage = e => { if (w !== ws) return; cevap = Date.now(); if (e.data !== '!') { const m = oku(e.data); if (m) al(m); } };
+    /* Hiç açılmayan bağlantı bırakılır, sıradaki deneme öbür yoldan yapılır */
+    const acilis = setTimeout(() => { if (w === ws && w.readyState === 0) { w.close(); w.onclose({ code: 0 }); } }, yol ? 10000 : 5000);
+    w.onopen = () => { clearTimeout(acilis); if (w !== ws) return; kopuk = false; bagli = ulasti = true; if (yol || yolKayit.load()?.t) yolKayit.save({ t: yol ? Date.now() : 0 }); ekran(); };
+    w.onmessage = e => { if (w !== ws) return; cevap = Date.now(); cevapli = true; deneme = 0; if (e.data !== '!') { const m = oku(e.data); if (m) al(m); } };
     w.onclose = e => {
       clearTimeout(acilis);
       if (w !== ws) return;
@@ -112,6 +158,7 @@ const Oda = (() => {
       if (e.code === 4009 && rol === 'ev') { kod = yeniKod(); sakla(); return baglan(); }
       const neden = { 4000: 'Bağlanılamadı', 4001: 'Bu masa başka bir ekranda açık', 4003: 'Masadan kaldırıldın', 4004: 'Böyle bir masa yok ya da kapandı', 4008: 'Masa dolu', 4029: 'Bağlantı kesildi' }[e.code];
       if (neden) return birak(neden);
+      if (!cevapli) istekle = !yol;
       kopuk = true; deneme++; ekran();
       sayac = setTimeout(baglan, Math.min(8000, 250 * 2 ** deneme));
     };
