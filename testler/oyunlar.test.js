@@ -95,24 +95,15 @@ test("Texas Hold'em: turnuva boyunca toplam fiş 5.000 kalır", () => {
   }
 });
 
-test('Kılıç: oyuncu ve kasa olarak ödeme, herkesin kartı çıkınca el biter', () => {
-  const K = yukle(['js/ortak.js', 'js/kilic-kural.js'], 'KilicKural');
-  let once = 0, n = 0;
-  for (let i = 0; i < 3000; i++) {
-    const S = K.fresh(); S.kasa = i % 2 === 1; S.pick = i % 13; S.bet = S.kasa ? 0 : 50;
-    const bas = S.seats.map(k => k?.chips), koy = K.konan(S); K.start(S);
-    let geri = 0;
-    while (S.phase === 'open') geri = K.open(S);
-    let bot = 0;
-    for (const p of K.oyuncular(S)) {
-      const k = S.seats[p], [a, b] = S.sides.map(s => s.findIndex(c => c % 13 === k.pick)), kazandi = a < 0 || (b >= 0 && b < a);
-      assert.equal(k.won, kazandi); assert.equal(k.chips - bas[p], kazandi ? k.bet : -k.bet); bot += k.chips - bas[p];
-    }
-    if (S.kasa) assert.equal(geri - koy + bot, 0);
-    else { assert.equal(geri, S.won ? 100 : 0); n++; once += S.won; }
-  }
-  /* İlk kart kasaya açıldığı için oyuncu yarıdan biraz az kazanır */
-  assert.ok(once / n > .42 && once / n < .53);
+test("Texas Hold'em: eli yapan beş kart ve ellerin açıldığı an", () => {
+  const K = yukle(['js/ortak.js', 'js/kutuphane/pokersolver.js', 'js/holdem-kural.js'], 'HoldemKural'), sirala = a => [...a].sort((x, y) => x - y);
+  /* As, 2, 3, 4, 5 kenti: as burada bir sayılır */
+  assert.deepEqual(sirala(K.besli([12, 13, 1, 15, 3, 24, 50])), sirala([12, 13, 1, 15, 3]));
+  /* Per ve en büyük üç kart */
+  assert.deepEqual(sirala(K.besli([12, 25, 0, 14, 6, 34, 49])), sirala([12, 25, 6, 34, 49]));
+  const S = K.match(); S.phase = 'street'; assert.ok(!K.acik(S));
+  S.folded = [false, false, true, true, true]; S.chips = [0, 500, 900, 900, 900]; assert.ok(K.acik(S));
+  S.folded[1] = true; assert.ok(!K.acik(S));
 });
 
 test('101: okeyli erkek per bütün sayılarda, renklerde ve sırada sayılır', () => {
@@ -172,41 +163,6 @@ test('101: asıl taş konunca yerdeki okey ele gelir; seri açan çift indirir',
   assert.equal(dene({ t: 'run', c: 1, s: 5, ids: [tas(1, 5), O, tas(1, 7)] }, O2).S.melds[0].ids[1], O); /* okey okeyle değişmez, seriyi uzatır */
   const S = { ok, turn: 0, must: null, minS: 101, minP: 5, opened: ['s', null, null, null], hands: [[tas(1, 4), tas(1, 4, 1), tas(2, 9)]], melds: [] };
   assert.equal(K.offer(S, 0), null); S.opened[2] = 'p'; assert.equal(K.offer(S, 0).kind, 'p');
-});
-
-test('Türk pokeri: el sıralaması', () => {
-  const K = yukle(['js/ortak.js', 'js/kutuphane/pokersolver.js', 'js/holdem-kural.js', 'js/turk-kural.js'], 'TurkKural');
-  const el = s => s.split(' ').map(x => 'SHCD'.indexOf(x.at(-1)) * 13 + ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'].indexOf(x.slice(0, -1)));
-  /* Büyükten küçüğe */
-  const sira = ['10H JH QH KH AH', '10S JS QS KS AS', 'AH 6H 7H 8H 9H', 'AS AH AC AD KD', '6S 6H 6C 6D 7D', 'AH 6H 8H 9H JH', 'AS AH AC KD KH', 'AS AH AC KD QH', '6S 6H 6C 7D 8H', '10S JH QH KH AC', '7S 8H 9H 10H 6C', 'AS 6H 7H 8H 9C',
-    'AS AH KC KD QH', 'AS AD KC QD JH', 'AC AD KS QS JS', 'KS KH 9C 8D 7H', 'QS QH AC KD JH', 'AH KS QS JS 9S', 'AS KH QH JH 9H'].map(el);
-  for (let i = 1; i < sira.length; i++) assert.ok(K.deger(sira[i - 1]).puan > K.deger(sira[i]).puan, `${i}`);
-  assert.equal(K.ad(sira[5]), 'Renk'); assert.equal(K.ad(sira[11]), 'Kent');
-  assert.ok(K.acar(el('KS KH 9C 8D 7H'))); assert.ok(!K.acar(el('QS QH AC KD JH'))); assert.ok(K.acar(el('6S 6H 7C 7D 8H')));
-  assert.deepEqual([...K.birak(el('KS KH 9C 8D 7H'))].length, 3); assert.equal(K.birak(el('6S 7S 8S KS AH')).length, 1); assert.equal(K.birak(el('AS KH QC 8D 6H')).length, 3); assert.equal(K.birak(sira[9]).length, 0);
-});
-
-test('Türk pokeri: turnuva boyunca fiş 5.000, kart 36 kalır; papaz persiz açılmaz', () => {
-  const K = yukle(['js/ortak.js', 'js/kutuphane/pokersolver.js', 'js/holdem-kural.js', 'js/turk-kural.js'], 'TurkKural');
-  let acildi = 0, pas = 0, degisen = 0;
-  for (let mac = 0; mac < 12; mac++) {
-    let S = K.match();
-    for (let el = 0; el < 60 && S.chips.filter(Boolean).length > 1; el++) {
-      if (el) S = K.deal(S);
-      let adim = 0;
-      while (S.phase !== 'end') {
-        assert.ok(++adim < 900, 'el bitmedi');
-        const p = S.turn, tur = S.tur;
-        if (S.phase === 'street') { K.street(S); if (S.tur > tur) pas++; }
-        else if (S.phase === 'degis') { const r = Math.floor(Math.random() * 6); K.degis(S, S.cards[p].slice(0, r)); degisen += r; assert.ok(S.degisti[p] <= 4); }
-        else { const r = Math.random(), once = S.acan; K.act(S, r < .08 ? 'fold' : r < .3 ? 'raise' : 'call', K.options(S).min); if (once < 0 && S.acan >= 0) { acildi++; assert.ok(K.acar(S.cards[S.acan])); } }
-        const kart = [...S.deck, ...S.atik, ...S.cards.flat()]; assert.equal(kart.length, 36); assert.equal(new Set(kart).size, 36);
-        if (S.phase !== 'end') assert.equal(topla(S.chips) + topla(S.put), 5000);
-      }
-      assert.equal(topla(S.chips), 5000);
-    }
-  }
-  assert.ok(acildi > 50 && pas > 5 && degisen > 100);
 });
 
 test('Barbut iki kişi: seri seçimi, tek zar, kazanan taraf, eşit şans, uzun masa', () => {
@@ -279,14 +235,6 @@ test('101: çift açan yoksa çift, çift açan per indiremez', () => {
   assert.deepEqual(tur(['s', null, null, null], per), ['s', 's', 's', 's']);
 });
 
-test('Sudoku: üretilen bulmaca mantıkla çözülür', () => {
-  const K = yukle(['js/ortak.js', 'js/kutuphane/sudoku.js', 'js/sudoku-kural.js'], 'SudokuKural');
-  for (const seviye of ['kolay', 'orta']) {
-    const { g, sol } = K.make(seviye);
-    assert.equal(K.grade(g).g.join(''), sol.join(''));
-  }
-});
-
 for (const kat of [false, true]) test(`101 Okey (${kat ? 'katlamalı' : 'katlamasız'}): 5 el kurallara uygun biter`, () => {
   const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural');
   let S = K.match(kat, 5);
@@ -354,21 +302,3 @@ test('101 Okey: elle dizilen perde okey sayılır ve o dizi açılır', () => {
   assert.equal(K.ciftler([t(1, 4), t(1, 4, 1), t(2, 9), o, _, t(3, 1), _, t(3, 1, 1)], ok).length, 2);
 });
 
-test('Queens: her seviyede tek çözümlü, tahminsiz çözülen, renkleri tek parça tahta', () => {
-  const K = yukle(['js/ortak.js', 'js/queens-kural.js'], 'QueensKural');
-  for (const [lv, adet] of [['kolay', 40], ['orta', 15], ['zor', 4]]) for (let i = 0; i < adet; i++) {
-    const { renk, sol, zor } = K.make(lv), n = K.LEVELS[lv].n;
-    assert.equal(sol.length, n); assert.equal(renk.length, n * n); assert.equal(new Set(renk).size, n);
-    assert.equal(new Set(sol).size, n); assert.equal(new Set(sol.map((c, r) => renk[r * n + c])).size, n); assert.ok(sol.every((c, r) => !r || Math.abs(c - sol[r - 1]) > 1));
-    /* Kural motorundan bağımsız sayım: bütün dizilişler denenir */
-    let say = 0; const dizi = (r, q, rk) => { if (r === n) { say++; return; } for (let c = 0; c < n; c++) if (!q.includes(c) && !rk.includes(renk[r * n + c]) && (!r || Math.abs(q[r - 1] - c) > 1)) dizi(r + 1, [...q, c], [...rk, renk[r * n + c]]); };
-    dizi(0, [], []); assert.equal(say, 1);
-    const [az, cok] = K.LEVELS[lv].en; assert.ok(zor >= az && zor <= cok);
-    /* Renkler tek parça */
-    for (let k = 0; k < n; k++) { const l = renk.flatMap((x, c) => x === k ? [c] : []), gor = [l[0]]; for (const c of gor) for (const d of l) if (!gor.includes(d) && (Math.abs(c - d) === n || (Math.abs(c - d) === 1 && Math.floor(c / n) === Math.floor(d / n)))) gor.push(d); assert.equal(gor.length, l.length); }
-    /* Yalnız ipucuyla da biter */
-    const m = renk.map(() => 0); for (let j = 0; j < n; j++) { const t = K.ipucu(renk, sol, m); assert.ok(!t.yanlis && m[t.c] !== 2); m[t.c] = 2; } assert.ok(K.bitti(sol, m)); assert.equal(K.cakisan(renk, m).size, 0);
-  }
-  /* Değme kuralı: bitişik çapraz olmaz, uzak çapraz olur */
-  const r = Array.from({ length: 49 }, (_, i) => i); assert.ok(K.gorur(r, 7, 0, 8)); assert.ok(!K.gorur(r, 7, 0, 16)); assert.ok(K.gorur(r, 7, 0, 5)); assert.ok(K.gorur(r, 7, 0, 42)); assert.ok(!K.gorur(r, 7, 6, 14));
-});

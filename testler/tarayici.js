@@ -3,7 +3,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const { chromium, devices } = require('playwright');
 const { KOK } = require('./yukle'), resim = process.argv[2];
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'texas-holdem': 'hd', 'turk-pokeri': 'tp', kilic: 'kl', barbut: 'bb', sudoku: 'sd', queens: 'qn' };
+const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'texas-holdem': 'hd', barbut: 'bb' };
 
 (async () => {
   const sunucu = http.createServer((q, r) => {
@@ -41,7 +41,7 @@ const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'tex
         await p.click('#back'); await p.waitForSelector('#menu:not([hidden])');
       }
       await p.goto(adres + '#blackjack'); assert.match(await p.textContent('#bj-bank'), /4\.321/);
-      await p.goto('about:blank'); await p.goto(adres + '#sudoku'); await p.click('#back'); await p.waitForSelector('#menu:not([hidden])');
+      await p.goto('about:blank'); await p.goto(adres + '#batak'); await p.click('#back'); await p.waitForSelector('#menu:not([hidden])');
 
       await c.close();
     };
@@ -138,14 +138,8 @@ const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'tex
       assert.match(await p.textContent('#bb-laf'), /abi|alışverişler/); await p.click('#bb-chips [data-n="100"]'); await p.click('#bb-dice');
       const atis = await p.textContent('#bb-laf'); assert.match(atis, /abi/);
       await p.waitForFunction(x => document.getElementById('bb-laf').textContent !== x, atis);
-      await p.goto(adres + '#kilic'); await p.click('#kl-shut'); await cek('kl-bos'); await p.click('#kl-ranks [data-r="5"]'); await p.click('#kl-chips [data-n="100"]');
-      await p.click('#kl-go'); await p.waitForTimeout(1700); await cek('kl-acik'); await p.evaluate(() => document.querySelector('#kl-fast button').click()); /* el ilk kartta bitmiş olabilir */
-      const bitti = () => p.waitForFunction(() => document.getElementById('kl-go').textContent === 'Yeni el' && !document.getElementById('kl-bet').hidden); await bitti(); await cek('kl-son');
       const fis = () => p.evaluate(() => JSON.parse(localStorage.getItem('dort-oyun.kasa')).chips), once = await fis();
-      await p.click('#kl-go'); await p.click('#kl-rol [data-k="1"]'); await cek('kl-kasa'); await p.click('#kl-go'); await p.evaluate(() => document.querySelector('#kl-fast button').click()); await bitti(); await cek('kl-kasason');
-      assert.equal(await fis() - once, await p.evaluate(() => JSON.parse(localStorage.getItem('dort-oyun.kilic')).net));
       assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#kl button')].filter(x => x.offsetParent && x.getBoundingClientRect().bottom > innerHeight + 1).map(x => x.id || x.textContent)), [], `${cihaz} kılıç`);
-      await p.click('#kl-go'); await p.click('#kl-rol [data-k="0"]'); await cek('kl-yeni'); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#kl button')].filter(x => x.offsetParent && x.getBoundingClientRect().bottom > innerHeight + 1).map(x => x.id || x.textContent)), [], `${cihaz} kılıç oyuncu`);
       for (const [oyun, dugme] of [['batak', '[data-mode=ihale]'], ['texas-holdem', '#hd-dialog button']]) { await p.goto(adres + '#' + oyun); await p.locator(dugme).first().click(); await p.waitForTimeout(500); await cek(oyun + '-oyun'); }
       await c.close();
     };
@@ -176,20 +170,27 @@ const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'tex
         S.phase = 'play'; S.turn = 0; S.at = 1; S.dealer = [9, 5]; [4, 4, 2, 3].forEach((n, p) => S.seats[p] = { here: true, chips: 500, taban: 10, left: 3, bet: 100, hands: h(n, p > 0) }); localStorage.setItem('dort-oyun.blackjack', JSON.stringify(S)); });
       await c.close();
     };
-    /* Türk pokeri: kart değiştirme ve kapanış; Barbut: zar başkasındayken taraf seçme */
+    /* Hold'em; Barbut: zar başkasındayken taraf seçme */
     const poker = async cihaz => {
       const { c, p, cek, tasma } = await ac(cihaz);
       const sigar = async (kok, ad) => { await cek(ad); await tasma(ad); assert.deepEqual(await p.evaluate(kok => { const k = [...document.querySelectorAll(kok + '>:not(.pencere)')].filter(x => x.offsetParent), o = []; k.slice(1).forEach((x, i) => { if (x.getBoundingClientRect().top < k[i].getBoundingClientRect().bottom - 1) o.push(x.id); });
-        for (const x of document.querySelectorAll(kok + ' button')) if (x.offsetParent && (x.getBoundingClientRect().bottom > innerHeight + 1 || x.scrollWidth > x.clientWidth + 1)) o.push('düğme ' + (x.id || x.textContent)); for (const x of document.querySelectorAll(kok + '-seats>*')) if (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1) o.push('koltuk ' + x.id); return o; }, kok), [], `${cihaz} ${ad}`); };
-      await p.goto(adres + '#turk-pokeri'); await cek('tp-basla'); await p.click('#tp-start'); await sigar('#tp', 'tp-oyun');
-      const kur = async f => { await p.goto(adres + '#'); await p.waitForSelector('#tp', { state: 'hidden' }); await p.evaluate(f); await p.goto(adres + '#turk-pokeri'); await p.waitForSelector('#tp:not([hidden])'); };
-      await kur(() => { for (;;) { const S = TurkKural.match(); let n = 0; while (S.phase !== 'end' && n++ < 80 && !(S.turn === 0 && S.phase === 'degis')) { if (S.phase === 'street') TurkKural.street(S); else if (S.phase === 'degis') TurkKural.degis(S, TurkKural.birak(S.cards[S.turn])); else TurkKural.act(S, ...(S.turn ? TurkKural.ai(S) : ['call'])); } if (S.phase === 'degis') { localStorage.setItem('dort-oyun.turk', JSON.stringify(S)); return; } } });
-      for (const i of [1, 3, 5]) await p.click(`#tp-hand button:nth-child(${i})`); await p.waitForTimeout(200);
-      assert.equal(await p.textContent('#tp-degis'), '3 kart değiştir'); await sigar('#tp', 'tp-degis');
-      const once = await p.$$eval('#tp-hand button', x => x.map(b => b.dataset.c)); await p.click('#tp-degis');
-      const sonra = await p.$$eval('#tp-hand button', x => x.map(b => b.dataset.c)); assert.equal(sonra.length, 5); assert.equal(sonra.filter(x => once.includes(x)).length, 2);
-      for (let i = 0; i < 120 && !/Sonraki|Sonucu/.test(await p.textContent('#tp-next')); i++) { if (await p.isEnabled('#tp-call') && await p.isVisible('#tp-call')) await p.click('#tp-call'); else if (await p.isVisible('#tp-next') && await p.isEnabled('#tp-next')) await p.click('#tp-next'); await p.waitForTimeout(250); }
-      await p.waitForFunction(() => /aldı/.test(document.getElementById('tp-msg').textContent)); await sigar('#tp', 'tp-son');
+        for (const x of document.querySelectorAll(kok + ' button')) if (x.offsetParent && (x.getBoundingClientRect().bottom > innerHeight + 1 || x.scrollWidth > x.clientWidth + 1)) o.push('düğme ' + (x.id || x.textContent)); for (const x of document.querySelectorAll(kok + ' .hs-ad')) if (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1) o.push('künye ' + x.textContent); return o; }, kok), [], `${cihaz} ${ad}`); };
+      /* Texas Hold'em: bütün masa ekrana sığar, artırma kolu, el sonu */
+      await p.goto(adres + '#texas-holdem'); await cek('hd-basla'); await p.click('#hd-start'); await sigar('#hd', 'hd-oyun');
+      const hep = q => p.evaluate(q => [...document.querySelectorAll(q)].filter(x => x.offsetParent).every(x => { const r = x.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1; }), q);
+      const sira = () => p.waitForFunction(() => !document.getElementById('hd-call').disabled || (!document.getElementById('hd-next').hidden && !document.getElementById('hd-next').disabled));
+      let artirdi = false, son = false;
+      for (let i = 0; i < 150 && !(artirdi && son); i++) {
+        await sira(); await p.waitForTimeout(60); assert.ok(await hep('.hs, #hd-board .kart, #hd-alt button'), `${cihaz}: poker masası taşıyor`);
+        if (await p.isVisible('#hd-dialog')) { await p.click('#hd-start'); continue; }
+        if (await p.isVisible('#hd-next')) { if (/aldı|bölüş/.test(await p.textContent('#hd-msg'))) { son = true; await sigar('#hd', 'hd-son'); } if (await p.isEnabled('#hd-next')) await p.click('#hd-next'); continue; }
+        if (!artirdi && await p.isEnabled('#hd-up')) {
+          await p.click('#hd-up'); const once = await p.textContent('#hd-tamam'); await p.click('#hd-plus'); assert.notEqual(await p.textContent('#hd-tamam'), once);
+          await p.locator('#hd-kol').fill(await p.getAttribute('#hd-kol', 'max')); assert.match(await p.textContent('#hd-tamam'), /^Rest/); await sigar('#hd', 'hd-artir');
+          await p.click('#hd-vaz'); assert.ok(await p.isVisible('#hd-call')); await p.click('#hd-up'); await p.click('#hd-tamam'); artirdi = true;
+        } else await p.click('#hd-call');
+      }
+      assert.ok(artirdi && son, `${cihaz}: poker eli bitmedi`);
       await p.goto(adres + '#barbut'); await p.waitForSelector('#bb:not([hidden])'); await sigar('#bb', 'bb-bos');
       /* Seri seçme: dört zar, sonra karşı taraf kendininkini kurar */
       assert.ok(await p.isVisible('#bb-secim')); for (const c of [66, 33, 65]) await p.click(`#bb-hepsi [data-c="${c}"]`); await sigar('#bb-secim', 'bb-secim'); await p.click('#bb-hepsi [data-c="54"]');
@@ -247,37 +248,7 @@ const OYUN = { tavla: 'tv', batak: 'bt', 'okey-101': 'ok', blackjack: 'bj', 'tex
       await c.close();
     };
     /* Parçalar birbirinden bağımsızdır, birlikte koşar */
-    /* Queens: üç seviye, dokunma, sürükleme, çakışma, geri alma, ipucu, çözüm, rekor, yarım kalan oyun */
-    const queens = async cihaz => {
-      const { c, p, cek, tasma } = await ac(cihaz), kay = () => p.evaluate(() => JSON.parse(localStorage.getItem('dort-oyun.queens')));
-      const orta = async i => { const k = await p.locator(`#qn-grid [data-c="${i}"]`).boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; }, bas = async i => p.touchscreen.tap(...await orta(i));
-      await p.goto(adres + '#queens');
-      for (const lv of ['zor', 'orta', 'kolay']) {
-        if (await p.isHidden('#qn-setup')) await p.click('.arac:has-text("Yeni")');
-        if (lv === 'zor') await cek('qn-sec');
-        await p.click(`#qn-setup [data-lv=${lv}]`); await p.waitForSelector('#qn-dialog', { state: 'hidden' }); await tasma(`queens ${lv}`);
-        assert.ok(await p.evaluate(() => { const r = document.getElementById('qn-hint').getBoundingClientRect(), k = document.querySelector('#qn-grid button').getBoundingClientRect(); return r.bottom <= innerHeight && k.width >= 27 && Math.abs(k.width - k.height) < 3; }), `${cihaz}: queens ${lv} sığmıyor`);
-        const S = await kay(), n = S.sol.length, yer = S.sol.map((k, r) => r * n + k), bos = [...S.renk.keys()].filter(i => !yer.includes(i));
-        /* Boş, çarpı, vezir, boş */
-        for (const v of [1, 2, 0]) { await bas(bos[0]); assert.equal((await kay()).m[bos[0]], v); }
-        /* Sürükleme bir satırı çarpılar, geri al hepsini kaldırır */
-        const [x0, y0] = await orta(0), [x1, y1] = await orta(n - 1); await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x1, y1, { steps: 3 }); await p.mouse.up();
-        assert.deepEqual((await kay()).m.slice(0, n), Array(n).fill(1)); await p.click('#qn-undo'); assert.ok((await kay()).m.every(x => !x));
-        /* Yanlış vezir: çakışma görünür, ipucu yanlışı gösterir */
-        await bas(yer[0]); await bas(yer[0]); const kot = bos.find(i => Math.floor(i / n) === 0); await p.click('#qn-oto'); await bas(kot); await bas(kot);
-        assert.equal(await p.locator('#qn-grid .hata').count(), 2); await p.click('#qn-hint'); assert.match(await p.textContent('#qn-msg'), /yanlış yerde/); await cek(`qn-${lv}-hata`); await p.click('#qn-undo'); await p.click('#qn-undo'); await p.click('#qn-oto');
-        await p.click('#qn-hint'); assert.match(await p.textContent('#qn-msg'), /Vezir buraya/);
-        if (lv === 'zor') { await p.reload(); await p.waitForSelector('#qn-grid svg'); assert.equal((await kay()).m.filter(x => x === 2).length, 2); await p.click('.arac:has-text("Kurallar")'); await cek('qn-kural'); assert.ok(await p.evaluate(() => document.querySelector('#qn-dialog>div').getBoundingClientRect().top >= document.querySelector('#game header').getBoundingClientRect().bottom), `${cihaz}: queens kuralları sığmıyor`); await p.click('#qn-shut'); }
-        await p.click('#qn-sil'); for (const i of yer.slice(0, -1)) { while ((await kay()).m[i] !== 2) await bas(i); } await cek(`qn-${lv}`);
-        while ((await kay()).m[yer.at(-1)] !== 2) await bas(yer.at(-1)); await p.waitForSelector('#qn-end:not([hidden])'); if (lv === 'kolay') await cek('qn-son'); await p.click('#qn-next');
-      }
-      /* İpuçsuz bitince süre rekora yazılır */
-      await p.click('#qn-setup [data-lv=kolay]'); await p.waitForSelector('#qn-dialog', { state: 'hidden' }); const S = await kay(), yer = S.sol.map((k, r) => r * 7 + k); await p.waitForTimeout(1100);
-      for (const i of yer) while ((await kay()).m[i] !== 2) await bas(i);
-      assert.match(await p.textContent('#qn-result'), /Kolay, süre 0:\d\d\. En iyi süren 0:/); assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('dort-oyun.queens-rekor')).kolay > 0));
-      await c.close();
-    };
-    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, tavla, masa, gorunum, blackjack, poker, queens].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
+    await Promise.all(['iPhone SE', 'iPhone 13'].flatMap(cihaz => [gez, okey, tavla, masa, gorunum, blackjack, poker].map(async f => { await f(cihaz); console.log(`${cihaz}, ${f.name}: tamam`); })));
     assert.deepEqual(hata, []);
   } finally { await b.close(); sunucu.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

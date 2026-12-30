@@ -41,6 +41,13 @@ const Ortak = (() => {
     const left = Object.values(old?.bets ?? {}).reduce((a, b) => a + b, 0);
     if (left > 0) kasa.add(left);
   } catch {}
+  /* Kaldırılan Kılıç'ın masasında kalan bahis de öyle */
+  try {
+    const old = JSON.parse(localStorage.getItem('dort-oyun.kilic'));
+    localStorage.removeItem('dort-oyun.kilic');
+    const left = old?.phase === 'open' ? old.last || old.bet : 0;
+    if (left > 0) kasa.add(left);
+  } catch {}
 
   function tool(label, run) {
     const b = document.createElement('button');

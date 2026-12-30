@@ -33,16 +33,12 @@ const oyna = ([ad, ev]) => {
     return 1;
   }
   if (ad === 'blackjack') return bas('#bj-refill button') || bas(s < .5 ? '#bj-yes' : '#bj-no') || (g('#bj-chips button').length && s < .5 && bas('#bj-chips [data-n="50"]')) || (ev && bas('#bj-deal')) || bas('#bj-play button');
-  if (ad === 'texas-holdem' || ad === 'turk-pokeri') {
-    const k = ad[1] === 'e' ? 'hd' : 'tp';
-    if (ev && (bas(`#${k}-start`) || bas(`#${k}-next`))) return 1;
-    if (k === 'tp' && g('#tp-hand button').length) { bas('#tp-hand button'); return bas('#tp-degis'); }
-    return s < .1 ? bas(`#${k}-fold`) || bas(`#${k}-call`) : s < .2 ? bas(`#${k}-up`) || bas(`#${k}-call`) : bas(`#${k}-call`);
+  if (ad === 'texas-holdem') {
+    if (ev && (bas('#hd-start') || bas('#hd-next'))) return 1;
+    if (g('#hd-tamam').length) return bas(s < .6 ? '#hd-tamam' : s < .8 ? '#hd-hazir button' : '#hd-vaz');
+    return s < .1 ? bas('#hd-fold') || bas('#hd-call') : s < .2 ? bas('#hd-up') || bas('#hd-call') : bas('#hd-call');
   }
-  if (ad === 'kilic') return bas('#kl-refill button') || (s < .3 && bas('#kl-ranks button')) || (s < .5 && bas('#kl-chips [data-n="10"]')) || (ev && s < .7 && bas('#kl-rol button')) || (ev && bas('#kl-fast button')) || (ev && bas('#kl-go'));
   if (ad === 'barbut') return bas('#bb-refill button') || (g('#bb-hepsi button').length && (g('#bb-hepsi [aria-pressed=true]').length < 4 ? bas('#bb-hepsi button:not([aria-pressed=true])') : bas('#bb-tamam'))) || (s < .4 && bas('#bb-chips [data-n="10"]')) || (s < .5 && g('#bb-yan button').length && bas('#bb-yan button')) || bas('#bb-go');
-  if (ad === 'queens') { if (ev && bas('#qn-setup [data-lv]')) return 1; if (s < .15) return bas('#qn-hint'); const b = sec(g('#qn-grid button')); if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; }
-  if (ad === 'sudoku') return (ev && bas('#sd-setup [data-lv]')) || (bas('#sd-grid button, [data-c]') && s < .5 ? bas('[data-d]') : bas('#sd-hint'));
 };
 
 /* Misafire giden durumda başkasının kapalı kartı ya da taşı olmamalı */
@@ -50,14 +46,12 @@ const BAK = {
   batak: v => v.hands.slice(1).flat().every(c => c === null) && v.talon.every(c => c === null) && !v.played.length && (v.by === 0 || v.buried.every(c => c === null)),
   'okey-101': v => v.hands.slice(1).flat().every(c => c === null) && v.stock.every(c => c === null) && !v.rack,
   blackjack: v => !Array.isArray(v.shoe) && (!['deal', 'ins', 'play'].includes(v.phase) || v.dealer.slice(1).every(c => c === null)),
-  'texas-holdem': v => !v.deck.length && (v.phase === 'end' && v.end.show || v.cards.slice(1).flat().every(c => c === null)),
-  'turk-pokeri': v => !v.deck.length && !v.atik.length && (v.phase === 'end' && v.end.show || v.cards.slice(1).flat().every(c => c === null)),
-  kilic: v => !v.deck
+  'texas-holdem': v => !v.deck.length && (v.phase === 'end' && v.end.show || v.phase === 'street' && v.chips.filter((c, p) => c > 0 && !v.folded[p]).length < 2 || v.cards.slice(1).flat().every(c => c === null))
 };
 /* Bu kadar oynanınca oyun yürüyor sayılır */
 const YETER = {
   tavla: (v, h) => v.score[0] + v.score[1] >= 1 && h.at > 8 && h.oyna > 8, batak: (v, h) => v.no >= 3 && h.kart > 14, 'okey-101': (v, h) => v.no >= 2 && h.at > 5,
-  blackjack: (v, h) => h.koy > 5 && h.stand + h.hit > 3, 'texas-holdem': (v, h) => v.no > 5 && h.call > 4, 'turk-pokeri': (v, h) => v.no > 5 && h.degis > 1, kilic: (v, h) => h.kart > 4 && v.past.length > 3, barbut: (v, h) => h.zar > 3 && h.sec > 3 && v.past.length > 3 && v.tip === 'iki', 'barbut-klasik': (v, h) => h.zar > 3 && h.yan > 0 && v.past.length > 3 && v.tip === 'klasik', sudoku: (v, h) => h.yaz > 5, queens: (v, h) => h.koy > 8 && h.ipucu > 0
+  blackjack: (v, h) => h.koy > 5 && h.stand + h.hit > 3, 'texas-holdem': (v, h) => v.no > 5 && h.call > 4, barbut: (v, h) => h.zar > 3 && h.sec > 3 && v.past.length > 3 && v.tip === 'iki', 'barbut-klasik': (v, h) => h.zar > 3 && h.yan > 0 && v.past.length > 3 && v.tip === 'klasik'
 };
 
 (async () => {

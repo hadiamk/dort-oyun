@@ -1,6 +1,6 @@
 # Oyun Salonu
 
-iPhone için on oyun (PWA), tek başına internetsiz ya da misafirlerle herkes kendi telefonundan: Tavla, Batak (ihaleli, gömmeli), 101 Okey (katlamasız, katlamalı), Blackjack, Texas Hold'em, Türk Pokeri, Kılıç, Barbut, Sudoku ve Queens. Boş koltuklarda bilgisayar oynar; zarlar, taşlar ve kartlar rastgele gelir. Fişler yalnızca oyun içindir, gerçek para yoktur.
+iPhone için altı oyun (PWA), tek başına internetsiz ya da misafirlerle herkes kendi telefonundan: Tavla, Batak (ihaleli, gömmeli), 101 Okey (katlamasız, katlamalı), Blackjack, Texas Hold'em ve Barbut. Boş koltuklarda bilgisayar oynar; zarlar, taşlar ve kartlar rastgele gelir. Fişler yalnızca oyun içindir, gerçek para yoktur.
 
 HTML, CSS ve JavaScript ile yazıldı, derleme adımı yoktur. Dosya değişince `sw.js` içindeki `SURUM` artırılmalıdır, yoksa telefonlar yeni sürümü almaz. Yeni dosyalar oradaki `DOSYALAR` listesine de eklenir.
 
@@ -14,7 +14,7 @@ HTML, CSS ve JavaScript ile yazıldı, derleme adımı yoktur. Dosya değişince
 
 Yazı tipleri: Zilla Slab (`fonts/LICENSE.txt`) ve Bricolage Grotesque (`fonts/bricolage-LICENSE.txt`).
 
-Hazır kütüphaneler `js/kutuphane` içindedir (MIT): [sudoku.js](https://github.com/robatron/sudoku.js) ve [pokersolver](https://github.com/goldfire/pokersolver).
+Hazır kütüphane `js/kutuphane` içindedir (MIT): [pokersolver](https://github.com/goldfire/pokersolver).
 
 Görsellerin kaynağı `resim/LICENSE.txt` içindedir.
 

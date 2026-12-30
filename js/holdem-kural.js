@@ -95,6 +95,12 @@ const HoldemKural = (() => {
   const solve = cards => Hand.solve(cards.map(code));
   const title = cards => { const h = solve(cards); return NAME[h.descr === 'Royal Flush' ? h.descr : h.name]; };
 
+  /* Eli yapan beş kart */
+  const ters = c => '23456789TJQKA'.indexOf(c.value === '1' ? 'A' : c.value) + 13 * 'shcd'.indexOf(c.suit);
+  const besli = cards => solve(cards).cards.slice(0, 5).map(ters);
+  /* Bahis bitti, kalan kartlar açılıyor: eller masaya serilir */
+  const acik = S => (S.phase === 'end' && S.end.show) || (S.phase === 'street' && inHand(S).length > 1 && inHand(S).filter(p => S.chips[p] > 0).length < 2);
+
   function finish(S) {
     const left = inHand(S), show = left.length > 1, gain = Array(N).fill(0), hands = {};
     if (show) for (const p of left) hands[p] = solve([...S.cards[p], ...S.board]);
@@ -177,5 +183,5 @@ const HoldemKural = (() => {
     if (o.raise && S.raises < 2 && luck < st.bluff * .5 && risk < .2) return ['raise', size()];
     return ['fold'];
   }
-  return { N, EVERY, NAME, match, deal, options, act, advance, after, pay, street, pots, pot, inHand, title, solve, rate, equity, ai };
+  return { N, EVERY, NAME, match, deal, options, act, advance, after, pay, street, pots, pot, inHand, title, besli, acik, solve, rate, equity, ai };
 })();

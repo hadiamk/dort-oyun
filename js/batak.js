@@ -1,11 +1,11 @@
 /* Batak ekranı */
 const Batak = (() => {
   const K = BatakKural, KEY = 'dort-oyun.batak', HANDS = 5;
-  const WHO = ['Sen', '1. oyuncu', '2. oyuncu', '3. oyuncu'];
+  const asil = p => S.kim?.[p] ?? p, ad = p => Masa.ad(p, asil(p));
   const { SAY, sign, face, say } = Kart;
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let root, tool, S = null, saved = null, run = 0, setup = false, pick = [], koz = -1, shown = false;
+  let root, tool, S = null, saved = null, run = 0, setup = false, pick = [], koz = -1, shown = false, eller = '';
 
   function save() {
     if (Oda.misafir) return;
@@ -23,11 +23,23 @@ const Batak = (() => {
 
   function message() {
     const t = S.turn;
-    if (S.phase === 'bid') return t ? `${WHO[t]} düşünüyor` : 'İhaleye gir ya da pas de';
-    if (S.phase === 'trump') return t ? `${WHO[t]} ${S.bid} ile aldı, kozu seçiyor` : S.hands[0].length > S.size ? 'Kozu seç, gömeceğin 4 karta dokun' : 'İhale sende, kozu seç';
-    if (S.phase === 'show') return t ? `Eli ${WHO[t]} aldı` : 'Eli sen aldın';
-    if (S.phase === 'play') return t ? `Sıra: ${WHO[t]}` : 'Sıra sende';
+    if (S.phase === 'bid') return t ? `${ad(t)} düşünüyor` : 'İhaleye gir ya da pas de';
+    if (S.phase === 'trump') return t ? `${ad(t)} ${S.bid} ile aldı, kozu seçiyor` : S.hands[0].length > S.size ? 'Kozu seç, gömeceğin 4 karta dokun' : 'İhale sende, kozu seç';
+    if (S.phase === 'show') return t ? `Eli ${ad(t)} aldı` : 'Eli sen aldın';
+    if (S.phase === 'play') return t ? `Sıra: ${ad(t)}` : 'Sıra sende';
     return '';
+  }
+
+  function topla() {
+    const k = $('bt-table').getBoundingClientRect(), alan = $('bt-trick').querySelector('.alan'), p = alan && +/y(\d)/.exec(alan.className)[1];
+    if (!alan) return;
+    const h = $('bt-p' + p).children[0].getBoundingClientRect(), hx = h.left + h.width / 2, hy = Math.min(h.top + h.height / 2, k.bottom + 20);
+    for (const x of [...$('bt-trick').children]) {
+      const r = x.getBoundingClientRect(), c = x.cloneNode(true);
+      c.className = 'kart giden'; c.style.left = `${r.left + r.width / 2 - k.left}px`; c.style.top = `${r.top + r.height / 2 - k.top}px`;
+      $('bt-table').append(c);
+      c.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(-50%,-50%) translate(${hx - r.left - r.width / 2}px,${hy - r.top - r.height / 2}px) scale(.25)`, opacity: .2 }], { duration: 420, easing: 'ease-in' }).onfinish = () => c.remove();
+    }
   }
 
   function draw() {
@@ -36,14 +48,20 @@ const Batak = (() => {
     const hand = S.hands[0].slice().sort((a, b) => K.suit(a) - K.suit(b) || b - a);
     const row = Math.max(Math.ceil(hand.length / 2), hand.length > 7 ? 0 : hand.length);
     $('bt-hand').innerHTML = [hand.slice(0, row), hand.slice(row)].map(h => `<div style="--n:${Math.max(2, h.length)}">${h.map(c => `<button type="button" data-c="${c}" aria-label="${say(c)}" class="kart${play && !ok.includes(c) ? ' yok' : ''}${pick.includes(c) ? ' secili' : ''}">${face(c)}</button>`).join('')}</div>`).join('');
+    /* Yeni el dağıtılınca kartlar sırayla gelir */
+    if (eller !== `${S.no}-${S.mode ?? ''}` && S.phase === 'bid') { eller = `${S.no}-${S.mode ?? ''}`; [...$('bt-hand').querySelectorAll('.kart')].forEach((x, i) => { x.classList.add('dagit'); x.style.animationDelay = `${i * 28}ms`; }); }
     for (let p = 0; p < 4; p++) {
-      const said = S.said[p], mine = p === S.by && S.phase !== 'bid';
-      const text = S.phase === 'bid' ? said === null ? 'Bekliyor' : said ? `${said} dedi` : 'Pas' : mine ? `${S.won[p]} / ${S.bid} el` : `${S.won[p]} el`;
-      const el = $('bt-p' + p);
-      el.className = `koltuk${S.turn === p && S.phase !== 'end' ? ' sira' : ''}${mine ? ' ihaleci' : ''}`;
-      el.innerHTML = `<i class="yuz${Oda.im(p)}" aria-hidden="true">${WHO[p][0]}</i>${p ? '' : '<b>Sen</b>'}<span>${text}</span><small>${S.total[p]} puan</small>${p ? `<div class="sirtlar" aria-hidden="true">${'<i></i>'.repeat(S.hands[p].length)}</div>` : ''}`;
+      const said = S.said[p], bid = S.phase === 'bid', mine = p === S.by && !bid, el = $('bt-p' + p);
+      const soz = bid ? said === null ? '' : said ? `<b class="art">${said} dedi</b>` : '<b class="pasla">Pas</b>' : mine ? `<b class="art">İhale ${S.bid}</b>` : '';
+      el.className = `${p ? 'hs' : 'kunye'}${S.turn === p && S.phase !== 'end' ? S.phase === 'show' ? ' alan' : ' sira' : ''}${mine ? ' ihaleci' : ''}${Masa.insan(p, asil(p)) ? ' insan' : ''}`;
+      Masa.yaz(el.children[0], Masa.yuz(p, asil(p)));
+      Masa.yaz(el.children[1], `<b>${ad(p)}</b><span>${bid ? `${S.total[p]} puan` : `${S.won[p]}${mine ? ` / ${S.bid}` : ''} el`}</span>${bid ? '' : `<small>${S.total[p]} puan</small>`}`);
+      Masa.yaz(el.children[2], soz);
+      if (p) Masa.yaz(el.children[3], '<i></i>'.repeat(S.hands[p].length));
     }
-    $('bt-trick').innerHTML = S.trick.map((x, i) => `<div class="kart y${x.p}${i === S.trick.length - 1 && S.phase !== 'show' || (i === 3 && !shown) ? ' yeni' : ''}${S.phase === 'show' && x.p === S.turn ? ' alan' : ''}" role="img" aria-label="${WHO[x.p]}: ${say(x.c)}">${face(x.c)}</div>`).join('');
+    /* El bitince dört kart alanın önüne kayar */
+    if (shown && !S.trick.length && !Masa.sakin.matches) topla();
+    $('bt-trick').innerHTML = S.trick.map((x, i) => `<div class="kart y${x.p}${i === S.trick.length - 1 && S.phase !== 'show' || (i === 3 && !shown) ? ' yeni' : ''}${S.phase === 'show' && x.p === S.turn ? ' alan' : ''}" role="img" aria-label="${ad(x.p)}: ${say(x.c)}">${face(x.c)}</div>`).join('');
     shown = S.phase === 'show';
     $('bt-koz').innerHTML = S.trump >= 0 ? `Koz ${sign(S.trump)} ${SAY[S.trump]}` : `El ${S.no} / ${HANDS}`;
     if ($('bt-msg').textContent !== message()) $('bt-msg').textContent = message();
@@ -52,7 +70,7 @@ const Batak = (() => {
     box.hidden = !asking || setup;
     if (asking && S.phase === 'bid') {
       const min = Math.max(5, S.bid + 1);
-      box.innerHTML = `<p>${S.by >= 0 ? `En yüksek: ${WHO[S.by]}, ${S.bid}` : 'Kaç el alırsın?'}</p><div>${Array.from({ length: S.size - min + 1 }, (_, i) => `<button type="button" data-bid="${min + i}">${min + i}</button>`).join('')}<button type="button" data-bid="0" class="pas">Pas</button></div>`;
+      box.innerHTML = `<p>${S.by >= 0 ? `En yüksek: ${ad(S.by)}, ${S.bid}` : 'Kaç el alırsın?'}</p><div>${Array.from({ length: S.size - min + 1 }, (_, i) => `<button type="button" data-bid="${min + i}">${min + i}</button>`).join('')}<button type="button" data-bid="0" class="pas">Pas</button></div>`;
     } else if (asking) {
       const out = S.hands[0].length - S.size;
       box.innerHTML = `<p>İhale ${S.bid}. Koz ne olsun?</p><div>${[0, 1, 2, 3].map(s => `<button type="button" class="koz" data-koz="${s}" aria-label="${SAY[s]}" aria-pressed="${koz === s}">${sign(s)}</button>`).join('')}</div>${out ? `<button type="button" id="bt-gom" ${koz >= 0 && pick.length === out ? '' : 'disabled'}>Göm (${pick.length} / ${out})</button>` : ''}`;
@@ -66,9 +84,9 @@ const Batak = (() => {
     $('bt-end').hidden = !end || setup;
     if (end && !setup) {
       const top = Math.max(...S.total), first = [0, 1, 2, 3].filter(p => S.total[p] === top);
-      $('bt-title').textContent = over ? (first.length > 1 ? 'Maç berabere' : first[0] ? `Maçı ${WHO[first[0]]} kazandı` : 'Maçı kazandın!')
-        : `${S.by ? WHO[S.by] : 'Sen'}: ${S.bid} dedi, ${S.won[S.by]} aldı${S.gain[S.by] < 0 ? ', battı' : ''}`;
-      $('bt-score').innerHTML = `<tr><th>Oyuncu</th><th>Aldığı</th><th>Bu el</th><th>Toplam</th></tr>` + WHO.map((w, p) => `<tr class="${p ? '' : 'ben'}"><td>${w}</td><td>${S.won[p]}</td><td>${S.gain[p]}</td><td><b>${S.total[p]}</b></td></tr>`).join('');
+      $('bt-title').textContent = over ? (first.length > 1 ? 'Maç berabere' : first[0] ? `Maçı ${ad(first[0])} kazandı` : 'Maçı kazandın!')
+        : `${ad(S.by)}: ${S.bid} dedi, ${S.won[S.by]} aldı${S.gain[S.by] < 0 ? ', battı' : ''}`;
+      $('bt-score').innerHTML = `<tr><th>Oyuncu</th><th>Aldığı</th><th>Bu el</th><th>Toplam</th></tr>` + [0, 1, 2, 3].map(p => `<tr class="${p ? '' : 'ben'}"><td><i class="minik">${Masa.yuz(p, asil(p))}</i>${ad(p)}</td><td>${S.won[p]}</td><td>${S.gain[p]}</td><td><b>${S.total[p]}</b></td></tr>`).join('');
       $('bt-next').textContent = over ? 'Yeni maç' : `Sonraki el (${S.no + 1} / ${HANDS})`;
     }
   }
@@ -105,7 +123,7 @@ const Batak = (() => {
     gorus(p) {
       if (S.fake) return null;
       const m = this.esle(p), d = a => a && a.map((_, q) => a[(q + p) % 4]), kapali = a => a.map(() => null);
-      return { ...S, dealer: m(S.dealer), total: d(S.total), hands: d(S.hands.map((h, q) => q === p ? h : kapali(h))), talon: kapali(S.talon), buried: S.by === p ? S.buried : kapali(S.buried),
+      return { ...S, kim: d([0, 1, 2, 3]), dealer: m(S.dealer), total: d(S.total), hands: d(S.hands.map((h, q) => q === p ? h : kapali(h))), talon: kapali(S.talon), buried: S.by === p ? S.buried : kapali(S.buried),
         by: m(S.by), said: d(S.said), turn: m(S.turn), won: d(S.won), gain: d(S.gain), trick: S.trick.map(x => ({ ...x, p: m(x.p) })), voids: [], played: [] };
     },
     goster(v) { S = v; setup = false; if (S.phase !== 'trump' || S.turn) { pick = []; koz = -1; } go(); }
@@ -121,13 +139,13 @@ const Batak = (() => {
     root = el;
     root.innerHTML = `
       <div id="bt-table">
-        <div class="cuha"></div>${[2, 3, 1].map(p => `<div id="bt-p${p}"></div>`).join('')}
+        <div class="masa" aria-hidden="true"></div>${[2, 3, 1].map(p => `<div id="bt-p${p}"><i class="hs-yuz"></i><p class="hs-ad"></p><div class="hs-soz"></div><div class="sirtlar" aria-hidden="true"></div></div>`).join('')}
         <div id="bt-koz"></div><div id="bt-trick"></div><div id="bt-ask" hidden></div>
       </div>
-      <div id="bt-low"><div id="bt-p0"></div><p id="bt-msg" role="status"></p></div>
+      <div id="bt-low"><div id="bt-p0"><i class="hs-yuz"></i><p class="hs-ad"></p><div class="hs-soz"></div></div><p id="bt-msg" role="status"></p></div>
       <div id="bt-hand" role="group" aria-label="Kartların"></div>
       <div id="bt-dialog" class="pencere" role="dialog" aria-label="Batak" hidden><div>
-        <div id="bt-setup"><h2>Yeni maç</h2><p>${HANDS} el oynanır, en çok puanı toplayan kazanır.</p>
+        <div id="bt-setup">${Masa.rakipler([1, 2, 3])}<h2>Yeni maç</h2><p>${HANDS} el oynanır, en çok puanı toplayan kazanır.</p>
           <button type="button" data-mode="ihale">İhaleli<small>13 kart</small></button>
           <button type="button" data-mode="gom">Gömmeli<small>12 kart, ihaleyi alan 4 kart alıp 4 kart gömer</small></button>
           <button type="button" id="bt-cancel" class="vazgec">Vazgeç</button></div>

@@ -18,6 +18,7 @@ const Barbut = (() => {
     zarSen: ['#. Zar düştü abi, sizde', '#, zar düşer abi. Atıyosunuz abi'],
     izle: ['# geldi abi, el bitti']
   };
+  const ad = p => Masa.ad(p);
   const adi = z => K.AD[K.kod(...z)];
   const soyle = (k, z) => { $('bb-laf').textContent = Ortak.laf(LAF[k]).replace('#', z ? adi(z) : ''); };
   let root, tool, kural = false, secim = false, S = null, run = 0, busy = false, shown = null, atis = null, sonAtis = 0;
@@ -35,45 +36,53 @@ const Barbut = (() => {
 
   function durum(V) {
     const t = benim(V), kars = cift(V)[t === 1 ? 0 : 1], z = K.zorunlu(V, 0);
-    if (!K.iki(V)) return V.haber || (z > 0 ? 'Zar sende, sen atansın' : z ? `${V.who} atan, karşısında sen varsın` : `${V.who} atan, ${V.kars} karşı`);
+    const haber = Masa.adla(V.haber).replace('Karşına yenisi oturdu', `${ad(kars)} yeni fişle oturdu`);
+    if (!K.iki(V)) return haber || (z > 0 ? 'Zar sende, sen atansın' : z ? `${ad(V.who)} atan, sen karşısın` : `${ad(V.who)} atan, ${ad(V.kars)} karşı`);
     if (t < 0) return 'Yeni el bekleniyor';
-    if (seciyor(V)) return V.haber || `Karşında ${kars} var, serini seç`;
-    if (V.seats[kars]?.misafir && V.seats[kars].chips < 10) return `${kars} numaranın fişi bitti`;
-    if (!K.hazir(V)) return `${kars} serisini seçiyor`;
-    return V.haber || `Karşında ${kars} var`;
+    if (seciyor(V)) return haber || `Karşında ${ad(kars)} var, serini seç`;
+    if (V.seats[kars]?.misafir && V.seats[kars].chips < 10) return `Fişi bitti: ${ad(kars)}`;
+    if (!K.hazir(V)) return `${ad(kars)} serisini seçiyor`;
+    return haber || `Karşında ${ad(kars)} var`;
   }
 
   /* faces: zarlar yuvarlanırken görünen yüzler; shown: o sırada ekranda kalan eski durum */
   function draw(faces) {
+    if (busy) Masa.sil($('bb-kutla'));
     const V = shown ? shown.S : S, bank = Oda.misafir ? V.banka : shown ? shown.bank : B.get(), bet = V.phase !== 'roll', broke = bet && bank < 10 && !busy, son = V.phase === 'end';
     const [a, b] = faces || V.dice, tek = !!atis?.tek && !!shown || !!V.atis?.tek, atan = V.sira, iki = K.iki(V), t = benim(V), [x, y] = V.dice, yanim = Math.max(0, t), elde = iki && V.phase !== 'roll' ? 0 : V.sira;
     [1, 2, 3].forEach(p => {
       const k = V.seats[p], el = $('bb-p' + p);
       el.hidden = iki && !k.here;
-      el.className = `yer3${!k.here ? ' bosta' : !tek && elde === p ? ' sira' : ''}`;
-      el.innerHTML = k.here ? `<i class="yuz${Oda.im(p)}">${p}</i><b>${fis(k.chips)}</b><small>${son ? !k.son ? 'Oynamadı' : `<span class="${k.son > 0 ? 'arti' : 'eksi'}">${k.son > 0 ? '+' : '−'}${fis(Math.abs(k.son))}</span>` : `${p === V.who ? `<em>${iki ? 'Karşı' : 'Atan'}</em>` : p === V.kars ? '<em>Karşı</em>' : k.bet ? taraf(k.yan) : 'Bahis yok'} ${k.bet ? fis(k.bet) : ''}`}</small>` : `<i class="yuz">${p}</i><small>Boş</small>`;
+      el.className = `hs${!k.here ? ' yok' : !tek && elde === p ? ' sira' : ''}${k.here && Masa.insan(p) ? ' insan' : ''}${son && k.son > 0 ? ' alan' : ''}`;
+      Masa.yaz(el.children[0], k.here ? Masa.yuz(p) : '');
+      Masa.yaz(el.children[1], `<b>${k.here ? ad(p) : 'Boş'}</b><span>${k.here ? fis(k.chips) : '–'}</span>`);
+      const rol = p === V.who && !iki ? '<b class="art">Atan</b>' : p === V.who || p === V.kars ? '<b class="el">Karşı</b>' : k.bet ? `<b>${taraf(k.yan)}</b>` : '';
+      Masa.yaz(el.children[2], !k.here ? '' : son ? k.son ? `<b class="${k.son > 0 ? 'kazanc' : 'rest'}">${k.son > 0 ? '+' : '−'}${fis(Math.abs(k.son))}</b>` : '' : rol);
+      Masa.yaz(el.children[3], k.here && k.bet && !son ? `${Masa.yigin(k.bet)}<b>${fis(k.bet)}</b>` : '');
     });
     $('bb-seats').classList.toggle('tek', [1, 2, 3].filter(p => !$('bb-p' + p).hidden).length < 2);
     $('bb-dice').className = busy ? `atiliyor k${tek ? 0 : atan}` : '';
     $('bb-dice').innerHTML = Ortak.zar(a, 0, 'a') + Ortak.zar(b, 0, 'b');
     $('bb-dice').disabled = kilit(V) || son;
     $('bb-dice').setAttribute('aria-label', `Zarları at. Son atış ${V.dice.join(' ve ')}`);
-    $('bb-msg').textContent = busy ? tek ? 'Tek zar atılıyor' : atan ? `${atan} atıyor` : 'Zar atıyorsun'
+    $('bb-msg').textContent = busy ? tek ? 'Tek zar atılıyor' : atan ? `${ad(atan)} atıyor` : 'Zar atıyorsun'
       : son ? !V.last ? `${adi(V.dice)}. Bu eli oynamadın` : `${adi(V.dice)}. ${V.net > 0 ? `${fis(V.net)} kazandın` : `${fis(-V.net)} kaybettin`}`
-      : V.phase === 'roll' ? `${V.rolls ? `${adi(V.dice)}, boş. ` : iki ? `Tek zar ${x}-${y}. ` : ''}Zar ${V.sira ? `${V.sira} numarada` : 'sende'}` : durum(V);
+      : V.phase === 'roll' ? `${V.rolls ? `${adi(V.dice)}, boş. ` : iki ? `Tek zar ${x}-${y}. ` : ''}Sıra${V.sira ? `: ${ad(V.sira)}` : ' sende'}` : durum(V);
     $('bb-msg').classList.toggle('kazandi-yazi', !busy && son && V.net > 0);
     $('bb-past').innerHTML = V.past.map(h => `<i class="${h.r > 0 ? 'arti' : 'eksi'}">${h.z.slice().sort((p, q) => q - p).join('-')}</i>`).join('');
 
     /* İki kişide üstte senin serin, altta karşınınki; klasikte zarı atana kazandıran ve kaybettiren zarlar */
     $('bb-list').innerHTML = [yanim, 1 - yanim].map((s, i) => {
       const l = iki ? V.sec[s] : [K.WIN, K.LOSE][i], alt = !iki ? '' : `<small>${l.length === K.BOY ? `36 atışta ${K.sans(l)}` : `${l.length} / ${K.BOY}`}</small>`;
-      const ad = !iki ? ['Kazandırır', 'Kaybettirir'][i] : t < 0 ? cift(V)[s] + ' numara' : i ? 'Karşının serisi' : 'Senin serin';
+      const ad = !iki ? ['Kazandırır', 'Kaybettirir'][i] : t < 0 ? ad(cift(V)[s]) : i ? 'Karşının serisi' : 'Senin serin';
       return `<div class="${i ? 'kotu' : 'iyi'}"><b>${ad}${alt}</b><div>${Array.from({ length: K.BOY }, (_, j) => l[j] ? `<span data-pair="${l[j]}" class="${!busy && son && l[j] === K.kod(x, y) ? 'geldi' : ''}" role="img" aria-label="${K.AD[l[j]]}">${zarlar(l[j])}</span>` : '<span class="yok"></span>').join('')}</div></div>`;
     }).join('');
     $('bb-list').disabled = busy || t < 0 || V.phase === 'roll' || (Oda.misafir && son);
     $('bb-list').setAttribute('aria-label', iki ? 'Serini değiştir' : 'Kazandıran ve kaybettiren zarlar');
 
-    $('bb-bank').textContent = `Fişin ${fis(bank - (bet ? V.bet : 0))}`;
+    Masa.yaz($('bb-bank'), Masa.kunye(Masa.yuz(0), 'Sen', fis(bank - (bet ? V.bet : 0))));
+    const koydum = bet ? son ? 0 : V.bet : V.bet || V.last;
+    Masa.yaz($('bb-koz'), koydum ? `${Masa.yigin(koydum)}<b>${fis(koydum)}</b>` : '');
     $('bb-seri').textContent = Math.abs(V.seri) > 1 ? `${Math.abs(V.seri)} el üst üste ${V.seri > 0 ? 'kazandın' : 'kaybettin'}` : V.phase === 'bet' && t >= 0 && V.sec[t].length === K.BOY ? 'Değiştirmek için serine dokun' : '';
     $('bb-yan').hidden = broke || son || iki || !!K.zorunlu(V, 0);
     for (const d of $('bb-yan').children) { d.setAttribute('aria-pressed', +d.dataset.y === V.yan); d.disabled = !bet || busy; }
@@ -89,7 +98,7 @@ const Barbut = (() => {
     $('bb-go').disabled = !sor && kilit(V);
     $('bb-go').textContent = sor ? 'Serini seç' : son ? Oda.misafir ? 'Yeni el bekleniyor' : 'Yeni el'
       : iki && V.phase === 'bet' ? Oda.misafir ? V.bet ? 'Başlaması bekleniyor' : 'Bahsini koy' : `Tek zar at${kac}`
-      : (V.sira ? `${V.sira} atsın` : 'Zarı at') + (iki ? '' : kac);
+      : (V.sira ? `${ad(V.sira)} atsın` : 'Zarı at') + (iki || V.sira ? '' : kac);
     secimCiz(V, t);
     Oda.yay();
   }
@@ -156,7 +165,15 @@ const Barbut = (() => {
   };
   function yeniEl() { if (S.phase === 'end') K.hazirla(S); }
 
-  const sonuc = tek => {
+  /* Kazanılan fiş karşıdan sana, kaybedilen senden karşıya gider */
+  function odes() {
+    if (S.phase !== 'end' || !S.last || !S.net) return;
+    const o = $('bb-p' + (S.kars || S.who)), kars = o && !o.hidden ? o : $('bb-seats'), m = $('bb-table');
+    Masa.kay(m, S.net > 0 ? kars : $('bb-bank'), S.net > 0 ? $('bb-bank') : kars, Math.abs(S.net));
+    if (S.net > 0) Masa.kutla($('bb-kutla'), 'Kazandın!', `+${fis(S.net)}`, adi(S.dice));
+  }
+  const sonuc = (tek, acilis) => {
+    if (!tek && !acilis) odes();
     if (tek) return soyle(S.sira ? 'tekO' : 'tekSen');
     if (S.phase === 'roll') return soyle(S.sira ? 'bosO' : 'bosSen', S.dice);
     soyle(!S.last ? 'izle' : S.degisti && !S.who ? 'zarSen' : S.net > 0 ? 'al' : 'ver', S.dice);
@@ -204,7 +221,7 @@ const Barbut = (() => {
     }
     shown = null; busy = false; S.sira = sonra;
     busy = !insanSira(); draw(); sonuc(true);
-    $('bb-msg').textContent = `Tek zar ${S.dice.join('-')}. ${S.sira ? `${S.sira} başlıyor` : 'Sen başlıyorsun'}`;
+    $('bb-msg').textContent = `Tek zar ${S.dice.join('-')}. ${S.sira ? `${ad(S.sira)} başlıyor` : 'Sen başlıyorsun'}`;
     if (!busy) return;
     await Ortak.wait(1100);
     if (id === run) { busy = false; at(); }
@@ -224,7 +241,7 @@ const Barbut = (() => {
       shown = null; busy = S.phase === 'roll' && !insanSira();
       draw(); sonuc();
       if (busy) {
-        $('bb-msg').textContent = `${adi([a, b])}, boş. Zar ${S.sira} numarada`;
+        $('bb-msg').textContent = `${adi([a, b])}, boş. Sıra: ${ad(S.sira)}`;
         await Ortak.wait(1100);
         if (id !== run) return;
       }
@@ -233,11 +250,11 @@ const Barbut = (() => {
   function init(el) {
     root = el;
     root.innerHTML = `
-      <div id="bb-table"><div class="cuha"></div>
-        <div id="bb-seats"><div id="bb-p1"></div><div id="bb-p2"></div><div id="bb-p3"></div></div>
-        <p id="bb-laf" class="laf"></p><button type="button" id="bb-dice"></button><p id="bb-msg" role="status"></p><div id="bb-past" class="gecmis" aria-label="Son zarlar"></div></div>
+      <div id="bb-table"><div class="masa" aria-hidden="true"></div>
+        <div id="bb-seats">${[1, 2, 3].map(p => `<div id="bb-p${p}"><i class="hs-yuz"></i><p class="hs-ad"></p><div class="hs-soz"></div><div class="hs-bet"></div></div>`).join('')}</div>
+        <p id="bb-laf" class="laf"></p><button type="button" id="bb-dice"></button><p id="bb-msg" role="status"></p><div id="bb-past" class="gecmis" aria-label="Son zarlar"></div><div id="bb-kutla" class="kutla" aria-hidden="true"></div></div>
       <button type="button" id="bb-list"></button>
-      <div class="durum"><b id="bb-bank"></b><span id="bb-seri"></span></div>
+      <div class="durum"><div id="bb-bank" class="kunye"></div><div id="bb-koz" class="bahis"></div><span id="bb-seri"></span></div>
       <div id="bb-tip" role="group" aria-label="Kaç kişi oynanacak"><button type="button" data-tip="iki">2 kişi, seri seç</button><button type="button" data-tip="klasik">4 kişi, klasik</button></div>
       <div id="bb-yan" role="group" aria-label="Kimden yanasın"><button type="button" data-y="1">Atana koy</button><button type="button" data-y="-1">Karşıya koy</button></div>
       <div id="bb-bet"><div id="bb-chips" class="fisler"></div><div class="tuslar"><button type="button" id="bb-clear">Bahsi sil</button><button type="button" id="bb-go" class="ana"></button></div></div>
@@ -266,6 +283,7 @@ const Barbut = (() => {
     });
     $('bb-chips').addEventListener('click', e => {
       const n = +(e.target.closest('button')?.dataset.n ?? 0);
+      if (n && !busy && S.phase !== 'roll') { Masa.sil($('bb-kutla')); Masa.kay($('bb-table'), e.target, $('bb-koz').parentElement, n); }
       if (n && Oda.misafir) return Oda.gonder({ a: 'koy', n });
       if (!n || busy || S.phase === 'roll' || S.bet + n > B.get()) return;
       yeniEl(); S.bet += n; save(); draw();
@@ -292,10 +310,10 @@ const Barbut = (() => {
       secim = seciyor(S) && !S.sec[0].length;
       Oda.ac(masa);
       draw();
-      if (S.phase === 'bet') basla(); else if (S.phase === 'roll') soyle(S.sira ? 'atO' : 'atSen'); else sonuc();
+      if (S.phase === 'bet') basla(); else if (S.phase === 'roll') soyle(S.sira ? 'atO' : 'atSen'); else sonuc(false, true);
       $('back').parentElement.append(tool);
     },
     goster: v => masa.goster(v),
-    close() { run++; Oda.kapat(); busy = false; shown = null; tool.remove(); root.hidden = true; }
+    close() { run++; Masa.sil($('bb-kutla')); Oda.kapat(); busy = false; shown = null; tool.remove(); root.hidden = true; }
   };
 })();

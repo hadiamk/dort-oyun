@@ -24,11 +24,11 @@ const Blackjack = (() => {
 
   function koltuk(p) {
     const k = S.seats[p], sira = S.phase === 'play' && S.turn === p;
-    const no = `<i class="no${Oda.im(p)}">${p}</i>`, bekliyor = betting() && k.misafir && k.koy ? `Bahis ${fis(k.koy)}` : 'Bekliyor';
-    if (!k.here) return `<div class="koltuk bosta"><i class="no">${p}</i><small>Boş</small></div>`;
+    const bekliyor = betting() && k.misafir && k.koy ? fis(k.koy) : 'Bekliyor', bahis = k.hands.reduce((s, h) => s + h.bet, 0);
+    if (!k.here) return `<div class="koltuk bosta"><i class="halka"></i><small>Boş</small></div>`;
     return `<div class="koltuk${sira ? ' sira' : ''}"><div class="eller e${k.hands.length}">${k.hands.map((h, i) => `<div class="${sira && i === S.at && k.hands.length > 1 ? 'aktif' : ''}">${k.hands.length > 1 ? '' : elim(h, p + '-' + i)}${h.c.length ? `<b>${count(h.c)}</b>` : ''}</div>`).join('')}</div>
-      <span>${no}<small>${k.gidiyor && S.phase === 'end' ? 'Kalkıyor' : k.hands.length ? `Bahis ${fis(k.hands.reduce((s, h) => s + h.bet, 0))}` : bekliyor}</small></span>
-      <em class="${/Kazan|Black/.test(k.hands[0]?.res) ? 'iyi' : ''}">${k.hands.length > 1 && S.phase === 'end' ? k.hands.map(h => h.res).filter((x, i, a) => a.indexOf(x) === i).join(', ') : k.hands.length > 1 ? 'Böldü' : k.hands[0]?.res ?? ''}</em></div>`;
+      <span class="kunye${Masa.insan(p) ? ' insan' : ''}">${Masa.kunye(Masa.yuz(p), Masa.ad(p), k.gidiyor && S.phase === 'end' ? 'Kalkıyor' : k.hands.length ? fis(bahis) : bekliyor)}</span>
+      <em class="${/Kazan|Black/.test(k.hands[0]?.res) ? 'iyi' : /Kaybet|Bat/.test(k.hands[0]?.res) ? 'kotu' : ''}">${k.hands.length > 1 && S.phase === 'end' ? k.hands.map(h => h.res).filter((x, i, a) => a.indexOf(x) === i).join(', ') : k.hands.length > 1 ? 'Böldü' : k.hands[0]?.res ?? ''}</em></div>`;
   }
 
   function mesaj() {
@@ -37,9 +37,9 @@ const Blackjack = (() => {
       const s = S.net > 0 ? `${fis(S.net)} kazandın` : S.net < 0 ? `${fis(-S.net)} kaybettin` : 'Bahsin geri geldi';
       return s;
     }
-    if (S.phase === 'deal') return S.yeni ? 'Yeni deste, kartlar karıldı' : S.haber || 'Kartlar dağıtılıyor';
+    if (S.phase === 'deal') return S.yeni ? 'Yeni deste, kartlar karıldı' : Masa.adla(S.haber) || 'Kartlar dağıtılıyor';
     if (S.phase === 'ins') return S.sor?.includes(0) ?? true ? 'Sigorta ister misin?' : 'Sigorta soruluyor';
-    if (S.phase === 'play') return S.turn ? `Sıra: ${S.turn}` : K.canSplit(S, fisim()) ? 'İkili geldi, bölebilirsin' : 'Sıra sende';
+    if (S.phase === 'play') return S.turn ? `${Masa.ad(S.turn)} oynuyor` : K.canSplit(S, fisim()) ? 'İkili geldi, bölebilirsin' : 'Sıra sende';
     if (S.phase === 'dealer') return 'Kasa oynuyor';
     return S.bet ? Oda.misafir ? 'Dağıtılmasını bekle' : '' : 'Bahsini koy';
   }
@@ -49,12 +49,12 @@ const Blackjack = (() => {
     simdi = { kasa: S.dealer.length, acik: !hide };
     const son = S.shoe.length <= K.kesme(S.decks);
     $('bj-shoe').innerHTML = `<span>${S.decks} deste, ${S.shoe.length} kart kaldı</span><i style="--k:${S.shoe.length / S.decks / 52};--c:${K.kesme(S.decks) / S.decks / 52}"></i><small>${son || S.want !== S.decks ? 'Bu elden sonra deste değişecek' : `Desteyi değiştirmeye ${S.shoe.length - K.kesme(S.decks)} kart`}</small>`;
-    $('bj-dealer').innerHTML = `<p class="toplam">Kasa${S.dealer.length ? ` <b>${hide ? K.worth(S.dealer[0]) : count(S.dealer)}</b>` : ''}${!hide && K.natural(S.dealer) ? ' <strong>Blackjack</strong>' : ''}</p><div class="elim">${S.dealer.map((c, i) => Kart.html(hide && i ? null : c, i === 1 && !hide && gorulen && !gorulen.acik ? 'cevir' : yeniMi('kasa', i))).join('') || '<div class="kart yer"></div><div class="kart yer"></div>'}</div><div id="bj-kutu" style="--k:${S.shoe.length / S.decks / 52}" aria-hidden="true"><i></i></div>`;
+    $('bj-dealer').innerHTML = `<div id="bj-kasa" class="hs${S.phase === 'dealer' ? ' sira' : ''}"><i class="hs-yuz">${Yuzler.ciz('krupiye')}</i><p class="hs-ad"><b>Kasa</b><span>${S.dealer.length ? hide ? K.worth(S.dealer[0]) : count(S.dealer) : '–'}</span></p><div class="hs-soz">${!hide && K.natural(S.dealer) ? '<b class="art">Blackjack</b>' : !hide && K.total(S.dealer).n > 21 ? '<b class="rest">Battı</b>' : ''}</div></div><div class="elim">${S.dealer.map((c, i) => Kart.html(hide && i ? null : c, i === 1 && !hide && gorulen && !gorulen.acik ? 'cevir' : yeniMi('kasa', i))).join('') || '<div class="kart yer"></div><div class="kart yer"></div>'}</div><div id="bj-kutu" style="--k:${S.shoe.length / S.decks / 52}" aria-hidden="true"><i></i></div>`;
     $('bj-seats').innerHTML = [1, 2, 3].map(koltuk).join('');
     $('bj-hands').className = `kac${Math.min(4, ben.length)}`;
     $('bj-hands').innerHTML = ben.length ? ben.map((h, i) => `<div class="bjel${mine && i === S.at ? ' aktif' : ''}${/Kazan|Black/.test(h.res) ? ' kazandi' : h.res === 'Battı' ? ' batti' : ''}">${elim(h, '0-' + i)}
-      <p class="toplam">${h.c.length ? `<b>${count(h.c)}</b> ` : ''}${h.res ? `<strong>${BEN[h.res] ?? h.res}</strong>` : `Bahis ${fis(h.bet)}`}</p></div>`).join('') : '<div class="bjel"><div class="elim"><div class="kart yer"></div><div class="kart yer"></div></div><p class="toplam">Sen</p></div>';
-    $('bj-bank').textContent = `Fişin ${fis(bank - (bet ? S.bet : 0))}`;
+      <p class="toplam">${h.c.length ? `<b>${count(h.c)}</b> ` : ''}${h.res ? `<strong>${BEN[h.res] ?? h.res}</strong>` : `<span class="bahis">${Masa.yigin(h.bet)}${fis(h.bet)}</span>`}</p></div>`).join('') : '<div class="bjel"><div class="elim"><div class="kart yer"></div><div class="kart yer"></div></div><p class="toplam">' + (S.bet ? `<span class="bahis">${Masa.yigin(S.bet)}${fis(S.bet)}</span>` : 'Bahsini koy') + '</p></div>';
+    Masa.yaz($('bj-bank'), Masa.kunye(Masa.yuz(0), 'Sen', fis(bank - (bet ? S.bet : 0))));
     $('bj-msg').textContent = mesaj();
     const broke = bet && bank < K.EN_AZ, ins = S.phase === 'ins' && (S.sor?.includes(0) ?? true);
     $('bj-bet').hidden = !bet || broke; $('bj-play').hidden = bet || ins; $('bj-ins').hidden = !ins; $('bj-refill').hidden = !broke;
@@ -76,9 +76,9 @@ const Blackjack = (() => {
   }
   /* El kazanılınca ortada kazanç yazar */
   function kutla() {
-    const e = $('bj-kutla'), bj = S.seats[0].hands[0]?.res === 'Blackjack';
-    e.innerHTML = '';
-    if (S.net > 0) e.innerHTML = `<b>${bj ? 'Blackjack!<br>' : ''}+${fis(S.net)}</b>`;
+    const bj = S.seats[0].hands[0]?.res === 'Blackjack', kasa = $('bj-kasa'), el = $('bj-hands');
+    if (S.net > 0) { Masa.kutla($('bj-kutla'), bj ? 'Blackjack!' : 'Kazandın!', `+${fis(S.net)}`); Masa.kay($('bj-table'), kasa, el, S.net); }
+    else { Masa.sil($('bj-kutla')); if (S.net < 0) Masa.kay($('bj-table'), el, kasa, -S.net); }
   }
   const save = () => { if (!Oda.misafir) kayit.save(S); };
   function hamle(p, e) {
@@ -108,7 +108,7 @@ const Blackjack = (() => {
     goster(v) {
       const once = S?.phase;
       S = v;
-      if (v.phase === 'deal' && once !== 'deal') { gorulen = { acik: false }; $('bj-kutla').innerHTML = ''; }
+      if (v.phase === 'deal' && once !== 'deal') { gorulen = { acik: false }; Masa.sil($('bj-kutla')); }
       draw();
       if (v.phase === 'end' && once && once !== 'end' && v.seats[0].hands.length) kutla();
     }
@@ -131,15 +131,17 @@ const Blackjack = (() => {
     root = el;
     root.innerHTML = `
       <div id="bj-shoe"></div>
-      <div id="bj-dealer"></div>
-      <div id="bj-seats"></div>
-      <div id="bj-hands"></div>
-      <div class="durum"><b id="bj-bank"></b><p id="bj-msg" role="status"></p></div>
+      <div id="bj-table"><div class="masa" aria-hidden="true"></div>
+        <div id="bj-dealer"></div>
+        <div id="bj-seats"></div>
+        <div id="bj-hands"></div>
+        <div id="bj-kutla" class="kutla" aria-hidden="true"></div>
+      </div>
+      <div class="durum"><div id="bj-bank" class="kunye"></div><p id="bj-msg" role="status"></p></div>
       <div id="bj-bet"><div id="bj-chips" class="fisler"></div><div class="tuslar"><button type="button" id="bj-clear">Bahsi sil</button><button type="button" id="bj-deal" class="ana"></button></div></div>
       <div id="bj-play" class="tuslar bes"><button type="button" data-do="hit" class="ana">Kart çek</button><button type="button" data-do="stand" class="ana">Dur</button><button type="button" id="bj-double" data-do="double">Katla</button><button type="button" id="bj-split" data-do="split">Böl</button><button type="button" id="bj-fold" data-do="fold">Çekil</button></div>
       <div id="bj-ins" class="tuslar"><button type="button" id="bj-no">İstemem</button><button type="button" id="bj-yes" class="ana"></button></div>
       <div id="bj-refill" class="tuslar"><button type="button" class="ana">Fişin bitti, ${fis(B.START)} fiş al</button></div>
-      <div id="bj-kutla" class="pencere" aria-hidden="true"></div>
       <div id="bj-ayar" class="pencere" role="dialog" aria-label="Deste ve kurallar" hidden><div><h2>Kaç deste?</h2>
         <div id="bj-deste" class="kac dortlu">${K.DESTE.map(n => `<button type="button" data-d="${n}">${n}</button>`).join('')}</div>
         <p>Destenin dörtte üçü oynanınca kesme kartı gelir, o el bitince deste değişir. Sen değiştirirsen sıradaki elde yeni deste gelir.</p>
@@ -150,13 +152,14 @@ const Blackjack = (() => {
     $('bj-deste').addEventListener('click', e => { const n = +(e.target.closest('button')?.dataset.d ?? 0); if (n) { S.want = n; save(); draw(); } });
     $('bj-chips').addEventListener('click', e => {
       const n = +(e.target.closest('button')?.dataset.n ?? 0);
+      if (n && betting()) Masa.kay($('bj-table'), e.target, $('bj-hands').querySelector('.toplam'), n);
       if (Oda.misafir) { if (n) Oda.gonder({ a: 'koy', n }); return; }
       if (n && betting() && S.bet + n <= Math.min(B.get(), K.EN_COK)) { S.bet += n; save(); draw(); }
     });
     $('bj-clear').addEventListener('click', () => { if (Oda.misafir) return Oda.gonder({ a: 'sil' }); S.bet = 0; save(); draw(); });
     $('bj-deal').addEventListener('click', () => {
       if (Oda.misafir || !betting() || !S.bet || S.bet > B.get()) return;
-      $('bj-kutla').innerHTML = ''; gorulen = { acik: false }; B.add(K.deal(S)); go();
+      Masa.sil($('bj-kutla')); gorulen = { acik: false }; B.add(K.deal(S)); go();
     });
     $('bj-play').addEventListener('click', e => {
       const what = e.target.closest('button')?.dataset.do;
@@ -172,9 +175,9 @@ const Blackjack = (() => {
       el.hidden = false;
       if (!root) init(el);
       $('bj-refill').firstElementChild.textContent = v ? 'Masa sahibinden fiş iste' : `Fişin bitti, ${fis(B.START)} fiş al`;
-      if (v) { S = null; gorulen = null; $('bj-kutla').innerHTML = ''; Oda.ac(masa); return masa.goster(v); }
+      if (v) { S = null; gorulen = null; Masa.sil($('bj-kutla')); Oda.ac(masa); return masa.goster(v); }
       eskiyiKapat();
-      S = kayit.load() ?? K.fresh(); gorulen = null; $('bj-kutla').innerHTML = '';
+      S = kayit.load() ?? K.fresh(); gorulen = null; Masa.sil($('bj-kutla'));
       if (betting() && S.bet > B.get()) S.bet = 0;
       $('back').parentElement.append(tool);
       /* Yarım kalmış masadaki eski misafirler kalkar */
