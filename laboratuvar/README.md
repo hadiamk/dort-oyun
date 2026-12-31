@@ -1,6 +1,6 @@
 # Telefon laboratuvarı
 
-Parmak ucu ve fenerle nabız ölçümü. Merak amaçlıdır, tıbbi cihaz değildir. Görüntü telefondan çıkmaz.
+Parmak ucu ve fenerle nabız ölçümü. Görüntü telefondan çıkmaz.
 
 - `ppg.js`: [ppg-js](https://github.com/sontakey/ppg-js) 0.3.1, MIT (`ppg-js-LICENSE.txt`).
 - `dalga.js`: atış şekli, düzen ve damar yaşı hesabı.

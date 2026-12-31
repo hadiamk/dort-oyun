@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Telefon laboratuvarı</title>
-<meta name="description" content="Parmağınızı kameraya koyun: nabız, nabız düzeni, atış değişkenliği, nefes, damar yaşı ve dolaşım gücü.">
+<meta name="description" content="Parmağınızı kameraya koyun: nabız, nabız düzeni, atış değişkenliği, damar yaşı ve dolaşım gücü.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Laboratuvar"><meta name="theme-color" content="#1b3a8f"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="simge.png"><link rel="icon" href="simge.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
 <style>
@@ -27,7 +27,6 @@ canvas{width:100%;height:150px;display:block;margin:14px 0;background:var(--pan)
 .de{font-weight:600;min-height:3.1em;font-size:1.1rem}
 .son{border-top:1px solid var(--line)}.son>div{padding:14px 0;border-bottom:1px solid var(--line)}
 .ust{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;align-items:baseline}.deg{font-size:1.5rem;font-weight:800;line-height:1.2}.son p{margin:4px 0 0}
-.et{display:inline-block;font-size:.85rem;font-weight:600;padding:1px 9px;border-radius:5px;background:var(--pan);color:var(--ink);margin-left:6px;vertical-align:2px}
 .not{background:var(--pan);border-radius:10px;padding:14px 16px;margin-bottom:16px}.not p:last-child{margin:0}
 .sekil{width:100%;height:auto;display:block;background:var(--pan);border-radius:10px;margin:8px 0}
 table{width:100%;border-collapse:collapse}th,td{padding:10px 6px 10px 0;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--soft);font-size:.9rem}tbody th{font-weight:600}.kay{overflow-x:auto}
@@ -36,8 +35,7 @@ footer{background:var(--pan);padding:16px 0 max(22px,env(safe-area-inset-bottom)
 </style></head><body>
 <div class="bar"><div class="in"><button id="geri" hidden>‹ Geri</button><span class="sp"></span><button class="az" id="az" aria-label="Yazıyı küçült">A</button><button class="az" id="cok" aria-label="Yazıyı büyüt">A+</button></div></div>
 <main id="main"></main>
-<footer><div class="in"><strong>Merak için yapıldı, hastalık teşhisi koymaz.</strong> Sonuca bakıp ilaç bırakmayın, dozunu değiştirmeyin. Göğüs ağrısı, bayılma ya da nefes darlığında 112.
-<details><summary>Bu sayfa hakkında</summary><p>Görüntü telefondan çıkmaz ve kaydedilmez. Yalnız sonuç rakamları bu telefonun tarayıcısında durur, isterseniz silersiniz.</p><p>Nabız, atış değişkenliği ve nefes: <a href="https://github.com/sontakey/ppg-js">ppg-js</a> (MIT). Damar yaşı, telefon kamerasıyla alınmış yaklaşık 9.500 kayıttan öğrenildi: Jokić ve ark., 2026, <a href="https://doi.org/10.3390/electronics15050988">Electronics 15(5), 988</a>. Bu veri yalnız araştırma içindir, ticari kullanılamaz.</p></details></div></footer>
+<footer><div class="in"><details><summary>Bu sayfa hakkında</summary><p>Görüntü telefondan çıkmaz ve kaydedilmez. Yalnız sonuç rakamları bu telefonun tarayıcısında durur, isterseniz silersiniz.</p><p>Nabız ve atış değişkenliği: <a href="https://github.com/sontakey/ppg-js">ppg-js</a> (MIT). Damar yaşı, telefon kamerasıyla alınmış yaklaşık 9.500 kayıttan öğrenildi: Jokić ve ark., 2026, <a href="https://doi.org/10.3390/electronics15050988">Electronics 15(5), 988</a>. Bu veri yalnız araştırma içindir, ticari kullanılamaz.</p></details></div></footer>
 <script src="ppg.js"></script><script src="dalga.js"></script>
 <script>
 {
@@ -54,12 +52,12 @@ const ekran=(geri,...k)=>{durdur?.();durdur=null;main.replaceChildren(...k.filte
 const kayitlar=()=>oku('kayit',[]);
 
 function ana(){
- const h=ekle(el('div','head'),ekle(el('div','in'),el('h1','','Telefon laboratuvarı'),el('p','','Parmağınızı kameraya koyun, bir dakikada altı sonuç alın.')));
+ const h=ekle(el('div','head'),ekle(el('div','in'),el('h1','','Telefon laboratuvarı'),el('p','','Parmağınızı kameraya koyun, kırk saniyede sonucu alın.')));
  const g=el('div','in pg'),K=kayitlar(),yas=oku('yas','');
  const i=el('input');i.type='text';i.inputMode='numeric';i.maxLength=2;i.id='yas';i.value=yas;i.autocomplete='off';i.oninput=()=>{const v=parseInt(i.value,10);yaz('yas',v>=15&&v<=95?v:'')};
  const l=el('label','','Yaşınız (damar yaşını karşılaştırmak için, boş kalabilir)');l.htmlFor='yas';
- const nas=ekle(el('section'),el('h2','','Nasıl ölçülür'),ekle(el('ol'),el('li','','Oturun, 2-3 dakika dinlenin, elinizi masaya yaslayın.'),el('li','','Parmak ucunuzu arka kameraya ve yanındaki fenere birlikte koyun. Yuvarlak pencere tamamen kırmızı olmalı.'),el('li','','Hafif dokunun, bastırmayın. Ölçüm bitene kadar kıpırdamayın ve konuşmayın.')),el('p','soft','Fener parmağı ısıtabilir. Rahatsız ederse hemen çekin.'));
- ekle(g,ekle(el('section','tus'),btn('dolu','Ölçüme başla',()=>olc(60,r=>sonuc(r)),'Yaklaşık 70 saniye'),btn('cizgi','Önce ve sonra ölç',onceSonra,'Merdiven çıkınca ya da eliniz üşüyünce ne değişiyor')),nas,ekle(el('section'),l,i));
+ const nas=ekle(el('section'),el('h2','','Nasıl ölçülür'),ekle(el('ol'),el('li','','Oturun, 2-3 dakika dinlenin, elinizi masaya yaslayın.'),el('li','','Parmak ucunuzu arka kameraya ve yanındaki fenere birlikte koyun. Yuvarlak pencere tamamen kırmızı olmalı.'),el('li','','Hafif dokunun, bastırmayın. Ölçüm bitene kadar kıpırdamayın ve konuşmayın.')));
+ ekle(g,ekle(el('section','tus'),btn('dolu','Ölçüme başla',()=>olc(30,r=>sonuc(r)),'Yaklaşık 40 saniye'),btn('cizgi','Önce ve sonra ölç',onceSonra,'Merdiven çıkınca ya da eliniz üşüyünce ne değişiyor')),nas,ekle(el('section'),l,i));
  if(K.length){const s=ekle(el('section'),el('h2','','Önceki ölçümler')),t=el('table'),b=el('tbody');t.append(ekle(el('thead'),ekle(el('tr'),...['Tarih','Nabız','Dolaşım'].map(x=>{const e=el('th','',x);e.scope='col';return e}))),b);
   for(const k of K.slice(-8).reverse()){const a=el('th','',gun(k.t));a.scope='row';b.append(ekle(el('tr'),a,el('td','',k.nabiz?say(k.nabiz):'–'),el('td','',k.dolasim?'%'+say(k.dolasim,1):'–')))}
   const sil=btn('cizgi','Kayıtları sil',()=>{if(sil.dataset.e){yaz('kayit',[]);ana()}else{sil.dataset.e=1;sil.textContent='Hepsi silinecek. Silmek için bir daha basın'}});sil.style.marginTop='12px';s.append(ekle(el('div','kay'),t),sil);g.append(s)}
@@ -79,7 +77,7 @@ function olc(sure,bitti,baslik){
  const bitir=()=>{const L=ppg.exportDebugLog(),oz=ppg.getSessionSummary(),b=bas;temiz();durdur=null;hesapla(L.samples,b,topl,oz).then(bitti)};
  ppg.addEventListener('ready',e=>{if(!e.detail.torchSupported||/fail|unsup|off/i.test(e.detail.torchState||'')){fen.hidden=false;fen.textContent='Fener yanmadıysa parmağınızı parlak bir lambaya doğru tutun. Fenersiz sonuç daha zayıf olur.'}});
  ppg.addEventListener('state',e=>{const s=e.detail.state;if(s==='MEASURING'){bas=e.detail.time;son=performance.now();topl.length=0;W=[]}else{bas=null;hz.textContent='––';i.style.width='0';kal.textContent='';de.textContent=s==='SETTLING'?DE.settling:DE.no_finger}});
- ppg.addEventListener('metrics',e=>{const m=e.detail;if(bas==null)return;topl.push({good:m.quality.good,code:m.quality.code,hr:m.heartRate,rmssd:m.rmssd,taban:m.rmssdFloorMs,nefes:m.respiration});if(m.quality.good){hz.textContent=say(m.heartRate);de.textContent='Ölçülüyor, böyle kalın.'}else{hz.textContent='––';de.textContent=DE[m.quality.code]||'Öyle kalın.'}});
+ ppg.addEventListener('metrics',e=>{const m=e.detail;if(bas==null)return;topl.push({good:m.quality.good,code:m.quality.code,hr:m.heartRate,rmssd:m.rmssd,taban:m.rmssdFloorMs});if(m.quality.good){hz.textContent=say(m.heartRate);de.textContent='Ölçülüyor, böyle kalın.'}else{hz.textContent='––';de.textContent=DE[m.quality.code]||'Öyle kalın.'}});
  ppg.addEventListener('waveform',e=>{W.push([e.detail.time,e.detail.value]);while(W.length&&W[0][0]<e.detail.time-6)W.shift()});
  ppg.addEventListener('error',e=>{if(!kap)hata(e.detail.error)});
  const hata=x=>{temiz();durdur=null;ekran(ana,ekle(el('div','in pg'),el('h2','','Kamera açılamadı'),el('p','',HATA[x?.code]||HATA[{NotAllowedError:'permission_denied',NotReadableError:'camera_busy',NotFoundError:'no_camera'}[x?.name||x?.cause?.name]]||'Kamera açılırken bir sorun çıktı. Sayfayı yenileyip yeniden deneyin.'),btn('dolu','Yeniden dene',()=>olc(sure,bitti,baslik))))};
@@ -98,37 +96,36 @@ async function hesapla(S,bas,T,oz){
  if(!r.nabiz){r.neden=T.length?T[T.length-1].code:'no_finger';return r}
  r.duzen=d.karar;const s=iyi[iyi.length-1];
  if(s&&s.rmssd>0&&iyi.length>=3&&d.karar==='duzenli'){r.degisken=s.rmssd;r.taban=s.taban}
- const n=[...T].reverse().find(x=>x.nefes&&x.nefes.rateBpm&&x.nefes.confidence>=.6);if(n&&d.karar==='duzenli')r.nefes=n.nefes.rateBpm;
+
  if(c&&c.iyi>=.6){r.dolasim=c.dolasim;r.kalip=Array.from(c.kalip,v=>+v.toFixed(3));const M=await modelAl();if(!M)r.yasYok='indirilemedi';else if(c.iyi>=.75&&d.karar!=='duzensiz'){const y=Dalga.yas(c,M);if(y!=null){r.damar=y;const k=oku('yas','');if(k){const b=M.bek.reduce((a,v)=>a*k+v,0);r.fark=(y-b)/M.bsap;r.yas=k}}}}
  return r;
 }
 const sakla=r=>{const K=kayitlar();const{kalip,...k}=r;K.push(k);yaz('kayit',K.slice(-60))};
-const satir=(ad,et,deg,...ac)=>ekle(el('div'),ekle(el('div','ust'),ekle(el('h3','',ad+' '),et&&el('span','et',et)),el('div','deg',deg)),...ac.filter(Boolean).map(x=>el('p','soft',x)));
+const satir=(ad,deg,...ac)=>ekle(el('div'),ekle(el('div','ust'),el('h3','',ad),el('div','deg',deg)),...ac.filter(Boolean).map(x=>el('p','soft',x)));
 function sekil(k){const s=['http://www.w3.org/2000/svg'],v=document.createElementNS(s[0],'svg');v.setAttribute('viewBox','0 0 320 130');v.setAttribute('class','sekil');v.setAttribute('role','img');v.setAttribute('aria-label','Ortalama nabız dalganız, iki atış yan yana');const p=document.createElementNS(s[0],'path');p.setAttribute('d',[...k,...k.slice(1)].map((y,i,a)=>(i?'L':'M')+(10+300*i/(a.length-1)).toFixed(1)+' '+(114-98*y).toFixed(1)).join(''));p.setAttribute('fill','none');p.setAttribute('stroke','var(--dalga)');p.setAttribute('stroke-width','3');p.setAttribute('stroke-linejoin','round');v.append(p);return v}
 function olmadi(r,tekrar){ekran(ana,ekle(el('div','in pg'),el('h2','','Ölçülemedi'),ekle(el('div','not'),el('p','',r.neden==='saturated'?'Görüntü çok parlaktı.':r.neden==='weak_pulse'?'Nabız çok zayıf geldi.':'Sinyal yeterince temiz değildi, bu yüzden rakam vermiyorum.'),el('p','','Elinizi ısıtın, masaya yaslayın ve parmağınızı daha hafif koyun. Başka bir parmağı da deneyebilirsiniz.')),btn('dolu','Yeniden ölç',tekrar)))}
 function sonuc(r){
- if(!r.nabiz)return olmadi(r,()=>olc(60,sonuc));
+ if(!r.nabiz)return olmadi(r,()=>olc(30,sonuc));
  const onceki=kayitlar().filter(k=>k.dolasim).slice(-10);sakla(r);
  const L=el('div','son'),yok='Çıkmadı';
- L.append(satir('Nabız',r.yaklasik?'kaba':'sağlam',(r.yaklasik?'yaklaşık ':'')+say(r.nabiz),'Dakikadaki atış. Dinlenirken çoğu yetişkinde 60-100 arasıdır, spor yapanlarda daha düşük olabilir.',r.nabiz>=120||r.nabiz<45?'Dinlenirken bu rakam sıra dışı. Tekrar ölçün, yine böyle çıkarsa bir sağlık çalışanına sorun.':''));
- L.append(satir('Nabız düzeni','kaba',{duzenli:'Düzenli',tek:'Birkaç atış farklı',duzensiz:'Düzensiz görünüyor'}[r.duzen]||yok,{duzenli:'Atışların arası birbirine yakın.',tek:'Birkaç atış erken ya da geç geldi. Parmağın kıpırdaması da bunu yapar.',duzensiz:'Atışların arası sürekli değişiyor. Parmağın kıpırdaması da bunu yapabilir. Kıpırdamadan iki kez daha ölçün, hep böyle çıkarsa doktora gösterin.'}[r.duzen]||'Karar verecek kadar temiz atış toplanmadı.'));
+ L.append(satir('Nabız',(r.yaklasik?'yaklaşık ':'')+say(r.nabiz),'Dakikadaki atış. Dinlenirken çoğu yetişkinde 60-100 arasıdır, spor yapanlarda daha düşük olabilir.'));
+ L.append(satir('Nabız düzeni',{duzenli:'Düzenli',tek:'Birkaç atış farklı',duzensiz:'Düzensiz görünüyor'}[r.duzen]||yok,{duzenli:'Atışların arası birbirine yakın.',tek:'Birkaç atış erken ya da geç geldi. Parmağın kıpırdaması da bunu yapar.',duzensiz:'Atışların arası sürekli değişiyor. Kıpırdamadan yeniden ölçün, hep böyle çıkarsa doktora gösterin.'}[r.duzen]||'Karar verecek kadar temiz atış toplanmadı.'));
  const alt=r.degisken&&r.taban&&r.degisken<r.taban*1.3;
- L.append(satir('Atışlar arası değişkenlik','kaba',r.degisken?(alt?say(Math.ceil(r.taban*1.3))+' ms altında':say(r.degisken)+' ms'):yok,r.degisken?(alt?'Telefon bundan küçük farkı ayıramıyor.':'Art arda atışların arasındaki ortalama fark. Kişiden kişiye çok değişir, yalnız kendi eski sonuçlarınızla karşılaştırın.'):'Bunun için temiz ve düzenli atış gerekiyor.'));
- L.append(satir('Nefes','deneysel',r.nefes?say(r.nefes)+' / dakika':yok,r.nefes?'Nabız dalgasındaki dalgalanmadan tahmin edildi. Dinlenirken çoğu yetişkinde 12-20 arasıdır.':'Nefesin izi dalgada yeterince belirgin değildi. Bu sık olur, tahmin yürütmüyorum.'));
+ L.append(satir('Atışlar arası değişkenlik',r.degisken?(alt?say(Math.ceil(r.taban*1.3))+' ms altında':say(r.degisken)+' ms'):yok,r.degisken?(alt?'Telefon bundan küçük farkı ayıramıyor.':'Art arda atışların arasındaki ortalama fark.'):'Bunun için temiz ve düzenli atış gerekiyor.'));
  const f=r.fark,on=r.damar&&Math.floor(r.damar/10)*10;
- L.append(satir('Damar yaşı','deneysel',r.damar?(f!=null?(f<-1?'Yaşıtlarınızdan genç':f>1?'Yaşıtlarınızdan yaşlı':'Yaşıtlarınız gibi'):r.damar.toFixed(0)[0]+'0 küsur yaşlar'):yok,r.damar?(f!=null?`Dalganızın şekli, ${r.yas} yaşındakilerinkiyle karşılaştırıldı.`:'Dalganızın şekli en çok bu yaşlara benziyor. Ana sayfada yaşınızı yazarsanız yaşıtlarınızla karşılaştırır.'):r.yasYok?'Karşılaştırma dosyası indirilemedi. İnternetinizi kontrol edin.':'Dalganın şekli karşılaştırmaya yetecek kadar temiz değildi.',r.damar?'Kaba bir tahmindir, gerçek yaştan ortalama 10 yıl şaşar. Aynı gün içinde bile değişebilir.':''));
+ L.append(satir('Damar yaşı',r.damar?(f!=null?(f<-1?'Yaşıtlarınızdan genç':f>1?'Yaşıtlarınızdan yaşlı':'Yaşıtlarınız gibi'):r.damar.toFixed(0)[0]+'0 küsur yaşlar'):yok,r.damar?(f!=null?`Dalganızın şekli, ${r.yas} yaşındakilerinkiyle karşılaştırıldı.`:'Dalganızın şekli en çok bu yaşlara benziyor. Ana sayfada yaşınızı yazarsanız yaşıtlarınızla karşılaştırır.'):r.yasYok?'Karşılaştırma dosyası indirilemedi. İnternetinizi kontrol edin.':'Dalganın şekli karşılaştırmaya yetecek kadar temiz değildi.'));
  let dk='İlk ölçümünüz bu. Sonrakiler bununla karşılaştırılacak.';if(onceki.length&&r.dolasim){const o=Dalga.orta(onceki.map(k=>k.dolasim)),q=r.dolasim/o;dk=`Önceki ölçümlerinizin ortası %${say(o,1)}. ${q>1.4?'Bu sefer daha güçlü.':q<.7?'Bu sefer daha zayıf.':'Bu sefer de benzer.'}`}
- L.append(satir('Dolaşım gücü','kaba',r.dolasim?'%'+say(r.dolasim,1):yok,r.dolasim?dk:'Dalga yeterince temiz değildi.',r.dolasim?'Her atışta parmağa gelen kanın ışıkta yaptığı değişim. Soğuk el ve sert bastırmak düşürür.':''));
- L.append(r.yaklasik?satir('Sinyal kalitesi','','Yeterli','Atışlar net seçildi ama araları düzensiz olduğu için bazı sonuçlar hesaplanamadı.'):satir('Sinyal kalitesi','',r.kalite>=.8?'İyi':r.kalite>=.5?'Orta':'Zayıf',r.kalite<.8?'Daha iyi sonuç için kıpırdamadan yeniden ölçün.':''));
- ekran(ana,ekle(el('div','in pg'),el('h2','','Sonuçlar'),el('p','soft',gun(r.t)),L,r.kalip&&ekle(el('section'),Object.assign(el('h2','','Nabız dalganız'),{style:'margin-top:24px'}),sekil(r.kalip),el('p','soft','Bütün atışlarınızın ortalaması. Yükselen yer kalbin kanı itmesi, inişteki tümsek kanın damarlardan geri yansımasıdır. Tümsek herkeste görünmez.')),ekle(el('div','tus'),btn('dolu','Yeniden ölç',()=>olc(60,sonuc)),btn('cizgi','Ana sayfa',ana))));
+ L.append(satir('Dolaşım gücü',r.dolasim?'%'+say(r.dolasim,1):yok,r.dolasim?dk:'Dalga yeterince temiz değildi.',r.dolasim?'Her atışta parmağa gelen kanın ışıkta yaptığı değişim. Soğuk el ve sert bastırmak düşürür.':''));
+ L.append(r.yaklasik?satir('Sinyal kalitesi','Yeterli','Atışlar net seçildi ama araları düzensiz olduğu için bazı sonuçlar hesaplanamadı.'):satir('Sinyal kalitesi',r.kalite>=.8?'İyi':r.kalite>=.5?'Orta':'Zayıf',r.kalite<.8?'Daha iyi sonuç için kıpırdamadan yeniden ölçün.':''));
+ ekran(ana,ekle(el('div','in pg'),el('h2','','Sonuçlar'),el('p','soft',gun(r.t)),L,r.kalip&&ekle(el('section'),Object.assign(el('h2','','Nabız dalganız'),{style:'margin-top:24px'}),sekil(r.kalip),el('p','soft','Bütün atışlarınızın ortalaması. Yükselen yer kalbin kanı itmesi, inişteki tümsek kanın damarlardan geri yansımasıdır. Tümsek herkeste görünmez.')),ekle(el('div','tus'),btn('dolu','Yeniden ölç',()=>olc(30,sonuc)),btn('cizgi','Ana sayfa',ana))));
 }
 function onceSonra(){
- const adim=o=>ekran(ana,ekle(el('div','in pg'),el('h2','','Şimdi değiştirin'),el('p','',`İlk ölçüm tamam: nabız ${say(o.nabiz)}.`),el('p','','Merdiven çıkın, biraz yürüyün ya da elinizi soğuk suya tutup kurulayın. Bitince aynı parmakla hemen ikinci ölçümü başlatın.'),el('p','soft','Sayfayı kapatmayın. Kalp hastalığınız varsa kendinizi zorlamayın.'),btn('dolu','İkinci ölçüm',()=>son(o))));
+ const adim=o=>ekran(ana,ekle(el('div','in pg'),el('h2','','Şimdi değiştirin'),el('p','',`İlk ölçüm tamam: nabız ${say(o.nabiz)}.`),el('p','','Merdiven çıkın, biraz yürüyün ya da elinizi soğuk suya tutup kurulayın. Bitince aynı parmakla hemen ikinci ölçümü başlatın.'),el('p','soft','Sayfayı kapatmayın.'),btn('dolu','İkinci ölçüm',()=>son(o))));
  const son=o=>olc(30,s=>s.nabiz?fark(o,s):olmadi(s,()=>son(o)),'İkinci ölçüm: sonra');
  const ilk=()=>olc(30,r=>r.nabiz?adim(r):olmadi(r,ilk),'İlk ölçüm: önce');
  const fark=(a,b)=>{const t=el('table'),g=el('tbody');t.append(ekle(el('thead'),ekle(el('tr'),...['','Önce','Sonra'].map(x=>{const e=el(x?'th':'td','',x);if(x)e.scope='col';return e}))),g);const s=(ad,x,y)=>{const h=el('th','',ad);h.scope='row';g.append(ekle(el('tr'),h,el('td','',x),el('td','',y)))};s('Nabız',say(a.nabiz),say(b.nabiz));s('Dolaşım gücü',a.dolasim?'%'+say(a.dolasim,1):'–',b.dolasim?'%'+say(b.dolasim,1):'–');
   const d=Math.round(b.nabiz)-Math.round(a.nabiz),q=a.dolasim&&b.dolasim?b.dolasim/a.dolasim:1;
-  ekran(ana,ekle(el('div','in pg'),el('h2','',Math.abs(d)<4?'Nabzınız pek değişmedi':d>0?`Nabzınız ${d} atış yükseldi`:`Nabzınız ${-d} atış düştü`),t,el('p','soft',(q>1.4?'Parmağınıza gelen dalga güçlendi. ':q<.7?'Parmağınıza gelen dalga zayıfladı. ':'')+'Parmağı farklı koymak da dolaşım rakamını değiştirir.'),a.kalip&&b.kalip&&ekle(el('section'),el('h2','','Dalga: önce'),sekil(a.kalip),el('h2','','Dalga: sonra'),sekil(b.kalip)),ekle(el('div','tus'),btn('dolu','Baştan yap',ilk),btn('cizgi','Ana sayfa',ana))))};
+  ekran(ana,ekle(el('div','in pg'),el('h2','',Math.abs(d)<4?'Nabzınız pek değişmedi':d>0?`Nabzınız ${d} atış yükseldi`:`Nabzınız ${-d} atış düştü`),t,el('p','soft',(q>1.4?'Parmağınıza gelen dalga güçlendi. ':q<.7?'Parmağınıza gelen dalga zayıfladı. ':'')),a.kalip&&b.kalip&&ekle(el('section'),el('h2','','Dalga: önce'),sekil(a.kalip),el('h2','','Dalga: sonra'),sekil(b.kalip)),ekle(el('div','tus'),btn('dolu','Baştan yap',ilk),btn('cizgi','Ana sayfa',ana))))};
  ilk();
 }
 ana();
