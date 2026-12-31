@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Telefon laboratuvarı</title>
+<meta name="description" content="Parmağınızı kameraya koyun: nabız, nabız düzeni, atış değişkenliği, nefes, damar yaşı ve dolaşım gücü.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Laboratuvar"><meta name="theme-color" content="#1b3a8f"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="simge.png"><link rel="icon" href="simge.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1020);--ink:light-dark(#121a33,#eef1fb);--soft:light-dark(#515b7a,#aeb8d8);--ana:#1b3a8f;--link:light-dark(#1b3a8f,#9db6ff);--pan:light-dark(#e9eefb,#18213d);--line:light-dark(#c9d3ee,#36426b);--dalga:light-dark(#c8102e,#ff6b7d)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word;min-height:100vh;display:flex;flex-direction:column}
+.in{width:100%;max-width:640px;margin:0 auto;padding:0 20px}
+.bar{background:var(--ana);color:#fff;padding:max(12px,env(safe-area-inset-top)) 0 12px}.bar .in{display:flex;gap:8px;align-items:center}.bar .sp{flex:1}.bar button{color:#fff;padding:6px 12px}.bar .az{border-color:#ffffffa0}
+.head{background:var(--ana);color:#fff;padding:8px 0 26px}.head p{margin:8px 0 0}
+h1{font-size:2.1rem;line-height:1.08;margin:0;font-weight:800;text-wrap:balance}h2{font-size:1.3rem;line-height:1.25;margin:0 0 8px}h3{font-size:1.05rem;margin:0}p{margin:0 0 8px}
+main{flex:1;padding-bottom:28px}.pg{padding-top:24px}section{margin-bottom:28px}
+button{min-height:48px;padding:8px 18px;font:600 1.0625rem/1.25 "Schibsted Grotesk",system-ui,sans-serif;border-radius:8px;border:2px solid transparent;cursor:pointer;color:inherit;background:none}
+:focus-visible{outline:3px solid light-dark(#121a33,#fff);outline-offset:2px}.bar :focus-visible{outline-color:#fff}
+.dolu{background:var(--ana);color:#fff;border-color:light-dark(#1b3a8f,#9db6ff);width:100%;min-height:60px;font-size:1.2rem}.cizgi{color:var(--link);border-color:var(--line);width:100%}
+.tus{display:grid;gap:10px}small{display:block;font-weight:400;font-size:.9rem}.soft{color:var(--soft);font-size:.95rem}
+label{display:block;font-weight:600;margin-bottom:6px}input{width:110px;min-height:48px;font:inherit;font-size:1.1rem;padding:0 12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+ol{margin:0;padding-left:24px}li{margin-bottom:6px}li::marker{font-variant-numeric:proportional-nums}a{color:var(--link)}
+.olc{text-align:center}.olc video{width:92px;height:92px;border-radius:50%;object-fit:cover;background:#000;border:3px solid var(--line);display:block;margin:0 auto 10px}
+.buyuk{font-size:4.6rem;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.buyuk+span{color:var(--soft)}
+canvas{width:100%;height:150px;display:block;margin:14px 0;background:var(--pan);border-radius:10px}
+.yol{height:10px;border-radius:5px;background:var(--pan);overflow:hidden;margin:10px 0}.yol i{display:block;height:100%;width:0;background:var(--ana);transition:width .4s linear}
+.de{font-weight:600;min-height:3.1em;font-size:1.1rem}
+.son{border-top:1px solid var(--line)}.son>div{padding:14px 0;border-bottom:1px solid var(--line)}
+.ust{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;align-items:baseline}.deg{font-size:1.5rem;font-weight:800;line-height:1.2}.son p{margin:4px 0 0}
+.et{display:inline-block;font-size:.85rem;font-weight:600;padding:1px 9px;border-radius:5px;background:var(--pan);color:var(--ink);margin-left:6px;vertical-align:2px}
+.not{background:var(--pan);border-radius:10px;padding:14px 16px;margin-bottom:16px}.not p:last-child{margin:0}
+.sekil{width:100%;height:auto;display:block;background:var(--pan);border-radius:10px;margin:8px 0}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 6px 10px 0;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--soft);font-size:.9rem}tbody th{font-weight:600}.kay{overflow-x:auto}
+footer{background:var(--pan);padding:16px 0 max(22px,env(safe-area-inset-bottom));font-size:.9rem}summary{cursor:pointer;min-height:44px;font-weight:600;display:list-item;padding-top:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="bar"><div class="in"><button id="geri" hidden>‹ Geri</button><span class="sp"></span><button class="az" id="az" aria-label="Yazıyı küçült">A</button><button class="az" id="cok" aria-label="Yazıyı büyüt">A+</button></div></div>
+<main id="main"></main>
+<footer><div class="in"><strong>Merak için yapıldı, hastalık teşhisi koymaz.</strong> Sonuca bakıp ilaç bırakmayın, dozunu değiştirmeyin. Göğüs ağrısı, bayılma ya da nefes darlığında 112.
+<details><summary>Bu sayfa hakkında</summary><p>Görüntü telefondan çıkmaz ve kaydedilmez. Yalnız sonuç rakamları bu telefonun tarayıcısında durur, isterseniz silersiniz.</p><p>Nabız, atış değişkenliği ve nefes: <a href="https://github.com/sontakey/ppg-js">ppg-js</a> (MIT). Damar yaşı, telefon kamerasıyla alınmış yaklaşık 9.500 kayıttan öğrenildi: Jokić ve ark., 2026, <a href="https://doi.org/10.3390/electronics15050988">Electronics 15(5), 988</a>. Bu veri yalnız araştırma içindir, ticari kullanılamaz.</p></details></div></footer>
+<script src="ppg.js"></script><script src="dalga.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),main=$('main');
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(c,x,f,k)=>{const b=el('button',c,x);b.type='button';if(k)b.append(el('small','',k));b.onclick=f;return b};
+const ekle=(e,...k)=>{e.append(...k.filter(Boolean));return e};
+const oku=(k,y)=>{try{return JSON.parse(localStorage.getItem('lab-'+k))??y}catch{return y}},yaz=(k,v)=>{try{localStorage.setItem('lab-'+k,JSON.stringify(v))}catch{}};
+const say=(v,b=0)=>v.toLocaleString('tr-TR',{maximumFractionDigits:b,minimumFractionDigits:b}),gun=t=>new Date(t).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+let boy=oku('boy',100);const boyu=()=>{document.documentElement.style.fontSize=boy+'%';yaz('boy',boy)};if(boy!==100)boyu();$('az').onclick=()=>{boy=Math.max(90,boy-15);boyu()};$('cok').onclick=()=>{boy=Math.min(160,boy+15);boyu()};
+let model=null;const modelAl=()=>model??=fetch('damar.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{model=null;return null});
+let durdur=null;
+const ekran=(geri,...k)=>{durdur?.();durdur=null;main.replaceChildren(...k.filter(Boolean));$('geri').hidden=!geri;$('geri').onclick=geri||null;scrollTo(0,0);const h=main.querySelector('h1,h2');if(h&&geri){h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true})}};
+const kayitlar=()=>oku('kayit',[]);
+
+function ana(){
+ const h=ekle(el('div','head'),ekle(el('div','in'),el('h1','','Telefon laboratuvarı'),el('p','','Parmağınızı kameraya koyun, bir dakikada altı sonuç alın.')));
+ const g=el('div','in pg'),K=kayitlar(),yas=oku('yas','');
+ const i=el('input');i.type='text';i.inputMode='numeric';i.maxLength=2;i.id='yas';i.value=yas;i.autocomplete='off';i.oninput=()=>{const v=parseInt(i.value,10);yaz('yas',v>=15&&v<=95?v:'')};
+ const l=el('label','','Yaşınız (damar yaşını karşılaştırmak için, boş kalabilir)');l.htmlFor='yas';
+ const nas=ekle(el('section'),el('h2','','Nasıl ölçülür'),ekle(el('ol'),el('li','','Oturun, 2-3 dakika dinlenin, elinizi masaya yaslayın.'),el('li','','Parmak ucunuzu arka kameraya ve yanındaki fenere birlikte koyun. Yuvarlak pencere tamamen kırmızı olmalı.'),el('li','','Hafif dokunun, bastırmayın. Ölçüm bitene kadar kıpırdamayın ve konuşmayın.')),el('p','soft','Fener parmağı ısıtabilir. Rahatsız ederse hemen çekin.'));
+ ekle(g,ekle(el('section','tus'),btn('dolu','Ölçüme başla',()=>olc(60,r=>sonuc(r)),'Yaklaşık 70 saniye'),btn('cizgi','Önce ve sonra ölç',onceSonra,'Merdiven çıkınca ya da eliniz üşüyünce ne değişiyor')),nas,ekle(el('section'),l,i));
+ if(K.length){const s=ekle(el('section'),el('h2','','Önceki ölçümler')),t=el('table'),b=el('tbody');t.append(ekle(el('thead'),ekle(el('tr'),...['Tarih','Nabız','Dolaşım'].map(x=>{const e=el('th','',x);e.scope='col';return e}))),b);
+  for(const k of K.slice(-8).reverse()){const a=el('th','',gun(k.t));a.scope='row';b.append(ekle(el('tr'),a,el('td','',k.nabiz?say(k.nabiz):'–'),el('td','',k.dolasim?'%'+say(k.dolasim,1):'–')))}
+  const sil=btn('cizgi','Kayıtları sil',()=>{if(sil.dataset.e){yaz('kayit',[]);ana()}else{sil.dataset.e=1;sil.textContent='Hepsi silinecek. Silmek için bir daha basın'}});sil.style.marginTop='12px';s.append(ekle(el('div','kay'),t),sil);g.append(s)}
+ ekran(null,h,g);
+}
+
+const DE={no_finger:'Parmağınızı kameraya ve fenere koyun.',settling:'Güzel, öyle kalın. Ayarlanıyor…',saturated:'Görüntü çok parlak. Parmağınızı biraz kaydırın.',motion:'Kıpırdamayın.',weak_pulse:'Nabız zayıf geliyor. Daha hafif dokunun, eliniz soğuksa ısıtın.',irregular:'Atışlar düzenli gelmiyor. Kıpırdamadan bekleyin.',collecting:'Atışlar toplanıyor, öyle kalın.',morphology:'Dalga bozuk geliyor. Hafif dokunun ve kıpırdamayın.',double_count:'Sinyal karışık, öyle kalın.',missed_beats:'Bazı atışlar kaçıyor. Parmağınızı biraz kaydırın.',fft_disagree:'Sinyal karışık, öyle kalın.'};
+const HATA={permission_denied:'Kamera izni verilmedi. Safari’de adres çubuğundaki simgeden bu sayfaya kamera izni verin.',camera_busy:'Kamerayı başka bir uygulama kullanıyor. Onu kapatıp yeniden deneyin.',no_camera:'Kamera bulunamadı.',insecure_context:'Bu sayfa güvenli bağlantıda açılmalı.',unsupported:'Bu tarayıcı kamerayı açamıyor. Sayfayı doğrudan Safari’de açın.'};
+function olc(sure,bitti,baslik){
+ const v=el('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');
+ const hz=el('div','buyuk','––'),cv=el('canvas'),yol=el('div','yol'),i=el('i'),de=el('p','de','Kamera açılıyor…'),kal=el('p','soft',''),fen=el('p','not');yol.append(i);de.setAttribute('role','status');fen.hidden=true;cv.setAttribute('aria-hidden','true');
+ ekran(ana,ekle(el('div','in pg olc'),el('h2','',baslik||'Ölçüm'),v,de,hz,el('span','','atış / dakika'),cv,yol,kal,fen,btn('cizgi','Vazgeç',ana)));
+ modelAl();const ppg=new PPG.PPG({video:v,motion:false,debug:{sampleCap:36000}});
+ let rk=null,bas=null,W=[],son=0,ci=0,kap=false,g=0;const topl=[];
+ const temiz=()=>{if(kap)return;kap=true;cancelAnimationFrame(ci);clearInterval(sy);clearTimeout(g);document.removeEventListener('visibilitychange',giz);try{ppg.destroy()}catch{}v.srcObject?.getTracks?.().forEach(t=>t.stop())};
+ const giz=()=>{if(document.hidden){ana();}};document.addEventListener('visibilitychange',giz);durdur=temiz;
+ const bitir=()=>{const L=ppg.exportDebugLog(),oz=ppg.getSessionSummary(),b=bas;temiz();durdur=null;hesapla(L.samples,b,topl,oz).then(bitti)};
+ ppg.addEventListener('ready',e=>{if(!e.detail.torchSupported||/fail|unsup|off/i.test(e.detail.torchState||'')){fen.hidden=false;fen.textContent='Fener yanmadıysa parmağınızı parlak bir lambaya doğru tutun. Fenersiz sonuç daha zayıf olur.'}});
+ ppg.addEventListener('state',e=>{const s=e.detail.state;if(s==='MEASURING'){bas=e.detail.time;son=performance.now();topl.length=0;W=[]}else{bas=null;hz.textContent='––';i.style.width='0';kal.textContent='';de.textContent=s==='SETTLING'?DE.settling:DE.no_finger}});
+ ppg.addEventListener('metrics',e=>{const m=e.detail;if(bas==null)return;topl.push({good:m.quality.good,code:m.quality.code,hr:m.heartRate,rmssd:m.rmssd,taban:m.rmssdFloorMs,nefes:m.respiration});if(m.quality.good){hz.textContent=say(m.heartRate);de.textContent='Ölçülüyor, böyle kalın.'}else{hz.textContent='––';de.textContent=DE[m.quality.code]||'Öyle kalın.'}});
+ ppg.addEventListener('waveform',e=>{W.push([e.detail.time,e.detail.value]);while(W.length&&W[0][0]<e.detail.time-6)W.shift()});
+ ppg.addEventListener('error',e=>{if(!kap)hata(e.detail.error)});
+ const hata=x=>{temiz();durdur=null;ekran(ana,ekle(el('div','in pg'),el('h2','','Kamera açılamadı'),el('p','',HATA[x?.code]||HATA[{NotAllowedError:'permission_denied',NotReadableError:'camera_busy',NotFoundError:'no_camera'}[x?.name||x?.cause?.name]]||'Kamera açılırken bir sorun çıktı. Sayfayı yenileyip yeniden deneyin.'),btn('dolu','Yeniden dene',()=>olc(sure,bitti,baslik))))};
+ const sy=setInterval(()=>{if(bas==null)return;const g=(performance.now()-son)/1000;i.style.width=Math.min(100,g/sure*100)+'%';kal.textContent=Math.max(0,Math.ceil(sure-g))+' saniye kaldı';if(g>=sure)bitir()},400);
+ const ciz=()=>{ci=requestAnimationFrame(ciz);const o=devicePixelRatio||1,w=cv.clientWidth*o,h=cv.clientHeight*o;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const c=cv.getContext('2d');c.clearRect(0,0,w,h);if(W.length<5||bas==null)return;let a=Infinity,b=-Infinity;for(const p of W){a=Math.min(a,p[1]);b=Math.max(b,p[1])}if(!(b>a))return;const s=W[W.length-1][0];c.beginPath();W.forEach((p,k)=>{const x=w-(s-p[0])/6*w,y=h*.88-(p[1]-a)/(b-a)*h*.76;k?c.lineTo(x,y):c.moveTo(x,y)});c.lineWidth=3*o;c.lineJoin='round';c.strokeStyle=rk??=renk();c.stroke()};
+ const renk=()=>{const e=el('i');e.style.color='var(--dalga)';yol.append(e);const r=getComputedStyle(e).color;e.remove();return r};ciz();
+ ppg.start().then(()=>{if(!kap&&bas==null&&ppg.state==='NO_FINGER')de.textContent=DE.no_finger}).catch(x=>{if(!kap)hata(x)});
+}
+
+async function hesapla(S,bas,T,oz){
+ const r={t:Date.now()},t0=S.length?S[0].t:0,B=t0+(bas||0)*1000+1000,q=S.filter(s=>s.t>=B);let c=null;
+ if(q.length>600)for(const k of['r','g']){if(Dalga.orta(q.map(s=>s[k]))<20)continue;let x=null;try{x=Dalga.coz(q.map(s=>s.t),q.map(s=>s[k]))}catch{}if(x&&(!c||x.iyi*x.guc>c.iyi*c.guc*1.25))c=x}
+ const iyi=T.filter(x=>x.good),hr=iyi.length?Dalga.orta(iyi.map(x=>x.hr)):0,d=c?Dalga.duzen(c):{karar:null};
+ r.kalite=T.length?iyi.length/T.length:0;
+ if(c&&d.karar==='duzensiz'){r.nabiz=c.nabiz;r.yaklasik=true}else if(iyi.length>=2&&(!c||Math.abs(hr-c.nabiz)<=Math.max(6,hr*.08)))r.nabiz=hr;
+ if(!r.nabiz){r.neden=T.length?T[T.length-1].code:'no_finger';return r}
+ r.duzen=d.karar;const s=iyi[iyi.length-1];
+ if(s&&s.rmssd>0&&iyi.length>=3&&d.karar==='duzenli'){r.degisken=s.rmssd;r.taban=s.taban}
+ const n=[...T].reverse().find(x=>x.nefes&&x.nefes.rateBpm&&x.nefes.confidence>=.6);if(n&&d.karar==='duzenli')r.nefes=n.nefes.rateBpm;
+ if(c&&c.iyi>=.6){r.dolasim=c.dolasim;r.kalip=Array.from(c.kalip,v=>+v.toFixed(3));const M=await modelAl();if(!M)r.yasYok='indirilemedi';else if(c.iyi>=.75&&d.karar!=='duzensiz'){const y=Dalga.yas(c,M);if(y!=null){r.damar=y;const k=oku('yas','');if(k){const b=M.bek.reduce((a,v)=>a*k+v,0);r.fark=(y-b)/M.bsap;r.yas=k}}}}
+ return r;
+}
+const sakla=r=>{const K=kayitlar();const{kalip,...k}=r;K.push(k);yaz('kayit',K.slice(-60))};
+const satir=(ad,et,deg,...ac)=>ekle(el('div'),ekle(el('div','ust'),ekle(el('h3','',ad+' '),et&&el('span','et',et)),el('div','deg',deg)),...ac.filter(Boolean).map(x=>el('p','soft',x)));
+function sekil(k){const s=['http://www.w3.org/2000/svg'],v=document.createElementNS(s[0],'svg');v.setAttribute('viewBox','0 0 320 130');v.setAttribute('class','sekil');v.setAttribute('role','img');v.setAttribute('aria-label','Ortalama nabız dalganız, iki atış yan yana');const p=document.createElementNS(s[0],'path');p.setAttribute('d',[...k,...k.slice(1)].map((y,i,a)=>(i?'L':'M')+(10+300*i/(a.length-1)).toFixed(1)+' '+(114-98*y).toFixed(1)).join(''));p.setAttribute('fill','none');p.setAttribute('stroke','var(--dalga)');p.setAttribute('stroke-width','3');p.setAttribute('stroke-linejoin','round');v.append(p);return v}
+function olmadi(r,tekrar){ekran(ana,ekle(el('div','in pg'),el('h2','','Ölçülemedi'),ekle(el('div','not'),el('p','',r.neden==='saturated'?'Görüntü çok parlaktı.':r.neden==='weak_pulse'?'Nabız çok zayıf geldi.':'Sinyal yeterince temiz değildi, bu yüzden rakam vermiyorum.'),el('p','','Elinizi ısıtın, masaya yaslayın ve parmağınızı daha hafif koyun. Başka bir parmağı da deneyebilirsiniz.')),btn('dolu','Yeniden ölç',tekrar)))}
+function sonuc(r){
+ if(!r.nabiz)return olmadi(r,()=>olc(60,sonuc));
+ const onceki=kayitlar().filter(k=>k.dolasim).slice(-10);sakla(r);
+ const L=el('div','son'),yok='Çıkmadı';
+ L.append(satir('Nabız',r.yaklasik?'kaba':'sağlam',(r.yaklasik?'yaklaşık ':'')+say(r.nabiz),'Dakikadaki atış. Dinlenirken çoğu yetişkinde 60-100 arasıdır, spor yapanlarda daha düşük olabilir.',r.nabiz>=120||r.nabiz<45?'Dinlenirken bu rakam sıra dışı. Tekrar ölçün, yine böyle çıkarsa bir sağlık çalışanına sorun.':''));
+ L.append(satir('Nabız düzeni','kaba',{duzenli:'Düzenli',tek:'Birkaç atış farklı',duzensiz:'Düzensiz görünüyor'}[r.duzen]||yok,{duzenli:'Atışların arası birbirine yakın.',tek:'Birkaç atış erken ya da geç geldi. Parmağın kıpırdaması da bunu yapar.',duzensiz:'Atışların arası sürekli değişiyor. Parmağın kıpırdaması da bunu yapabilir. Kıpırdamadan iki kez daha ölçün, hep böyle çıkarsa doktora gösterin.'}[r.duzen]||'Karar verecek kadar temiz atış toplanmadı.'));
+ const alt=r.degisken&&r.taban&&r.degisken<r.taban*1.3;
+ L.append(satir('Atışlar arası değişkenlik','kaba',r.degisken?(alt?say(Math.ceil(r.taban*1.3))+' ms altında':say(r.degisken)+' ms'):yok,r.degisken?(alt?'Telefon bundan küçük farkı ayıramıyor.':'Art arda atışların arasındaki ortalama fark. Kişiden kişiye çok değişir, yalnız kendi eski sonuçlarınızla karşılaştırın.'):'Bunun için temiz ve düzenli atış gerekiyor.'));
+ L.append(satir('Nefes','deneysel',r.nefes?say(r.nefes)+' / dakika':yok,r.nefes?'Nabız dalgasındaki dalgalanmadan tahmin edildi. Dinlenirken çoğu yetişkinde 12-20 arasıdır.':'Nefesin izi dalgada yeterince belirgin değildi. Bu sık olur, tahmin yürütmüyorum.'));
+ const f=r.fark,on=r.damar&&Math.floor(r.damar/10)*10;
+ L.append(satir('Damar yaşı','deneysel',r.damar?(f!=null?(f<-1?'Yaşıtlarınızdan genç':f>1?'Yaşıtlarınızdan yaşlı':'Yaşıtlarınız gibi'):r.damar.toFixed(0)[0]+'0 küsur yaşlar'):yok,r.damar?(f!=null?`Dalganızın şekli, ${r.yas} yaşındakilerinkiyle karşılaştırıldı.`:'Dalganızın şekli en çok bu yaşlara benziyor. Ana sayfada yaşınızı yazarsanız yaşıtlarınızla karşılaştırır.'):r.yasYok?'Karşılaştırma dosyası indirilemedi. İnternetinizi kontrol edin.':'Dalganın şekli karşılaştırmaya yetecek kadar temiz değildi.',r.damar?'Kaba bir tahmindir, gerçek yaştan ortalama 10 yıl şaşar. Aynı gün içinde bile değişebilir.':''));
+ let dk='İlk ölçümünüz bu. Sonrakiler bununla karşılaştırılacak.';if(onceki.length&&r.dolasim){const o=Dalga.orta(onceki.map(k=>k.dolasim)),q=r.dolasim/o;dk=`Önceki ölçümlerinizin ortası %${say(o,1)}. ${q>1.4?'Bu sefer daha güçlü.':q<.7?'Bu sefer daha zayıf.':'Bu sefer de benzer.'}`}
+ L.append(satir('Dolaşım gücü','kaba',r.dolasim?'%'+say(r.dolasim,1):yok,r.dolasim?dk:'Dalga yeterince temiz değildi.',r.dolasim?'Her atışta parmağa gelen kanın ışıkta yaptığı değişim. Soğuk el ve sert bastırmak düşürür.':''));
+ L.append(r.yaklasik?satir('Sinyal kalitesi','','Yeterli','Atışlar net seçildi ama araları düzensiz olduğu için bazı sonuçlar hesaplanamadı.'):satir('Sinyal kalitesi','',r.kalite>=.8?'İyi':r.kalite>=.5?'Orta':'Zayıf',r.kalite<.8?'Daha iyi sonuç için kıpırdamadan yeniden ölçün.':''));
+ ekran(ana,ekle(el('div','in pg'),el('h2','','Sonuçlar'),el('p','soft',gun(r.t)),L,r.kalip&&ekle(el('section'),Object.assign(el('h2','','Nabız dalganız'),{style:'margin-top:24px'}),sekil(r.kalip),el('p','soft','Bütün atışlarınızın ortalaması. Yükselen yer kalbin kanı itmesi, inişteki tümsek kanın damarlardan geri yansımasıdır. Tümsek herkeste görünmez.')),ekle(el('div','tus'),btn('dolu','Yeniden ölç',()=>olc(60,sonuc)),btn('cizgi','Ana sayfa',ana))));
+}
+function onceSonra(){
+ const adim=o=>ekran(ana,ekle(el('div','in pg'),el('h2','','Şimdi değiştirin'),el('p','',`İlk ölçüm tamam: nabız ${say(o.nabiz)}.`),el('p','','Merdiven çıkın, biraz yürüyün ya da elinizi soğuk suya tutup kurulayın. Bitince aynı parmakla hemen ikinci ölçümü başlatın.'),el('p','soft','Sayfayı kapatmayın. Kalp hastalığınız varsa kendinizi zorlamayın.'),btn('dolu','İkinci ölçüm',()=>son(o))));
+ const son=o=>olc(30,s=>s.nabiz?fark(o,s):olmadi(s,()=>son(o)),'İkinci ölçüm: sonra');
+ const ilk=()=>olc(30,r=>r.nabiz?adim(r):olmadi(r,ilk),'İlk ölçüm: önce');
+ const fark=(a,b)=>{const t=el('table'),g=el('tbody');t.append(ekle(el('thead'),ekle(el('tr'),...['','Önce','Sonra'].map(x=>{const e=el(x?'th':'td','',x);if(x)e.scope='col';return e}))),g);const s=(ad,x,y)=>{const h=el('th','',ad);h.scope='row';g.append(ekle(el('tr'),h,el('td','',x),el('td','',y)))};s('Nabız',say(a.nabiz),say(b.nabiz));s('Dolaşım gücü',a.dolasim?'%'+say(a.dolasim,1):'–',b.dolasim?'%'+say(b.dolasim,1):'–');
+  const d=Math.round(b.nabiz)-Math.round(a.nabiz),q=a.dolasim&&b.dolasim?b.dolasim/a.dolasim:1;
+  ekran(ana,ekle(el('div','in pg'),el('h2','',Math.abs(d)<4?'Nabzınız pek değişmedi':d>0?`Nabzınız ${d} atış yükseldi`:`Nabzınız ${-d} atış düştü`),t,el('p','soft',(q>1.4?'Parmağınıza gelen dalga güçlendi. ':q<.7?'Parmağınıza gelen dalga zayıfladı. ':'')+'Parmağı farklı koymak da dolaşım rakamını değiştirir.'),a.kalip&&b.kalip&&ekle(el('section'),el('h2','','Dalga: önce'),sekil(a.kalip),el('h2','','Dalga: sonra'),sekil(b.kalip)),ekle(el('div','tus'),btn('dolu','Baştan yap',ilk),btn('cizgi','Ana sayfa',ana))))};
+ ilk();
+}
+ana();
+}
+</script></body></html>
