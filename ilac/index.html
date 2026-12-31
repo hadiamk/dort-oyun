@@ -32,8 +32,10 @@ label{display:block;font-weight:600;margin-bottom:6px}
 input[type=text]{flex:1 1 170px;min-height:52px;font:inherit;font-size:1.1rem;padding:0 14px;border:2px solid var(--line);border-radius:8px;background:light-dark(#fff,#160a0b);color:var(--ink)}
 .hits{display:grid;gap:6px;margin-top:8px}.hits button{text-align:left;background:light-dark(#fff,#2a1416);color:var(--ink);border-color:var(--line)}
 small{display:block;font-weight:400;color:var(--soft);font-size:.9rem}
+.hits .not{margin:6px 0;font-weight:600}
 .cam{display:block;width:100%;background:var(--pink);border-radius:16px;padding:26px 16px;margin-top:20px;font-size:1.4rem;font-weight:800}.cam svg{display:block;margin:0 auto 10px}
 .gal{display:block;margin:8px auto 0;color:var(--link)}
+.kam{position:fixed;inset:0;z-index:9;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}.kam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.kam>:not(video){position:relative}.kam{overflow:hidden}.kam p,.kam button{font-size:min(1.0625rem,22px)}.kam .cer{width:min(62vw,300px,32vh);aspect-ratio:1;margin:auto;border:4px solid #fff;border-radius:18px;box-shadow:0 0 0 200vmax #0007;flex:none}.kam .row{justify-content:center;z-index:1}.kam p{z-index:1;margin:0 auto;text-align:center;font-weight:600;background:#000b;padding:8px 14px;border-radius:8px}.koyu{background:#1b1112;color:#fff;border-color:#ffffffa0}
 .stat{background:var(--pink);border-radius:8px;padding:16px;margin-top:14px}.stat img{width:110px;max-height:150px;object-fit:cover;border-radius:6px;display:block;margin-bottom:10px}
 main{flex:1}
 .pg{padding-block:24px 6px}
@@ -117,17 +119,42 @@ function find(q){
  return out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>D[x[1]]);
 }
 
-let zx;const lib=()=>zx??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='zxing.min.js';s.onload=()=>ok(window.ZXing);s.onerror=()=>{zx=null;no()};document.head.append(s)});
-async function code(file){
- const Z=await lib(),b=await createImageBitmap(file),r=new Z.MultiFormatReader();
- r.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.DATA_MATRIX,Z.BarcodeFormat.EAN_13]],[Z.DecodeHintType.TRY_HARDER,true]]));
- for(const [f,max] of [[1,1000],[1,1800],[.5,900],[1,600]]){
-  const w=b.width*f,h=b.height*f,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=w*s;c.height=h*s;
-  c.getContext('2d').drawImage(b,(b.width-w)/2,(b.height-h)/2,w,h,0,0,c.width,c.height);
-  try{return r.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()}catch{}
-  await new Promise(x=>setTimeout(x));
+// Karekod ve barkod okuyucu (zxing-wasm)
+const js=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('indirilemedi'))};document.head.append(e)});
+let zx;const lib=()=>zx??=js('oku/karekod.js').then(()=>ZXingWASM.prepareZXingModule({overrides:{locateFile:(p,o)=>p.endsWith('.wasm')?'oku/zxing_reader.wasm':o+p},fireImmediately:true})).then(()=>ZXingWASM).catch(e=>{zx=null;throw e});
+async function code(src,hizli){
+ const Z=await lib(),l=await Z.readBarcodes(src,{formats:['DataMatrix','EAN13'],tryHarder:!hizli,tryRotate:true,tryInvert:!hizli,tryDownscale:true,maxNumberOfSymbols:4,textMode:'Plain'}),t=l.filter(x=>x.isValid!==false).map(x=>x.text);
+ // Aynı karede birkaç kod varsa ilaca ait olanı seç
+ return t.find(x=>byBar.has(gs1(x).bar))||t.find(x=>/^869/.test(gs1(x).bar||''))||'';
+}
+// Kutudaki yazıyı okuma (tesseract.js), telefonda çalışır
+let ocr;const yazici=()=>ocr??=js('oku/tesseract.min.js').then(()=>Tesseract.createWorker('tur',1,{workerPath:new URL('oku/worker.min.js',location.href).href,corePath:new URL('oku',location.href).href,langPath:new URL('oku',location.href).href,workerBlobURL:false,gzip:true})).then(async w=>{await w.setParameters({tessedit_pageseg_mode:'11'});return w}).catch(e=>{ocr=null;throw e});
+const GENEL_SOZ=new Set('tablet tableti film kapli kapsul kapsulu surup krem merhem jel losyon damla damlasi sprey ampul flakon enjeksiyonluk cozelti suspansiyon icin iceren icerir etkin madde maddesi kutu adet ilac ilaci oral agizdan sodyum potasyum kalsiyum klorur hidroklorur fosfat sulfat sitrat eczane recete ile satilir saklayiniz oda sicakliginda cocuklarin kullanma talimati sanayi ticaret turkiye istanbul her bir yardimci deva bayer sanovel pfizer novartis santa farma abdi ibrahim nobel bilim koçak atabay mustafa nevzat world medicine sicakligi altindaki altinda ruhsat sahibi uretim yeri cigneme efervesan mide forte plus gunde yetiskin cocuk doz gram'.split(' '));
+let sozluk=null;
+const sozKur=()=>{if(sozluk)return sozluk;const m=new Map(),e=new Map(),ek=(M,k,i)=>{(M.get(k)||M.set(k,[]).get(k)).push(i)};
+ keys.forEach(([n,g],i)=>{const w=n.split(' ')[0].replace(/[^a-z0-9]/g,'');if(w.length>3&&!/^\d/.test(w)&&!GENEL_SOZ.has(w))ek(m,w,i);const x=g.split(/[ ,.]+/).filter(z=>z.length>5&&!GENEL_SOZ.has(z)&&!TUZ.has(z))[0];if(x)ek(e,x,i)});return sozluk=[m,e]};
+// Harf farkı sayısı (en çok k)
+function fark(a,b,k){if(Math.abs(a.length-b.length)>k)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];let en=i;for(let j=1;j<=b.length;j++){q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));en=Math.min(en,q[j])}if(en>k)return 9;p=q}return p[b.length]}
+const benzer=(M,w)=>{if(M.has(w))return[[w,1]];const k=w.length>8?2:w.length>5?1:0,o=[];if(k)for(const b of M.keys())if(b.length>5||w.length===b.length&&b.length>4){const f=fark(w,b,k);if(f<=k)o.push([b,1-f*.22])}return o};
+const sagla=b=>/^\d{13}$/.test(b)&&[...b].reduce((t,c,i)=>t+c*(i%2?3:1),0)%10===0;
+// Okunan yazıdan aday ilaçlar. kesin: kutudaki barkod numarası okunmuş
+function adaylar(t){
+ for(const m of t.replace(/[Oo](?=\d{3})/g,'0').matchAll(/(?=(869\d{10}))/g))if(sagla(m[1])&&byBar.has(m[1]))return{kesin:byBar.get(m[1])};
+ const [M,E]=sozKur(),n=norm(t),w=[...new Set(n.split(/[ .,%]+/).map(x=>x.replace(/[^a-z0-9]/g,'')).filter(x=>x.length>3&&!/^\d/.test(x)&&!GENEL_SOZ.has(x)))].slice(0,80),num=new Set((n.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>x.replace(',','.'))),P=new Map(),ek=(i,p,k)=>{const o=P.get(i)||{p:0};if(!(o[k]>=p)){o.p+=p-(o[k]||0);o[k]=p}P.set(i,o)};
+ for(const x of w){for(const [b,p]of benzer(M,x))for(const i of M.get(b))ek(i,p*(b.length>5?6:4),'ad');for(const [b,p]of benzer(E,x))for(const i of E.get(b))ek(i,p*3,'madde')}
+ for(const [i,o]of P){const a=(keys[i][0].match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>x.replace(',','.'));if(a[0]&&num.has(a[0]))o.p+=1.5;if(a.slice(1).some(x=>x.length>1&&num.has(x)))o.p+=.4}
+ const l=[...P].sort((a,b)=>b[1].p-a[1].p||a[0]-b[0]),en=l[0]?.[1];
+ return{list:l.filter(x=>x[1].p>=en.p-2.6).slice(0,40).map(x=>D[x[0]]),ad:!!en?.ad&&en.p>=5.4,isim:!!en?.ad};
+}
+const cevir=(b,max,der,kont)=>{const s=Math.min(1,max/Math.max(b.width,b.height)),w=Math.round(b.width*s),h=Math.round(b.height*s),c=document.createElement('canvas'),r=der*Math.PI/180,S=Math.abs(Math.sin(r)),C=Math.abs(Math.cos(r));c.width=Math.round(w*C+h*S);c.height=Math.round(w*S+h*C);const x=c.getContext('2d');x.fillStyle='#999';x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(r);x.drawImage(b,-w/2,-h/2,w,h);
+ if(kont){const I=x.getImageData(0,0,c.width,c.height),a=I.data;for(let i=0;i<a.length;i+=4)a[i]=a[i+1]=a[i+2]=(a[i]*.3+a[i+1]*.59+a[i+2]*.11-128)*1.6+128;x.putImageData(I,0,0)}return c};
+async function yaziOku(f,sur){
+ const w=await yazici(),b=await createImageBitmap(f);let hep='',son={list:[]};
+ // Büyük marka yazısı küçük boyda, küçük yazı büyük boyda okunur; yan duran kutu için çevrilir
+ for(const [m,d,k]of[[1000,0,1],[1900,0,0],[600,0,1],[1400,-14,1],[1400,14,1],[1200,90,1],[1200,270,1],[1200,-28,1],[1200,28,1],[1200,180,1]]){
+  if(!sur())return null;const{data}=await w.recognize(cevir(b,m,d,k),{rotateAuto:d===0&&m!==600});hep+='\n'+data.text;son=adaylar(hep);if(son.kesin||son.ad)break;
  }
- return'';
+ return son;
 }
 function gs1(t){
  t=t.replace(/^\]d2/,'').replace(/^\x1d/,'');if(/^\d{13}$/.test(t))return{bar:t};
@@ -297,28 +324,56 @@ function open(it,code){
   sec('Reçete ve SGK',el('p','',RX[r[5]]||r[5]||'Reçete türü bu veride yok.'),el('p','',r[7]===2?'SGK bilgisi bu veride yok.':r[7]?'SGK ödeme listesinde kaydı var. Ödeme koşulu ve farkı eczane söyler.':'Eldeki SGK listesinde kaydı yok.')));
 }
 // Arama kutusu + kamera: ana ekranda ve karşılaştırmada aynı parça
+// Canlı kamera: karekodu görünce kendiliğinden okur
+function kamera(onCode,onPhoto,onGal,onFail){
+ const e=el('div','kam'),v=el('video'),cer=el('div','cer'),yz=el('p','','Karekodu çerçeveye getirin. Bulanıksa uzaklaştırın.'),alt=el('div','row'),us=el('div','row');v.playsInline=true;v.muted=true;v.setAttribute('playsinline','');
+ e.setAttribute('role','dialog');e.setAttribute('aria-modal','true');e.setAttribute('aria-label','Karekod okuma kamerası');yz.setAttribute('aria-live','polite');
+ let st=null,bit=false,say=0;const kapat=()=>{if(bit)return;bit=true;st?.getTracks().forEach(t=>t.stop());v.srcObject=null;e.remove();document.body.style.overflow='';removeEventListener('keydown',tus);document.removeEventListener('visibilitychange',giz)},tus=x=>{if(x.key==='Escape')kapat()},giz=()=>{if(document.hidden)kapat()};
+ // Karekod küçükse yalnız orta kareyi tam çözünürlükte incele
+ const orta=()=>{const c=document.createElement('canvas'),k=Math.round(Math.min(v.videoWidth,v.videoHeight)*.8);c.width=c.height=Math.min(k,1200);c.getContext('2d',{willReadFrequently:true}).drawImage(v,(v.videoWidth-k)/2,(v.videoHeight-k)/2,k,k,0,0,c.width,c.height);return c};
+ const kare=max=>{const c=document.createElement('canvas'),s=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight));c.width=v.videoWidth*s;c.height=v.videoHeight*s;c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);return c};
+ const cek=btn('red','İsmi oku',()=>{if(!v.videoWidth)return;kare(4000).toBlob(b=>{kapat();if(b)onPhoto(b)},'image/jpeg',.92)}),gal=btn('koyu','Galeriden seç',()=>{kapat();onGal()}),k=btn('koyu','Kapat',kapat);us.append(k);alt.append(cek,gal);e.append(us,v,cer,yz,alt);document.body.append(e);document.body.style.overflow='hidden';addEventListener('keydown',tus);document.addEventListener('visibilitychange',giz);k.focus();
+ (async()=>{
+  try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}}});if(bit)return st.getTracks().forEach(t=>t.stop());v.srcObject=st;await v.play()}catch(x){if(bit)return;kapat();return onFail(x)}
+  const tr=st.getVideoTracks()[0],cap=tr.getCapabilities?.()||{};if(cap.focusMode?.includes?.('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+  if(cap.torch){let on=false;const t=btn('koyu','Işığı aç',()=>{on=!on;t.textContent=on?'Işığı kapat':'Işığı aç';tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{})});us.append(t)}
+  try{await data;await lib()}catch{if(!bit){kapat();onFail({name:'Indirme'})}return}
+  while(!bit){
+   if(v.videoWidth&&v.readyState>1){const c=say%2?kare(1920):orta(),t=await code(c.getContext('2d').getImageData(0,0,c.width,c.height),say%3!==0).catch(()=>'');if(bit)return;if(t){navigator.vibrate?.(60);kapat();return onCode(t)}}
+   if(++say===45)yz.textContent='Okumuyorsa ilacın adını gösterip “İsmi oku”ya basın.';await new Promise(r=>setTimeout(r,120));
+  }
+ })();
+ return kapat;
+}
 function finder(id,onPick,big){
  const form=el('form'),inp=el('input'),hits=el('div','hits'),stat=el('div','stat'),lab=el('label','','İlacın adı veya barkodu'),row=el('div','row'),go=el('button','dark','Bul');
  inp.type='text';inp.id=lab.htmlFor=id;inp.autocomplete='off';inp.maxLength=120;inp.enterKeyHint='search';inp.placeholder='Örneğin Talcid';inp.setAttribute('autocorrect','off');row.append(inp,go);form.append(lab,row,hits);stat.hidden=true;stat.setAttribute('aria-live','polite');
- let ctl=null,url='';
+ let ctl=null;
  const busy=b=>{for(const x of[go,cam,gal])x.disabled=b};
  const say=(t,b,...x)=>{stat.hidden=false;stat.replaceChildren(...x.filter(z=>z.tagName==='IMG'),el('p','',t),...x.filter(z=>z.tagName!=='IMG'));if(b)stat.append(btn('line small','Durdur',stop));busy(!!b)};
  const quiet=()=>{stat.hidden=true;busy(false)};
- const stop=()=>{ctl?.abort();ctl=null;quiet()};
+ let kamKapat=null;const stop=()=>{ctl?.abort();ctl=null;kamKapat?.();quiet()};
  const done=it=>{ctl=null;quiet();hits.replaceChildren();inp.value='';inp.blur();onPick(it)};
- const draw=l=>{hits.replaceChildren(...l.slice(0,8).map(r=>{const b=btn('',r[0],()=>done(item(r)));b.append(el('small','',r[3]||r[4]));return b}),...(l.length>8?[el('span','',`${l.length-8} sonuç daha var, adı biraz daha yazın.`)]:[]))};
+ const draw=(l,son,not)=>{hits.replaceChildren(...(not?[el('p','not',not)]:[]),...l.slice(0,son?20:8).map(r=>{const b=btn('',r[0],()=>done(item(r)));b.append(el('small','',r[3]||r[4]));return b}),...(l.length>(son?20:8)?[el('span','',son||`${l.length-8} sonuç daha var, adı biraz daha yazın.`)]:[]))};
  const miss=q=>say(`“${q}” listede yok. Adı kutudaki gibi yazdığınızdan emin olun.`,false,out('pub','TİTCK’da ara ↗','https://www.google.com/search?q='+encodeURIComponent('site:titck.gov.tr '+q)));
  inp.oninput=()=>{data.then(()=>draw(inp.value.trim().length<2?[]:find(inp.value))).catch(()=>{})};
  form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q)return inp.focus();try{await data}catch{return say('İlaç listesi yüklenemedi. Sayfayı yenileyin.',false)}const l=find(q);if(l.length===1)return done(item(l[0]));draw(l);l.length?quiet():miss(q)};
+ const kodVar=t=>{const g=gs1(t),r=g.bar&&byBar.get(g.bar);if(r){done({...item(r),x:g});return true}if(g.bar&&/^869/.test(g.bar)){ctl=null;say(`Barkod okundu (${g.bar}) ama bu ilaç listede yok. Adını yazarak deneyin.`,false);return true}return false};
  async function photo(f){
-  hits.replaceChildren();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);const c=ctl=new AbortController();say('Karekod aranıyor…',true);
-  try{await data;const g=gs1(await code(f));if(ctl!==c)return;const r=g.bar&&byBar.get(g.bar);if(r)return done({...item(r),x:g});if(g.bar&&/^869/.test(g.bar)){ctl=null;return say(`Barkod okundu (${g.bar}) ama bu ilaç listede yok. Adını yazarak deneyin.`,false)}}catch{}
-  if(ctl===c)say('Karekod okunamadı. Karekodu iyi ışıkta, yakından ve net çekin ya da ilacın adını yazın.',false);
+  hits.replaceChildren();const c=ctl=new AbortController(),sur=()=>ctl===c;say('Karekod aranıyor…',true);
+  try{await data;const b=await createImageBitmap(f);let t='';for(const m of[3600,1600]){const k=cevir(b,m,0,0);t=await code(k.getContext('2d').getImageData(0,0,k.width,k.height));if(!sur())return;if(t)break}if(t&&kodVar(t))return}catch{}
+  if(!sur())return;say('Karekod bulunamadı, kutudaki yazı okunuyor… İlk seferinde biraz sürebilir.',true);
+  let s=null;try{s=await yaziOku(f,sur)}catch{if(sur()){ctl=null;say('Yazı okuyucu çalışmadı. İnternetinizi kontrol edin ya da ilacın adını yazın.',false)}return}
+  if(!sur())return;ctl=null;if(s?.kesin)return done(item(s.kesin));
+  if(s?.list?.length){quiet();draw(s.list,'Sizinki yoksa adını yazarak arayın.',s.isim?'Okunan yazıya en yakın ilaçlar. Kendi ilacınızı seçin, miktarını kutuyla karşılaştırın.':'İlacın adı okunamadı, yalnız etken maddesi okundu. Bunlar aynı maddeli ilaçlar; sizinki yoksa adını yazın.');form.scrollIntoView({block:'start',behavior:'smooth'});return}
+  say('Ne karekod ne de isim okunabildi. İyi ışıkta, yakından ve net çekin ya da ilacın adını yazın.',false);
  }
+ const canli=()=>{stop();if(!navigator.mediaDevices?.getUserMedia)return fc.click();
+  kamKapat=kamera(kodVar,photo,()=>fg.click(),x=>{const izin=x?.name==='NotAllowedError';say(izin?'Kamera izni verilmedi. Fotoğraf çekerek de okutabilirsiniz.':x?.name==='Indirme'?'Karekod okuyucu indirilemedi. İnternetinizi kontrol edin.':'Canlı kamera açılamadı. Fotoğraf çekerek deneyin.',false,btn('red small','Fotoğraf çek',()=>fc.click()))})};
  const file=(cap,l)=>{const i=el('input');i.type='file';i.accept='image/jpeg,image/png,image/webp';i.hidden=true;i.id=id+(cap?'-cam':'-gal');i.setAttribute('aria-label',l);if(cap)i.setAttribute('capture','environment');i.onchange=()=>{const f=i.files[0];i.value='';if(f)photo(f)};return i};
  const fc=file(true,'İlaç fotoğrafı çek'),fg=file(false,'İlaç fotoğrafı seç');
- const cam=btn(big?'cam':'red',big?'':'İlaç okut',()=>fc.click()),gal=btn(big?'gal':'line','Galeriden seç',()=>fg.click());
- if(big){cam.innerHTML='<svg width="92" height="72" viewBox="0 0 92 72" fill="none" stroke="#d0141e" stroke-width="6" stroke-linejoin="round" aria-hidden="true"><path d="M6 18h20l7-12h26l7 12h20v48H6z"/><circle cx="46" cy="41" r="15"/></svg>İlacı okut<small>Kutudaki karekodun veya barkodun fotoğrafını çekin</small>'}
+ const cam=btn(big?'cam':'red',big?'':'İlaç okut',canli),gal=btn(big?'gal':'line','Galeriden seç',()=>fg.click());
+ if(big){cam.innerHTML='<svg width="92" height="72" viewBox="0 0 92 72" fill="none" stroke="#d0141e" stroke-width="6" stroke-linejoin="round" aria-hidden="true"><path d="M6 18h20l7-12h26l7 12h20v48H6z"/><circle cx="46" cy="41" r="15"/></svg>İlacı okut<small>Kamerayı karekoda tutun ya da ismini okutun</small>'}
  return{form,stat,cam,gal,files:[fc,fg],stop,inp};
 }
 

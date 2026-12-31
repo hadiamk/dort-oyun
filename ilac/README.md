@@ -11,4 +11,4 @@ Tıbbi tavsiye değildir. Bilgiler eksik veya hatalı olabilir; doktorunuza veya
 - Türkçe etkileşim ve yiyecek kuralları: ilaç360, https://github.com/ahmetyigits/ilac360, MIT, Copyright (c) 2026 Ahmet Yiğit (metni `ilac360-LICENSE.txt`).
 - `ilaclar.json`: TABİP İlaç Veritabanı (CC0), https://github.com/mdaedalus/ilaclardb, İlaç Pro veri ve ilaç360 ürün listesi. Bazı etken madde adları düzeltildi.
 - Sınıf kodları: Dünya Sağlık Örgütü ATC sistemi.
-- Karekod okuma: ZXing (lisansı `zxing-LICENSE.txt`).
+- `oku/`: karekod için zxing-wasm (MIT), kutudaki yazı için tesseract.js ve Tesseract Türkçe verisi (Apache 2.0). Lisansları aynı klasörde. Fotoğraf telefondan çıkmaz.
