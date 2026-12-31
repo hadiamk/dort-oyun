@@ -1,0 +1,200 @@
+/* One line runs from the face to the number: red for the pulse, blue for breathing.
+   The page is always light, and nothing large on it changes brightness during a reading. The screen lights the
+   visitor, so a page that flashed with the pulse, or slowly swelled with the breath, could show the camera a false one. */
+
+:root {
+  color-scheme: only light;
+  --ink: #17110f;
+  --soft: #6a615d;
+  --quiet: #b9afaa;
+  --pale: #ece6e2;
+  --pulse: #dd1c38;
+  --pos: #e8667a;
+  --breath: #1560d4;
+  --edge: max(4vw, 16px);
+}
+
+*, ::before { box-sizing: border-box; min-width: 0; margin: 0; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; } /* an iPhone on its side would make some of the words larger */
+
+body { background: #fff; color: var(--ink); font: 17px/1.5 "Segoe UI Variable Display", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2 { font-weight: 650; line-height: 1.04; letter-spacing: -.028em; text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .2em; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.go { padding: 15px 32px; border-radius: 99px; background: var(--pulse); color: #fff; font-weight: 650; white-space: nowrap; }
+#stop { background: var(--ink); }
+#stop::before { content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 11px; border-radius: 3px; background: #fff; }
+.go:disabled { background: var(--pale); color: var(--soft); cursor: default; }
+
+header { display: flex; justify-content: space-between; align-items: center; padding: 16px var(--edge) 0; }
+header strong { font-weight: 600; }
+#geri { margin-right: -14px; padding: 8px 14px; background: none; color: var(--soft); }
+#geri:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
+
+
+/* ---------- the picture, the words or numbers beside it, and the minute below ---------- */
+
+main {
+  position: relative;
+  display: grid;
+  grid-template: "picture side" auto "minute minute" auto / min(46%, (100svh - 250px) * 4 / 3) 1fr;
+  padding: 14px var(--edge) 40px;
+}
+
+.picture { grid-area: picture; align-self: end; position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 22px; background: linear-gradient(135deg, #f8f1ec, #e9ddd5); overflow: hidden; }
+.view { position: relative; width: min(100%, 75% * var(--shape, 4 / 3)); aspect-ratio: var(--shape, 4 / 3); } /* the camera's own shape */
+video, .shadow { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+video { transform: scaleX(-1); /* like a mirror */ }
+.face, .torso { position: absolute; border: 3px solid var(--pulse); border-radius: 14px; }
+.face { inset: 11% 26.25% 25.6%; }
+.torso { inset: 77.5% 2% 2.7%; border-color: var(--breath); }
+
+.intro { grid-area: side; align-self: center; padding-left: 88px; }
+.intro :is(h1, h2) { max-width: 12ch; font-size: clamp(36px, min(4.5vw, 9svh), 66px); }
+.intro :is(p, ol) { max-width: 44ch; margin-top: 16px; color: #3d3431; }
+ol { padding-left: 1.5em; }
+li { margin-top: 6px; padding-left: .2em; }
+.intro .go { margin: clamp(18px, 4svh, 40px) 0 0 min(34%, 230px); }
+
+.numbers { --big: clamp(84px, min(12.6vw, 30svh - 75px), 190px); grid-area: side; display: grid; grid-template-rows: 1.75fr .95fr 1.2fr; row-gap: clamp(4px, 5svh - 24px, 8px); padding-left: 64px; }
+.row { display: grid; grid-template-columns: 1fr max(236px, var(--big) * 1.53); align-items: center; column-gap: 22px; } /* room for three digits */
+.wave { height: 100%; }
+.row b { display: block; margin-bottom: 10px; font-weight: 600; font-size: clamp(32px, 14svh - 46px, 46px); line-height: .8; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.row.pulse b { margin-bottom: clamp(12px, 5svh - 14px, 20px); font-size: var(--big); }
+.row.breath b { font-size: clamp(48px, 20svh - 64px, 88px); }
+.row b:is(.none, .missing) { color: var(--quiet); }
+.row b:is(.so-far, .rough) { color: var(--soft); }
+.row :is(.unit, small) { display: block; font-size: 15px; line-height: 1.35; }
+.unit { font-weight: 600; }
+small { color: var(--soft); }
+
+.lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.lines * { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.lines .dot { fill: #fff; }
+.lines .pulse { stroke: var(--pulse); }
+.lines .pos { stroke: var(--pos); stroke-width: 3; }
+.lines .breath { stroke: var(--breath); }
+.lines .gap { stroke: #fff; stroke-width: 13; }
+[data-phase="problem"] .lines .pulse { stroke: var(--quiet); }
+
+.minute { grid-area: minute; padding-top: 16px; }
+.now { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 12px 22px; } /* the button comes first, right under the picture */
+.now .go { flex: none; }
+[role="status"] { font-size: 19px; font-weight: 600; line-height: 1.35; }
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* but not seen */
+.note { margin-top: 2px; font-size: 15px; } /* what is wrong with a reading */
+.note:is([data-why="none"], [data-why="early"]) { font-weight: 400; color: var(--soft); } /* nothing is */
+main:not([data-phase="done"]) .note:not([hidden]) ~ .note { display: none; } /* one at a time while the camera is on */
+.track { position: relative; height: 8px; margin: 18px 9px 34px; border-radius: 9px; background: var(--pale); }
+.fill { position: absolute; inset: 0; background: linear-gradient(to right, var(--pulse) 50%, var(--breath) 50%); clip-path: inset(0 calc(100% - var(--seconds, 0) / 60 * 100%) 0 0 round 9px); }
+.station { position: absolute; top: 20px; font-size: 15px; color: var(--soft); white-space: nowrap; }
+.station::before { content: ""; position: absolute; top: -26px; width: 20px; height: 20px; border: 5px solid #cfc6c1; border-radius: 50%; background: #fff; }
+.station.first { left: -10px; }
+.station.half { left: 50%; translate: -50%; }
+.station.half::before { left: calc(50% - 10px); }
+.station.last { right: -10px; }
+.station.last::before { right: 0; }
+:is([data-phase="heart-rate"], [data-phase="breathing"], [data-phase="done"]) .first::before,
+main:has(.pulse b:is(.final, .rough)) .half::before { border-color: var(--pulse); }
+main:has(.breath b:is(.final, .rough)) .last::before { border-color: var(--breath); }
+
+
+#report { margin: 0 var(--edge) 40px; padding: 16px 20px; border-radius: 14px; background: var(--pale); font: 13px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+/* ---------- how accurate it is ---------- */
+
+.accuracy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px clamp(24px, 5vw, 72px); padding: clamp(44px, 6vw, 80px) var(--edge) 40px; background: #fbe3df; }
+.accuracy h2 { max-width: 12ch; font-size: clamp(30px, 3.4vw, 46px); }
+.accuracy p { max-width: 36ch; }
+.accuracy b { display: block; margin-bottom: 16px; font-weight: 600; font-size: 64px; line-height: .8; letter-spacing: -.055em; color: var(--pulse); }
+.accuracy strong { display: block; font-size: 19px; font-weight: 650; }
+footer { grid-column: 1 / -1; font-size: 15px; }
+.accuracy footer p { max-width: none; }
+
+
+/* ---------- smaller windows: the camera's picture, Stop, the minute and all three numbers fit in at once ---------- */
+
+@media (width <= 1000px), (height <= 560px) {
+  .row { grid-template-columns: 1fr max(142px, var(--big) * 1.53); column-gap: 12px; }
+  .row b { margin-bottom: 5px; font-size: 28px; }
+  .row.pulse b { margin-bottom: 7px; }
+  .row :is(.unit, small) { font-size: 13px; }
+  .pos .unit { display: none; } /* the same as that of the row above */
+  .lines .pulse, .lines .breath { stroke-width: 5; }
+  .minute { padding-top: 10px; }
+  [role="status"] { font-size: 16px; }
+  .note { margin-top: 1px; font-size: 14px; }
+  .track { margin: 11px 9px 27px; }
+  .now .go { align-self: flex-start; padding-block: 10px; }
+  #stop { padding-inline: 20px; }
+  main[data-phase="done"] .track { display: none; } /* the minute is over */
+}
+
+/* Upright: one column, with the line down its left side. */
+@media (width <= 1000px) and (aspect-ratio < 4/3) {
+  header { padding-top: 4px; }
+  main { grid-template: "picture" "side" "minute" / 1fr; padding-top: 4px; }
+  .picture, .intro, .numbers { margin-left: 44px; padding-left: 0; }
+  .picture { width: min(100% - 44px, max(144px, min(36svh, 100svh - 440px)) * 4 / 3); }
+  .intro { margin-top: 16px; }
+  .intro :is(h1, h2) { max-width: none; font-size: clamp(31px, 8.6vw, 60px); }
+  .intro :is(p, ol) { margin-top: 10px; line-height: 1.42; }
+  .intro .go { margin: 18px 0 0 44px; }
+
+  .numbers { --big: clamp(64px, 10svh, 100px); grid-template-rows: clamp(96px, 15svh, 150px) clamp(47px, 8svh, 80px) clamp(72px, 12svh, 110px); row-gap: 0; margin-top: 4px; }
+  .row { max-width: 620px; }
+  .row.breath b { font-size: clamp(40px, 6.6svh, 64px); }
+
+  /* Beside the numbers' column: first Stop with the minute at its side, then the words. */
+  main:has(.numbers:not([hidden])) {
+    grid-template-areas: "picture" "minute" "side";
+    .minute { display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; margin-left: 44px; }
+    .now { display: contents; }
+    [role="status"] { grid-area: 2 / 1 / 3 / 3; min-height: 64px; } /* three lines: the numbers below stay in place */
+    #stop { grid-area: 1 / 1; }
+    .track { grid-area: 1 / 2; margin: 9px 9px 0; }
+  }
+  main[data-phase="done"] .go { grid-area: 1 / 1 / 2 / 3; max-width: 360px; }
+}
+@media (560px < width <= 1000px) and (aspect-ratio < 4/3) { .row { grid-template-columns: 1fr 210px; } }
+@media (height < 600px) and (aspect-ratio < 4/3) { main[data-phase="done"] .picture { width: 130px; } } /* the words may take more */
+
+/* How to put a phone is of use only to somebody who holds one upright. */
+.phone { font-weight: 600; }
+@media not ((width <= 1000px) and (aspect-ratio < 4/3) and (pointer: coarse)) { .phone { display: none; } }
+
+/* On its side, or low: as in a large window, but smaller, and without the page's title while the camera is on. */
+@media (width <= 1000px) and (aspect-ratio >= 4/3), (height <= 560px) and (aspect-ratio >= 4/3) {
+  header { padding-top: 2px; }
+  #geri { padding-block: 4px; }
+  body:has(#stop:not([hidden])) header { display: none; }
+  main { grid-template-columns: min(46%, (100svh - 118px) * 4 / 3) 1fr; padding-block: 4px 8px; }
+  body:has(#stop:not([hidden])) main { padding-top: 8px; }
+  .picture { align-self: center; border-radius: 18px; }
+  .intro { padding-left: 60px; }
+  .intro :is(h1, h2) { max-width: none; font-size: clamp(26px, 8svh, 40px); }
+  .intro :is(p, ol) { margin-top: 8px; font-size: 15px; line-height: 1.38; }
+  .intro .go { margin: 12px 0 0 clamp(0px, 100% - 200px, 86px); padding: 10px 26px; }
+  .numbers { --big: clamp(40px, 18svh, 100px); grid-template-rows: 1.65fr .85fr 1.3fr; row-gap: 0; padding-left: 30px; }
+  .row .roomy { display: none; }
+  .row.breath b { font-size: clamp(34px, 11svh, 60px); }
+  .minute { padding-top: 8px; }
+  .now { gap: 2px 18px; }
+}
+@media (width <= 560px) { .roomy { display: none; } }
+@media (width <= 1000px) {
+  .accuracy { grid-template-columns: 1fr; gap: 28px; }
+  .accuracy h2 { max-width: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .face, .torso { transition: inset .5s; }
+  :is([data-phase="start"], [data-phase="asking"]) .chest { animation: breathe 2s ease-in-out infinite alternate; }
+}
+@keyframes breathe { to { transform: translateY(-5px); } }

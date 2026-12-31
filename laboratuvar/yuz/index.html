@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<!-- With this line the browser itself refuses to load or send anything beyond this page's own files. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Yüzden nabız</title>
+<meta name="description" content="Kameradan nabız ve nefes. Görüntü telefonda kalır.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="src/page.js"></script>
+</head>
+<body>
+
+<header>
+  <strong>
+    <span class="tr">Yüzden nabız</span>
+  </strong>
+  <a id="geri" href="../">‹ Laboratuvar</a>
+</header>
+
+<!-- Parts of the page come and go. data-show lists the phases in which one is shown: start, asking, getting-ready,
+     heart-rate, breathing, done, problem. data-pulse does so for the heart rate: none, so-far, final, rough, missing;
+     data-pos for that of POS and data-breath for the breathing; data-why for the reasons why one of them is rough or
+     missing, as src/checks.js, src/numbers.js and src/reading.js give them, or none. -->
+<main data-phase="start">
+  <figure class="picture">
+    <div class="view">
+      <video muted playsinline></video>
+      <!-- Before and after a reading, a shadow stands in for the camera's picture. -->
+      <svg class="shadow" data-show="start asking done problem" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <linearGradient id="shade" gradientUnits="userSpaceOnUse" x2="0" y1="70" y2="480">
+          <stop stop-color="#4f413b"/>
+          <stop offset="1" stop-color="#9c8b82"/>
+        </linearGradient>
+        <path fill="url(#shade)" d="M320 74C367 74 402 98 405 148C406 158 406 167 405 178C412 177 415 186 413 199C411 213 407 222 400 223C398 246 393 264 382 280C379 294 378 312 378 400H262C262 312 261 294 258 280C247 264 242 246 240 223C233 222 229 213 227 199C225 186 228 177 235 178C234 167 234 158 235 148C238 98 273 74 320 74Z"/>
+        <path fill="url(#shade)" class="chest" d="M320 320C350 320 370 316 378 296C377 336 396 353 442 367C488 381 520 391 539 416C553 435 559 460 563 492H77C81 460 87 435 101 416C120 391 152 381 198 367C244 353 263 336 262 296C270 316 290 320 320 320Z"/>
+      </svg>
+      <div class="face"></div>
+      <div class="torso"></div>
+    </div>
+  </figure>
+
+  <section class="intro" data-show="start asking problem">
+    <div data-show="start asking">
+      <h1>
+        <span class="tr">Nabzınız yüzünüzden okunur</span>
+      </h1>
+      <p class="tr">Her atışta teninizin rengi çok az değişir. Küçük bir yapay zekâ bunu kameradan okur.</p>
+      <p class="tr">Görüntü telefonda kalır, kaydedilmez.</p>
+      <p class="tr phone">Telefonu yan çevirip bir yere dayayın.</p>
+    </div>
+    <div data-show="problem" role="alert" hidden>
+      <div data-problem="blocked" hidden>
+        <h2>
+          <span class="tr">Kamera izni yok</span>
+        </h2>
+        <ol class="tr">
+          <li>Adres çubuğundaki simgeye basın.</li>
+          <li>Kameraya izin verin.</li>
+          <li><strong>Yeniden dene</strong>ye basın.</li>
+        </ol>
+      </div>
+      <div data-problem="missing" hidden>
+        <h2>
+          <span class="tr">Kamera bulunamadı</span>
+        </h2>
+        <p class="tr">Sayfayı kamerası olan bir telefonda açın.</p>
+      </div>
+      <div data-problem="busy" hidden>
+        <h2>
+          <span class="tr">Kamera meşgul</span>
+        </h2>
+        <p class="tr">Başka bir uygulama kullanıyor olabilir. Onu kapatıp yeniden deneyin.</p>
+      </div>
+      <div data-problem="unsupported" hidden>
+        <h2>
+          <span class="tr">Bu tarayıcı ölçemiyor</span>
+        </h2>
+        <p class="tr">iPhone’da iOS 18 ya da daha yenisi ve Safari gerekiyor.</p>
+      </div>
+      <div data-problem="lost" hidden>
+        <h2>
+          <span class="tr">Kamera durdu</span>
+        </h2>
+        <p class="tr">Kamera kapandı. Yeniden deneyin.</p>
+      </div>
+      <div data-problem="left" hidden>
+        <h2>
+          <span class="tr">Ölçüm yarıda kaldı</span>
+        </h2>
+        <p class="tr">Sayfadan çıkınca kamera kapanır. Ölçüm bitene kadar burada kalın.</p>
+      </div>
+      <div data-problem="faceless" hidden>
+        <h2>
+          <span class="tr">Yüz bulunamadı</span>
+        </h2>
+        <p class="tr">Yüzünüz ışık alacak şekilde kameraya dönüp yeniden deneyin.</p>
+      </div>
+      <div data-problem="close chest" hidden>
+        <h2>
+          <span class="tr">Yüzünüz kenara çok yakın</span>
+        </h2>
+        <p class="tr">Biraz geri çekilip ortaya geçin, yeniden deneyin.</p>
+      </div>
+      <div data-problem="away" hidden>
+        <h2>
+          <span class="tr">Yüzünüz kırmızı çerçeveden çıktı</span>
+        </h2>
+        <p class="tr">Çerçeve başta bir kez yerleşir. Yüzünüz hep içinde kalsın.</p>
+      </div>
+      <div data-problem="turned" hidden>
+        <h2>
+          <span class="tr">Telefon döndü</span>
+        </h2>
+        <p class="tr">Önce yan çevirin, sonra yeniden deneyin.</p>
+      </div>
+      <div data-problem="moving" hidden>
+        <h2>
+          <span class="tr">Çok hareket var</span>
+        </h2>
+        <p class="tr">Kıpırdamadan yeniden deneyin.</p>
+      </div>
+      <div data-problem="failed" hidden>
+        <h2>
+          <span class="tr">Bir sorun çıktı</span>
+        </h2>
+        <p class="tr">İnternetinizi kontrol edip yeniden deneyin.</p>
+      </div>
+    </div>
+    <button class="go" type="button" data-show="start">
+      <span class="tr">Kamerayı aç</span>
+    </button>
+    <button class="go" type="button" data-show="asking" disabled hidden>
+      <span class="tr">Kamera bekleniyor</span>
+    </button>
+    <button class="go" type="button" data-show="problem" hidden>
+      <span class="tr">Yeniden dene</span>
+    </button>
+  </section>
+
+  <section class="numbers" data-show="getting-ready heart-rate breathing done" hidden>
+    <div class="row pulse">
+      <span class="wave"></span>
+      <p><b class="none">–</b><span class="unit"><span class="tr">atış / dakika</span></span>
+        <small class="tr">PhysNet v3<span class="roomy" data-pulse="none final">, yapay zekâ</span><span data-pulse="so-far" hidden>, şimdilik</span><span data-pulse="rough" hidden>, net değil</span><span data-pulse="missing" hidden>, çıkmadı</span></small></p>
+    </div>
+    <div class="row pos">
+      <span class="wave"></span>
+      <p><b class="none">–</b><span class="unit"><span class="tr">atış / dakika</span></span>
+        <small class="tr">POS<span class="roomy" data-pos="none final">, formülle</span><span data-pos="so-far" hidden>, şimdilik</span><span data-pos="rough" hidden>, net değil</span><span data-pos="missing" hidden>, çıkmadı</span></small></p>
+    </div>
+    <div class="row breath">
+      <span class="wave"></span>
+      <p><b class="none">–</b><span class="unit"><span class="tr">nefes / dakika</span></span>
+        <small class="tr"><span class="roomy" data-breath="none final">göğüsten, </span><span data-breath="none final rough">deneme</span><span data-breath="rough" hidden>, net değil</span><span data-breath="missing" hidden>çıkmadı</span></small></p>
+    </div>
+  </section>
+
+  <section class="minute">
+    <div class="now">
+      <div role="status">
+        <!-- The numbers for a screen reader, which says all that is new in here. -->
+        <p class="heard" data-pulse="final rough" hidden>
+          <span class="tr">Nabız: <b data-number="pulse"></b> / dakika<span data-pulse="rough" hidden>, net değil</span>.</span>
+        </p>
+        <p class="heard" data-breath="final rough" hidden>
+          <span class="tr">Nefes: <b data-number="breath"></b> / dakika<span data-breath="rough" hidden>, net değil</span>.</span>
+        </p>
+        <p data-show="start">
+          <span class="tr">Nabız 30 saniyede, nefes 60 saniyede.</span>
+        </p>
+        <p data-show="asking" hidden>
+          <span class="tr">Telefon sorarsa izin verin.</span>
+        </p>
+        <p data-show="getting-ready" data-why="none" hidden>
+          <span class="tr">Hazırlanıyor. Kameraya bakın.</span>
+        </p>
+        <p data-show="getting-ready" data-why="loading" hidden>
+          <span class="tr">Hâlâ yükleniyor.</span>
+        </p>
+        <p data-show="getting-ready" data-why="upright" hidden>
+          <span class="tr">Telefonu yan çevirin.</span>
+        </p>
+        <p data-show="getting-ready" data-why="close" hidden>
+          <span class="tr">Biraz geri çekilin, ortaya geçin.</span>
+        </p>
+        <p data-show="getting-ready" data-why="chest" hidden>
+          <span class="tr">Göğsünüz de görünsün, geri çekilin.</span>
+        </p>
+        <p data-show="getting-ready" data-why="moving" hidden>
+          <span class="tr">Hazırlanıyor. Kıpırdamayın.</span>
+        </p>
+        <p data-show="heart-rate" hidden>
+          <span class="tr">Yüzünüz kırmızı çerçevede kalsın, kıpırdamayın.</span>
+        </p>
+        <p data-show="breathing" data-pulse="none so-far" hidden>
+          <span class="tr">Nabız birazdan hazır.</span>
+        </p>
+        <p data-show="breathing" data-pulse="final" hidden>
+          <span class="tr">Nabız hazır. İsterseniz durdurun.</span>
+        </p>
+        <p data-show="breathing" data-pulse="rough" hidden>
+          <span class="tr">Nabız net değil. Şimdi nefes.</span>
+        </p>
+        <p data-show="breathing" data-pulse="missing" hidden>
+          <span class="tr">Nabız çıkmadı. Şimdi nefes.</span>
+        </p>
+        <p data-show="done" data-pulse="none so-far final" hidden>
+          <span class="tr">Bitti. Kamera kapandı.</span>
+        </p>
+        <p data-show="done" data-pulse="rough" hidden>
+          <span class="tr">Sonuç net değil. Kamera kapandı.</span>
+        </p>
+        <p data-show="done" data-pulse="missing" data-breath="final rough" hidden>
+          <span class="tr">Nabız okunamadı. Kamera kapandı.</span>
+        </p>
+        <p data-show="done" data-pulse="missing" data-breath="none missing" hidden>
+          <span class="tr">Bu sefer çıkmadı. Kamera kapandı.</span>
+        </p>
+        <p data-show="problem" hidden>
+          <span class="tr">Kamera kapalı.</span>
+        </p>
+        <p class="note" data-show="getting-ready" data-why="loading" hidden>
+          <span class="tr">Yalnız ilk açılışta bu kadar sürer.</span>
+        </p>
+        <p class="note" data-show="getting-ready" data-why="upright" hidden>
+          <span class="tr">Sayfa dönmüyorsa ekran döndürme kilidini açın.</span>
+        </p>
+        <p class="note" data-show="heart-rate breathing done" data-why="away" hidden>
+          <span class="tr">Yüzünüz bir an çerçeveden çıktı.</span>
+        </p>
+        <p class="note" data-show="heart-rate breathing done" data-why="moving" hidden>
+          <span class="tr">Çok hareket var.</span>
+        </p>
+        <p class="note" data-show="heart-rate breathing done" data-why="second" hidden>
+          <span class="tr">Görüntüde başka biri vardı.</span>
+        </p>
+        <p class="note" data-show="done" data-why="upright" hidden>
+          <span class="tr">Telefonu yan çevirin.</span>
+        </p>
+        <p class="note" data-show="heart-rate breathing done" data-why="slow" hidden>
+          <span class="tr">Kamera yavaş. Daha çok ışık açın.</span>
+        </p>
+        <p class="note" data-show="heart-rate breathing done" data-why="fast" hidden>
+          <span class="tr">Kamera gereğinden hızlı çekiyor.</span>
+        </p>
+        <p class="note" data-show="heart-rate breathing done" data-why="device" hidden>
+          <span class="tr">Telefon yetişemiyor. Öbür uygulamaları kapatın.</span>
+        </p>
+        <p class="note" data-show="heart-rate breathing done" data-why="unclear" hidden>
+          <span class="tr">Nabız belirsiz. Daha çok ışık açın.</span>
+        </p>
+        <p class="note" data-show="heart-rate breathing done" data-why="apart" hidden>
+          <span class="tr">İki yöntem birbirinden 5 atıştan çok farklı.</span>
+        </p>
+        <p class="note" data-show="heart-rate breathing done" data-why="chest" hidden>
+          <span class="tr">Nefes: göğsünüz yeterince görünmüyor.</span>
+        </p>
+        <p class="note" data-show="done" data-why="still" hidden>
+          <span class="tr">Nefes belirsiz. Sakin ve düzenli soluyun.</span>
+        </p>
+        <p class="note" data-show="done" data-why="early" hidden>
+          <span class="tr">Nefes için bir dakika dolmalı.</span>
+        </p>
+        <p class="note" data-show="getting-ready heart-rate" data-why="none upright" hidden>
+          <span class="tr">Normal soluyun, konuşmayın.</span>
+        </p>
+        <p class="note" data-show="breathing" data-why="none upright" hidden>
+          <span class="tr">Nefes için sonuna kadar kıpırdamayın.</span>
+        </p>
+      </div>
+      <button class="go" id="stop" type="button" data-show="getting-ready heart-rate breathing" hidden>
+        Durdur
+      </button>
+      <button class="go" type="button" data-show="done" hidden>
+        <span class="tr">Yeniden ölç</span>
+      </button>
+    </div>
+    <div class="track" aria-hidden="true">
+      <span class="fill" data-show="getting-ready heart-rate breathing done" hidden></span>
+      <span class="station first">Başla</span>
+      <span class="station half"><span class="roomy"><span class="tr">Nabız</span>, </span>30 sn</span>
+      <span class="station last"><span class="roomy"><span class="tr">Nefes</span>, </span>60 sn</span>
+    </div>
+  </section>
+
+  <svg class="lines" aria-hidden="true"></svg>
+</main>
+
+<section class="accuracy"><footer>
+<p><a href="https://github.com/MrCzaro/camera-heart-rate">camera-heart-rate</a>, Cezary Tubacki, Apache 2.0. Türkçeye çevrildi ve sadeleştirildi. Yapay zekâ dosyası: CC BY-NC-SA 4.0, ticari kullanılamaz.</p>
+</footer></section>
+
+</body>
+</html>

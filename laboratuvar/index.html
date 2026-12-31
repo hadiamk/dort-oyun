@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Telefon laboratuvarı</title>
-<meta name="description" content="Parmağınızı kameraya koyun: nabız, nabız düzeni, atış değişkenliği, damar yaşı ve dolaşım gücü.">
+<meta name="description" content="Telefonun kamerası, mikrofonu ve hareket algılayıcısıyla ölçümler.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Laboratuvar"><meta name="theme-color" content="#1b3a8f"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="simge.png"><link rel="icon" href="simge.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
 <style>
@@ -32,11 +32,20 @@ canvas{width:100%;height:150px;display:block;margin:14px 0;background:var(--pan)
 table{width:100%;border-collapse:collapse}th,td{padding:10px 6px 10px 0;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--soft);font-size:.9rem}tbody th{font-weight:600}.kay{overflow-x:auto}
 footer{background:var(--pan);padding:16px 0 max(22px,env(safe-area-inset-bottom));font-size:.9rem}summary{cursor:pointer;min-height:44px;font-weight:600;display:list-item;padding-top:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.menu{display:grid;gap:8px}.menu button{text-align:left;width:100%;border-color:var(--line);display:block}.menu small{color:var(--soft)}
+.nas ol{margin-top:4px}
+.son+.tus{margin-top:18px}.sahne{position:relative;background:#000;border-radius:10px;overflow:hidden;margin-bottom:12px}.sahne video{display:block;width:100%;max-height:52vh;object-fit:cover}.ayna{transform:scaleX(-1)}
+.foto{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;margin-bottom:12px}.foto canvas{height:auto;margin:0;background:#000}.foto .lup{position:absolute;top:8px;width:112px;height:112px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 8px #0008;pointer-events:none}
+.nokta{position:fixed;width:30px;height:30px;border-radius:50%;background:var(--dalga);left:50%;top:38vh;margin:-15px}
+.vur{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vur button{min-height:38vh;font-size:1.4rem;background:var(--ana);color:#fff;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.isik{position:fixed;inset:0;background:#fff;z-index:9;color:#111;display:flex;align-items:flex-end;justify-content:center;padding:40px 20px;text-align:center;font-weight:600}
+fieldset{border:0;padding:0;margin:0 0 18px}legend{font-weight:600;padding:0;margin-bottom:6px}.sec{display:flex;flex-wrap:wrap;gap:8px}.sec label{margin:0;font-weight:400;display:flex;align-items:center;gap:8px;min-height:48px;border:2px solid var(--line);border-radius:8px;padding:4px 14px}.sec input{width:22px;min-height:22px;height:22px;margin:0;accent-color:var(--ana)}.sec label:has(:checked){border-color:var(--link);background:var(--pan)}
+.kare{width:100%;height:110px;border-radius:10px;border:1px solid var(--line);margin-bottom:12px}
 </style></head><body>
 <div class="bar"><div class="in"><button id="geri" hidden>‹ Geri</button><span class="sp"></span><button class="az" id="az" aria-label="Yazıyı küçült">A</button><button class="az" id="cok" aria-label="Yazıyı büyüt">A+</button></div></div>
 <main id="main"></main>
-<footer><div class="in"><details><summary>Bu sayfa hakkında</summary><p>Görüntü telefondan çıkmaz ve kaydedilmez. Yalnız sonuç rakamları bu telefonun tarayıcısında durur, isterseniz silersiniz.</p><p>Nabız ve atış değişkenliği: <a href="https://github.com/sontakey/ppg-js">ppg-js</a> (MIT). Damar yaşı, telefon kamerasıyla alınmış yaklaşık 9.500 kayıttan öğrenildi: Jokić ve ark., 2026, <a href="https://doi.org/10.3390/electronics15050988">Electronics 15(5), 988</a>. Bu veri yalnız araştırma içindir, ticari kullanılamaz.</p></details></div></footer>
-<script src="ppg.js"></script><script src="dalga.js"></script>
+<footer><div class="in"><details><summary>Bu sayfa hakkında</summary><p>Görüntü telefondan çıkmaz ve kaydedilmez. Yalnız sonuç rakamları bu telefonun tarayıcısında durur, isterseniz silersiniz.</p><p>Yüz ve göz bulma: <a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a> (Apache 2.0). Yüzden nabız: <a href="https://github.com/MrCzaro/camera-heart-rate">camera-heart-rate</a>. Şeker riski: FINDRISC formu.</p><p>Nabız ve atış değişkenliği: <a href="https://github.com/sontakey/ppg-js">ppg-js</a> (MIT). Damar yaşı, telefon kamerasıyla alınmış yaklaşık 9.500 kayıttan öğrenildi: Jokić ve ark., 2026, <a href="https://doi.org/10.3390/electronics15050988">Electronics 15(5), 988</a>. Bu veri yalnız araştırma içindir, ticari kullanılamaz.</p></details></div></footer>
+<script src="ppg.js"></script><script src="dalga.js"></script><script src="hesap.js"></script><script src="araclar.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),main=$('main');
@@ -52,15 +61,16 @@ const ekran=(geri,...k)=>{durdur?.();durdur=null;main.replaceChildren(...k.filte
 const kayitlar=()=>oku('kayit',[]);
 
 function ana(){
- const h=ekle(el('div','head'),ekle(el('div','in'),el('h1','','Telefon laboratuvarı'),el('p','','Parmağınızı kameraya koyun, kırk saniyede sonucu alın.')));
+ const h=ekle(el('div','head'),ekle(el('div','in'),el('h1','','Telefon laboratuvarı'),el('p','','Nabız, yüz, göz, ses ve hareket ölçümleri. Hepsi bu telefonla.')));
  const g=el('div','in pg'),K=kayitlar(),yas=oku('yas','');
  const i=el('input');i.type='text';i.inputMode='numeric';i.maxLength=2;i.id='yas';i.value=yas;i.autocomplete='off';i.oninput=()=>{const v=parseInt(i.value,10);yaz('yas',v>=15&&v<=95?v:'')};
  const l=el('label','','Yaşınız (damar yaşını karşılaştırmak için, boş kalabilir)');l.htmlFor='yas';
- const nas=ekle(el('section'),el('h2','','Nasıl ölçülür'),ekle(el('ol'),el('li','','Oturun, 2-3 dakika dinlenin, elinizi masaya yaslayın.'),el('li','','Parmak ucunuzu arka kameraya ve yanındaki fenere birlikte koyun. Yuvarlak pencere tamamen kırmızı olmalı.'),el('li','','Hafif dokunun, bastırmayın. Ölçüm bitene kadar kıpırdamayın ve konuşmayın.')));
- ekle(g,ekle(el('section','tus'),btn('dolu','Ölçüme başla',()=>olc(30,r=>sonuc(r)),'Yaklaşık 40 saniye'),btn('cizgi','Önce ve sonra ölç',onceSonra,'Merdiven çıkınca ya da eliniz üşüyünce ne değişiyor')),nas,ekle(el('section'),l,i));
+ const nas=ekle(el('details','nas'),el('summary','','Parmak nasıl konur'),ekle(el('ol'),el('li','','Oturun, 2-3 dakika dinlenin, elinizi masaya yaslayın.'),el('li','','Parmak ucunuzu arka kameraya ve yanındaki fenere birlikte koyun. Yuvarlak pencere tamamen kırmızı olmalı.'),el('li','','Hafif dokunun, bastırmayın. Ölçüm bitene kadar kıpırdamayın ve konuşmayın.')));
+ ekle(g,ekle(el('section','tus'),el('h2','','Parmaktan'),btn('dolu','Ölçüme başla',()=>olc(30,r=>sonuc(r)),'Nabız, nabız düzeni, damar yaşı, dolaşım'),btn('cizgi','Önce ve sonra ölç',onceSonra,'Merdiven çıkınca ya da eliniz üşüyünce ne değişiyor'),nas,ekle(el('div'),l,i)),...Araclar.menu());
  if(K.length){const s=ekle(el('section'),el('h2','','Önceki ölçümler')),t=el('table'),b=el('tbody');t.append(ekle(el('thead'),ekle(el('tr'),...['Tarih','Nabız','Dolaşım'].map(x=>{const e=el('th','',x);e.scope='col';return e}))),b);
   for(const k of K.slice(-8).reverse()){const a=el('th','',gun(k.t));a.scope='row';b.append(ekle(el('tr'),a,el('td','',k.nabiz?say(k.nabiz):'–'),el('td','',k.dolasim?'%'+say(k.dolasim,1):'–')))}
-  const sil=btn('cizgi','Kayıtları sil',()=>{if(sil.dataset.e){yaz('kayit',[]);ana()}else{sil.dataset.e=1;sil.textContent='Hepsi silinecek. Silmek için bir daha basın'}});sil.style.marginTop='12px';s.append(ekle(el('div','kay'),t),sil);g.append(s)}
+  s.append(ekle(el('div','kay'),t));g.append(s)}
+ if(K.length||Araclar.var()){const sil=btn('cizgi','Kayıtları sil',()=>{if(sil.dataset.e){yaz('kayit',[]);Araclar.sil();ana()}else{sil.dataset.e=1;sil.textContent='Hepsi silinecek. Silmek için bir daha basın'}});sil.style.marginTop='12px';g.append(sil)}
  ekran(null,h,g);
 }
 
@@ -128,6 +138,7 @@ function onceSonra(){
   ekran(ana,ekle(el('div','in pg'),el('h2','',Math.abs(d)<4?'Nabzınız pek değişmedi':d>0?`Nabzınız ${d} atış yükseldi`:`Nabzınız ${-d} atış düştü`),t,el('p','soft',(q>1.4?'Parmağınıza gelen dalga güçlendi. ':q<.7?'Parmağınıza gelen dalga zayıfladı. ':'')),a.kalip&&b.kalip&&ekle(el('section'),el('h2','','Dalga: önce'),sekil(a.kalip),el('h2','','Dalga: sonra'),sekil(b.kalip)),ekle(el('div','tus'),btn('dolu','Baştan yap',ilk),btn('cizgi','Ana sayfa',ana))))};
  ilk();
 }
+Araclar.kur({el,btn,ekle,oku,yaz,say,gun,ekran,ana,satir,HATA,setDurdur:f=>{durdur=f}});
 ana();
 }
 </script></body></html>
