@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>İlaç rehberi</title>
+<meta name="description" content="İlacın adını, barkodunu veya karekodunu okutun: etken maddesi, sınıfı, muadilleri ve resmî talimat bağlantısı.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="İlaç"><meta name="theme-color" content="#d0141e"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="simge.png"><link rel="icon" href="simge.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#160a0b);--ink:light-dark(#1b1112,#f8eeee);--soft:light-dark(#6a5557,#c9b0b2);--red:#d0141e;--blue:light-dark(#0b57d0,#8ab4ff);--link:light-dark(#b30f18,#ff8f94);--pink:light-dark(#ffe3e2,#38171a);--line:light-dark(#e6d3d3,#4b2a2d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word;min-height:100vh;display:flex;flex-direction:column}
+.in{width:100%;max-width:760px;margin:0 auto;padding:0 20px}
+.bar{background:var(--red);color:#fff;padding:12px 0}
+.bar .in{display:flex;gap:8px;align-items:center}.bar .sp{flex:1}
+h1{font-size:2.1rem;line-height:1.05;margin:0;font-weight:800}
+h2{font-size:1.3rem;line-height:1.25;margin:0 0 8px}
+p{margin:0 0 8px}
+section{margin-bottom:30px}
+button{min-height:48px;padding:6px 18px;font:600 1.0625rem/1.25 "Schibsted Grotesk",system-ui,sans-serif;border-radius:8px;border:2px solid transparent;cursor:pointer;color:inherit;background:none}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid light-dark(#1b1112,#fff);outline-offset:2px}
+.bar button{color:#fff;padding:6px 12px}.bar .az{border-color:#ffffffa0}
+.red{background:var(--red);color:#fff}.dark{background:#1b1112;color:#fff;border-color:light-dark(#1b1112,#c9b0b2)}
+.line{color:var(--link);border-color:var(--line)}
+.small{min-height:44px;font-size:.95rem;padding:4px 14px}
+.wide{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.head{background:var(--red);color:#fff;padding:12px 0 26px}.head h1{margin-bottom:18px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=text]{flex:1 1 170px;min-height:52px;font:inherit;font-size:1.1rem;padding:0 14px;border:2px solid var(--line);border-radius:8px;background:light-dark(#fff,#160a0b);color:var(--ink)}
+.hits{display:grid;gap:6px;margin-top:8px}.hits button{text-align:left;background:light-dark(#fff,#2a1416);color:var(--ink);border-color:var(--line)}
+small{display:block;font-weight:400;color:var(--soft);font-size:.9rem}
+.cam{display:block;width:100%;background:var(--pink);border-radius:16px;padding:26px 16px;margin-top:20px;font-size:1.4rem;font-weight:800}.cam svg{display:block;margin:0 auto 10px}
+.gal{display:block;margin:8px auto 0;color:var(--link)}
+.stat{background:var(--pink);border-radius:8px;padding:16px;margin-top:14px}.stat img{width:110px;max-height:150px;object-fit:cover;border-radius:6px;display:block;margin-bottom:10px}
+main{flex:1}
+.pg{padding-block:24px 6px}
+.soft{color:var(--soft);font-size:.95rem}
+.facts{margin:14px 0 20px}.facts p{margin:0 0 5px}
+.card{background:var(--pink);border-radius:10px;padding:14px 16px;margin-bottom:10px}.card p{margin:3px 0 0}.card h3,.card .grp{font-size:1.1rem;font-weight:700;line-height:1.3;margin:0}
+.grp{color:var(--blue);text-decoration:underline;min-height:44px;padding:4px 0;text-align:left;border:0}
+.no{background:var(--red);color:#fff}.no a,.no .soft{color:#fff}
+.hot{color:var(--link);font-weight:600}
+a{color:var(--link)}a.wiki{color:var(--blue);font-weight:600}
+.src{font-size:.9rem;display:inline-block;padding:6px 0}
+ul{margin:0;padding-left:20px}li{margin-bottom:4px}
+.list{list-style:none;padding:0;border-top:1px solid var(--line)}
+.list>li{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;padding:8px 0;margin:0;border-bottom:1px solid var(--line)}
+.list>li>span{flex:1 1 180px}
+.list .go{width:100%;text-align:left;padding:4px 0;border:0;display:flex;justify-content:space-between;align-items:center;gap:10px}.list .go::after{content:"›";color:var(--link);font-size:1.4rem}
+.pub{display:inline-flex;align-items:center;min-height:44px;padding:2px 12px;border:2px solid var(--line);border-radius:8px;font-size:.9rem;font-weight:600;text-decoration:none}
+.sub{background:var(--bg);border-radius:8px;padding:12px;margin-top:8px}
+.tree{list-style:none;padding:0;margin:0}
+.tree>li{margin:0;padding-left:calc(var(--d)*9px)}
+.tree details{border-left:4px solid var(--red);background:var(--pink);margin-bottom:6px;border-radius:0 8px 8px 0}
+.tree summary{cursor:pointer;padding:12px 14px;font-weight:600;min-height:48px}
+.tree .body{padding:0 12px 12px}dl{margin:0 0 8px}dt{font-weight:600;font-size:.9rem;color:var(--soft)}dd{margin:0 0 8px}
+.ans{white-space:pre-wrap}
+footer{background:var(--pink);padding:16px 0 22px;font-size:.9rem}footer strong{display:block;font-size:1.05rem;text-align:center;margin-bottom:8px}
+</style></head><body>
+<div class="bar" id="bar"><div class="in"><button id="back" hidden>‹ Geri</button><button id="home" hidden>Ana sayfa</button><span class="sp"></span><button class="az" id="az" aria-label="Yazıyı küçült">A</button><button class="az" id="cok" aria-label="Yazıyı büyüt">A+</button></div></div>
+<main id="main"></main>
+<footer><div class="in"><strong>Mutlaka doktorunuza veya eczacınıza danışınız.</strong>
+<details><summary>Bu sayfa hakkında</summary><p>Tıbbi tavsiye ve doz bilgisi vermez, resmî bir kurumun sayfası değildir. Liste eksik veya hatalı olabilir; kutudan ve resmî talimattan kontrol edin. Baktığınız ilaçlar kaydedilmez, fotoğrafınız telefondan çıkmaz.</p><p>İlaç listesi: TABİP İlaç Veritabanı (CC0), Ekim 2026; SGK bilgisi 8 Nisan 2026 tarihli. Sınıf kodları: Dünya Sağlık Örgütü ATC sistemi. Bazı etken madde adları ve bütün sınıf açıklamaları yapay zekâ ile yazıldı, uzman denetiminden geçmedi.</p></details>
+<p style="margin:8px 0 0">Zehirlenme veya fazla doz şüphesinde 114, acil durumda 112.</p></div></footer>
+<script src="siniflar.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const arr=v=>Array.isArray(v)?v.filter(x=>x!=null&&x!==''):[];
+const str=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
+const sec=(h,...x)=>{const s=el('section');s.append(el('h2','',h),...x.filter(Boolean));return s};
+const norm=s=>str(s).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9%.,]+/g,' ').trim();
+const YOK='Resmî bilgide yer almıyor.';
+let D=[],keys=[],byBar=new Map();
+const data=fetch('ilaclar.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;keys=d.map(r=>[norm(r[0]),norm(r[3])]);d.forEach(r=>byBar.set(r[1],r))});data.catch(()=>{});
+
+// Yazı boyutu bu tarayıcıda hatırlanır. Bakılan ilaçlar saklanmaz, eski sürümün geçmişi silinir.
+const SZ=[100,115,130,150,175];let sz=0;
+try{sz=Math.max(0,SZ.indexOf(+localStorage.getItem('ilac-yazi')));localStorage.removeItem('ilac-gecmis-v1');localStorage.removeItem('ilac-gecmis-v2')}catch{}
+const size=n=>{sz=Math.min(SZ.length-1,Math.max(0,n));document.documentElement.style.fontSize=SZ[sz]+'%';$('az').disabled=!sz;$('cok').disabled=sz===SZ.length-1;try{localStorage.setItem('ilac-yazi',SZ[sz])}catch{}};
+size(sz);$('az').onclick=()=>size(sz-1);$('cok').onclick=()=>size(sz+1);
+
+// Sayfalar üst üste açılır; geri dönünce eski sayfa bıraktığınız yerde durur
+const stack=[];
+const bar=()=>{$('back').hidden=stack.length<2;$('home').hidden=stack.length<3};
+const push=v=>{const o=stack.at(-1);if(o){o.y=scrollY;o.e.hidden=true}stack.push(v);$('main').append(v.e);bar();scrollTo(0,0)};
+const pop=n=>{while(n-->0&&stack.length>1){const v=stack.pop();v.stop?.();v.e.remove()}const v=stack.at(-1);v.e.hidden=false;bar();scrollTo(0,v.y||0)};
+$('back').onclick=()=>pop(1);$('home').onclick=()=>pop(stack.length-1);
+
+// Dış bağlantılar: telefonun açtığı tarayıcıda ayrı sayfa
+const out=(cls,text,url)=>{const a=el('a',cls,text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
+const wiki=(name,text)=>out('wiki',text||name,'https://tr.wikipedia.org/w/index.php?title=%C3%96zel:Ara&go=Git&search='+encodeURIComponent(name));
+const study=n=>out('pub','Son çalışmalar ↗','https://scholar.google.com/scholar?hl=tr&scisbd=1&q='+encodeURIComponent(n));
+// TİTCK sitesinde o ilacın talimatını arar
+const titck=(text,q)=>out('pub',text,'https://www.google.com/search?q='+encodeURIComponent('site:titck.gov.tr '+q));
+const DIS={'romatoid artrit':'','romatizmal ateş':'Akut romatizmal ateş','romatizma':'','kalp yetmezliği':'','kalp krizi':'Miyokard enfarktüsü','ritim bozukluğu':'Aritmi','yüksek tansiyon':'Hipertansiyon','göz tansiyonu':'Glokom','glokom':'','inme':'','göğüs ağrısı':'Angina pektoris','yüksek kolesterol':'Hiperkolesterolemi','tip 1 diyabet':'','tip 2 diyabet':'','diyabet':'Diabetes mellitus','obezite':'','reflü':'Gastroözofageal reflü hastalığı','ülseratif kolit':'','crohn':'Crohn hastalığı','ülser':'Peptik ülser','kabızlık':'','ishal':'','bulantı':'','safra taş':'Safra taşı','hemofili':'','kansızlık':'Anemi','kolera':'','raşitizm':'','kemik erimesi':'Osteoporoz','gut':'Gut hastalığı','astım':'','koah':'Kronik obstrüktif akciğer hastalığı','zatürre':'Pnömoni','bronşit':'','menenjit':'','verem':'Tüberküloz','cüzzam':'','idrar yolu enfeksiyon':'İdrar yolu enfeksiyonu','frengi':'Sifiliz','hepatit b':'','hepatit':'','hıv':'HIV','grip':'','uçuk':'Herpes simpleks','zona':'','kuduz':'','tetanoz':'','sıtma':'','uyuz':'','tenya':'','alzheimer':'Alzheimer hastalığı','parkinson':'Parkinson hastalığı','depresyon':'Majör depresif bozukluk','şizofreni':'','bipolar bozukluk':'','uykusuzluk':'','dikkat eksikliği ve hiperaktivite':'Dikkat eksikliği hiperaktivite bozukluğu','epilepsi':'','migren':'','egzama':'','sedef':'Sedef hastalığı','akne':'','kurdeşen':'Ürtiker','alerjik nezle':'Alerjik rinit','saman nezlesi':'Alerjik rinit','lösemi':'','lenfoma':'','meme ve prostat kanseri':'Meme kanseri','hemoroid':'','varis':'','sertleşme bozukluğu':'Erektil disfonksiyon','sertleşme sorunu':'Erektil disfonksiyon','prostat büyümesi':'Benign prostat hiperplazisi','kısırlık':'','gaucher':'Gaucher hastalığı','fabry':'Fabry hastalığı','soğuk algınlığı':''};
+delete DIS['meme ve prostat kanseri'];
+const DRE=new RegExp('(?<![\\p{L}])('+Object.keys(DIS).sort((a,b)=>b.length-a.length).join('|')+')\\p{L}{0,4}(?![\\p{L}])','gu');
+function linkify(e,t){let i=0;const low=t.replace(/İ/g,'i').replace(/I/g,'ı').toLowerCase();if(low.length!==t.length){e.append(t);return e}
+ for(const m of low.matchAll(DRE)){const w=t.slice(m.index,m.index+m[0].length);e.append(t.slice(i,m.index),wiki(DIS[m[1]]||t.slice(m.index,m.index+m[1].length),w));i=m.index+m[0].length}
+ e.append(t.slice(i));return e}
+
+function find(q){
+ const digits=q.replace(/\s/g,'');if(/^\d{8,14}$/.test(digits)){const r=byBar.get(digits.replace(/^0+/,''));return r?[r]:[]}
+ const w=norm(q).split(' ').filter(Boolean);if(!w.length)return[];const out=[];
+ keys.forEach(([n,g],i)=>{if(w.every(x=>n.includes(x)||g.includes(x)))out.push([n.startsWith(w[0])?0:(' '+n).includes(' '+w[0])?1:g.startsWith(w[0])?2:3,i])});
+ return out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>D[x[1]]);
+}
+
+let zx;const lib=()=>zx??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='zxing.min.js';s.onload=()=>ok(window.ZXing);s.onerror=()=>{zx=null;no()};document.head.append(s)});
+async function code(file){
+ const Z=await lib(),b=await createImageBitmap(file),r=new Z.MultiFormatReader();
+ r.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.DATA_MATRIX,Z.BarcodeFormat.EAN_13]],[Z.DecodeHintType.TRY_HARDER,true]]));
+ for(const [f,max] of [[1,1000],[1,1800],[.5,900],[1,600]]){
+  const w=b.width*f,h=b.height*f,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=w*s;c.height=h*s;
+  c.getContext('2d').drawImage(b,(b.width-w)/2,(b.height-h)/2,w,h,0,0,c.width,c.height);
+  try{return r.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()}catch{}
+  await new Promise(x=>setTimeout(x));
+ }
+ return'';
+}
+function gs1(t){
+ t=t.replace(/^\]d2/,'').replace(/^\x1d/,'');if(/^\d{13}$/.test(t))return{bar:t};
+ const o={};while(t){const a=t.slice(0,2);if(a==='01'){o.bar=t.slice(2,16).replace(/^0+/,'');t=t.slice(16)}else if(a==='17'){o.exp=t.slice(2,8);t=t.slice(8)}else if(a==='10'||a==='21'){let i=t.indexOf('\x1d');if(i<0)i=t.length;o[a==='10'?'lot':'sn']=t.slice(2,i);t=t.slice(i+1)}else break}
+ return o;
+}
+
+const RX={'Normal':'Normal reçete grubunda. Reçetesiz satılıp satılmadığını bu veri göstermiyor, eczacınıza sorun.','Kırmızı':'Kırmızı reçete: sıkı denetimli ilaç.','Yeşil':'Yeşil reçete: denetimli ilaç.','Mor':'Mor reçete: denetimli kan ürünü.','Turuncu':'Turuncu reçete: denetimli kan ürünü.'};
+const FORM=/^(tablet|tb|tab|ftb|film|kapsul|kap|surup|surubu|ampul|krem|pomad|merhem|jel|damla|sprey|suspansiyon|cozelti|coz|flakon|sase|cig|eff|efervesan|im|iv|sc|mg|ml|oral|goz|kulak|burun|oftalmik|enj|steril|inhal|supozituvar|ovul|losyon|draje|icin|toz|kuru|yumusak|enterik|uzatilmis|infuzyon|konsantre)/;
+const brand=n=>{const w=n.split(/\s+/);let i=1;while(i<w.length&&!/[\d%]/.test(w[i])&&!FORM.test(norm(w[i])))i++;return w.slice(0,i).join(' ')};
+const item=r=>({b:r[1]});
+const info=it=>{const r=it.b?byBar.get(it.b):null;if(r)return{r,name:r[0],ing:r[3],atc:r[2],firm:r[4]};const w=it.w||{};return{r:null,name:str(w.name),ing:arr(w.ingredients).map(i=>[str(i.name),str(i.strength)].filter(Boolean).join(' ')).join(', '),atc:/^[A-Z]\d\d/.test(str(w.atc))?str(w.atc):'',firm:str(w.maker)}};
+
+const more=(list,n,draw,step=30)=>{const w=el('div');const go=k=>w.replaceChildren(draw(list.slice(0,k)),...(list.length>k?[btn('line small',`${list.length-k} tane daha göster`,()=>go(k+step))]:[]));go(n);return w};
+
+// ATC kodundan ilaç ve alt sınıf listeleri
+const LEN=[1,3,4,5,7],inClass=c=>D.filter(r=>r[2].startsWith(c));
+const subName=c=>{if(SINIF[c])return SINIF[c][0];const g=[...new Set(inClass(c).map(r=>r[3]).filter(Boolean))];return g.length?g.slice(0,2).join(', ')+(g.length>2?' ve benzerleri':''):'Kod '+c};
+const goList=rows=>{const u=el('ul','list');for(const [n,note,f] of rows){const l=el('li'),b=btn('go','',f),s=el('span','',n);if(note)s.append(el('small','',note));b.append(s);l.append(b);u.append(l)}return u};
+function drugRows(rs){const m=new Map();for(const r of rs){const k=brand(r[0]);m.has(k)?m.get(k).push(r):m.set(k,[r])}
+ return[...m].sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([k,v])=>[k,[...new Set(v.map(r=>r[3]).filter(Boolean))].slice(0,2).join(' / ')+(v.length>1?` · ${v.length} kutu`:''),()=>open(item(v[0]))])}
+function classBox(c,up){
+ const w=el('div'),all=()=>more(drugRows(inClass(c)),12,goList);
+ if(up)w.append(btn('line small','‹ '+subName(up),()=>w.replaceWith(classBox(up))),el('p','hot',subName(c)));
+ const nx=LEN[LEN.indexOf(c.length)+1],kids=c.length<4?[...new Set(inClass(c).filter(r=>r[2].length>=nx).map(r=>r[2].slice(0,nx)))].sort():[];
+ if(kids.length>1){w.append(el('p','soft','Alt sınıflar'),goList(kids.map(k=>[subName(k),'',()=>w.replaceWith(classBox(k,c))])));const b=btn('line small','Bu sınıftaki ilaçların hepsini göster',()=>b.replaceWith(all()));b.style.marginTop='8px';w.append(b)}
+ else w.append(el('p','soft','Bu sınıftaki ilaçlar'),all());
+ return w;
+}
+function node(name,t,depth,c){
+ const l=el('li');l.style.setProperty('--d',depth);const d=el('details'),b=el('div','body'),dl=el('dl'),box=el('div','sub'),p=el('p');d.append(el('summary','',name),b);l.append(d);
+ ['Nedir','Nerede kullanılır','Tarihi'].forEach((h,i)=>{if(t?.[i+1])dl.append(el('dt','',h),i===1?linkify(el('dd'),t[2]):el('dd','',t[i+1]))});
+ p.append(wiki(name,'Wikipedia’da oku ↗'));b.append(dl,p,box);let ok=false;d.ontoggle=()=>{if(d.open&&!ok){ok=true;box.append(classBox(c))}};return l;
+}
+function tree(atc,ing){
+ const u=el('ul','tree'),steps=[];for(const n of[1,3,4,5]){const c=atc.slice(0,n),t=SINIF[c];if(c.length===n&&t){const up=steps.at(-1);if(up&&up[1][0]===t[0])continue;steps.push([c,t])}}
+ steps.forEach(([c,t],i)=>u.append(node(t[0],t,i,c)));
+ if(ing)u.append(node(ing,null,steps.length,atc));return u;
+}
+
+function open(it,code){
+ const e=el('div','in pg'),add=(...x)=>e.append(...x.filter(Boolean));
+ if(!it){add(el('h1','',subName(code)),el('br'),classBox(code));return push({e})}
+ const r=byBar.get(it.b);if(!r)return;push({e});
+ add(el('h1','',brand(r[0])),el('p','soft',r[0]));
+ const f=el('div','facts'),x=it.x,atc=r[2],p=el('p');p.append(el('strong','',r[3]&&/[,+/]/.test(r[3])?'Etken maddeler: ':'Etken madde: '),r[3]||'Listede yok, kutuya bakın',r[8]===2&&r[3]?' ve kutuya göre başka maddeler':'');f.append(p);
+ const fm=el('p');fm.append(el('strong','','Firma: '),r[4]||'belirtilmemiş');f.append(fm);
+ if(r[3]&&r[8]!==2){const w=el('div','row');w.style.cssText='align-items:center;margin-top:6px';for(const n of r[3].split(/\s*[,+/]\s*/).filter(n=>n.length>3).slice(0,3))w.append(wiki(n),study(n));f.append(w)}
+ if(x?.exp){const s=el('div'),y=2000+ +x.exp.slice(0,2),m=+x.exp.slice(2,4),dd=+x.exp.slice(4)||new Date(y,m,0).getDate(),t=new Date(y,m-1,dd,23,59),old=t<new Date();s.className='card'+(old?' no':'');s.style.marginTop='12px';s.append(el('strong','',(old?'Süresi geçmiş: ':'Son kullanma: ')+t.toLocaleDateString('tr-TR')));if(x.lot)s.append(el('p','soft','Parti no: '+x.lot));f.append(s)}
+ add(f);
+ const use=[7,5,4,3].map(n=>SINIF[atc.slice(0,n)]).find(t=>t?.[2]);
+ if(use)add(sec('Ne için kullanılır',linkify(el('p'),use[2]),el('p','soft',`Bu, “${use[0]}” sınıfının genel bilgisidir, bu ilaca özel değildir.`)));
+ const c=el('div','card'),w=el('div','row'),b=brand(r[0]);w.style.marginTop='10px';w.append(titck('Kullanma talimatı ↗',b+' kullanma talimatı'),titck('Kısa ürün bilgisi ↗',b+' kısa ürün bilgisi'),out('pub','TİTCK listesi ↗','https://www.titck.gov.tr/kubkt'));
+ c.append(el('p','','Bu ilacın hastalıkları, etkileşimleri, kimlerin kullanmaması gerektiği, saklama koşulu ve yan etkileri resmî talimatında yazar.'),w);add(sec('Resmî bilgiler',c));
+ add(sec('Hangi sınıftan',atc&&SINIF[atc[0]]?tree(atc,r[3]):el('p','','Bu ilacın sınıf bilgisi yok.')));
+ const w0=r[0].split(/\s+/)[0],forms=D.filter(z=>z!==r&&z[0].split(/\s+/)[0]===w0&&z[2].slice(0,5)===atc.slice(0,5)&&(z[4]===r[4]||/^[^\d%]{4,}$/.test(w0))),q=t=>el('p','soft',t);
+ if(forms.length)add(sec('Diğer formları',more(forms.map(z=>[z[0],z[4]===r[4]?'':z[4],()=>open(item(z))]),6,goList)));
+ const same=r[6]?D.filter(z=>z[6]===r[6]&&z!==r):[],alt=same.length||atc.length<7||r[8]===2?[]:D.filter(z=>z[2]===atc&&z!==r&&!forms.includes(z)),L=same.length?same:alt;
+ add(sec('Muadilleri',q(!L.length?'Listede muadili bulunamadı. Eczacınıza sorun.':same.length?'SGK’nın aynı eşdeğer grubunda saydığı ilaçlar. Değiştirmeden önce eczacınıza sorun.':'SGK eşdeğer grubu bulunamadı. Bunlar aynı etken maddeli ilaçlar; miktar ve formları farklı olabilir.'),L.length&&more(L.map(z=>[z[0],z[4],()=>open(item(z))]),8,goList)),
+  sec('Reçete ve SGK',el('p','',RX[r[5]]||r[5]),el('p','',r[7]?'SGK ödeme listesinde kaydı var. Ödeme koşulu ve farkı eczane söyler.':'Eldeki SGK listesinde kaydı yok.')));
+}
+// Arama kutusu + kamera: ana ekranda ve karşılaştırmada aynı parça
+function finder(id,onPick,big){
+ const form=el('form'),inp=el('input'),hits=el('div','hits'),stat=el('div','stat'),lab=el('label','','İlacın adı veya barkodu'),row=el('div','row'),go=el('button','dark','Bul');
+ inp.type='text';inp.id=lab.htmlFor=id;inp.autocomplete='off';inp.maxLength=120;inp.enterKeyHint='search';inp.placeholder='Örneğin Talcid';inp.setAttribute('autocorrect','off');row.append(inp,go);form.append(lab,row,hits);stat.hidden=true;stat.setAttribute('aria-live','polite');
+ let ctl=null,url='';
+ const busy=b=>{for(const x of[go,cam,gal])x.disabled=b};
+ const say=(t,b,...x)=>{stat.hidden=false;stat.replaceChildren(...x.filter(z=>z.tagName==='IMG'),el('p','',t),...x.filter(z=>z.tagName!=='IMG'));if(b)stat.append(btn('line small','Durdur',stop));busy(!!b)};
+ const quiet=()=>{stat.hidden=true;busy(false)};
+ const stop=()=>{ctl?.abort();ctl=null;quiet()};
+ const done=it=>{ctl=null;quiet();hits.replaceChildren();inp.value='';inp.blur();onPick(it)};
+ const draw=l=>{hits.replaceChildren(...l.slice(0,8).map(r=>{const b=btn('',r[0],()=>done(item(r)));b.append(el('small','',r[3]||r[4]));return b}),...(l.length>8?[el('span','',`${l.length-8} sonuç daha var, adı biraz daha yazın.`)]:[]))};
+ const miss=q=>say(`“${q}” listede yok. Adı kutudaki gibi yazdığınızdan emin olun.`,false,out('pub','TİTCK’da ara ↗','https://www.google.com/search?q='+encodeURIComponent('site:titck.gov.tr '+q)));
+ inp.oninput=()=>{data.then(()=>draw(inp.value.trim().length<2?[]:find(inp.value))).catch(()=>{})};
+ form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q)return inp.focus();try{await data}catch{return say('İlaç listesi yüklenemedi. Sayfayı yenileyin.',false)}const l=find(q);if(l.length===1)return done(item(l[0]));draw(l);l.length?quiet():miss(q)};
+ async function photo(f){
+  hits.replaceChildren();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);const c=ctl=new AbortController();say('Karekod aranıyor…',true);
+  try{await data;const g=gs1(await code(f));if(ctl!==c)return;const r=g.bar&&byBar.get(g.bar);if(r)return done({...item(r),x:g});if(g.bar&&/^869/.test(g.bar)){ctl=null;return say(`Barkod okundu (${g.bar}) ama bu ilaç listede yok. Adını yazarak deneyin.`,false)}}catch{}
+  if(ctl===c)say('Karekod okunamadı. Karekodu iyi ışıkta, yakından ve net çekin ya da ilacın adını yazın.',false);
+ }
+ const file=(cap,l)=>{const i=el('input');i.type='file';i.accept='image/jpeg,image/png,image/webp';i.hidden=true;i.id=id+(cap?'-cam':'-gal');i.setAttribute('aria-label',l);if(cap)i.setAttribute('capture','environment');i.onchange=()=>{const f=i.files[0];i.value='';if(f)photo(f)};return i};
+ const fc=file(true,'İlaç fotoğrafı çek'),fg=file(false,'İlaç fotoğrafı seç');
+ const cam=btn(big?'cam':'red',big?'':'İlaç okut',()=>fc.click()),gal=btn(big?'gal':'line','Galeriden seç',()=>fg.click());
+ if(big){cam.innerHTML='<svg width="92" height="72" viewBox="0 0 92 72" fill="none" stroke="#d0141e" stroke-width="6" stroke-linejoin="round" aria-hidden="true"><path d="M6 18h20l7-12h26l7 12h20v48H6z"/><circle cx="46" cy="41" r="15"/></svg>İlacı okut<small>Kutudaki karekodun veya barkodun fotoğrafını çekin</small>'}
+ return{form,stat,cam,gal,files:[fc,fg],stop,inp};
+}
+
+const home=el('div'),hd=el('div','head'),hi=el('div','in'),hb=el('div','in');
+const F=finder('q',it=>open(it),true);hi.append(el('h1','','Bu ilaç ne işe yarar?'),F.form);hd.append(hi);hb.append(F.stat,F.cam,F.gal,...F.files);hb.style.paddingBottom='30px';home.append(hd,hb);push({e:home,s:null});
+data.catch(()=>{F.stat.hidden=false;F.stat.textContent='İlaç listesi yüklenemedi. Sayfayı yenileyin.'});
+}
+</script></body></html>
