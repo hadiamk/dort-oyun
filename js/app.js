@@ -139,6 +139,18 @@
 
   /* İnternetsiz çalışma */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+    /* Yeni sürüm inince sayfa kendini yeniler: yalnızca menüde, oyun ya da misafir masası açık değilken */
+    const sw = navigator.serviceWorker;
+    let yeni = false, bakildi = Date.now();
+    const yenile = () => { if (yeni && !menu.hidden && !Oda.rol && !pencere) { yeni = false; location.reload(); } };
+    if (sw.controller) sw.addEventListener('controllerchange', () => { yeni = true; yenile(); });
+    addEventListener('hashchange', yenile);
+    try {
+      sw.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        yenile();
+        if (Date.now() - bakildi > 6e5) { bakildi = Date.now(); r.update().catch(() => {}); }
+      })).catch(() => {});
+    } catch {}
   }
 }

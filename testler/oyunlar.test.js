@@ -302,3 +302,19 @@ test('101 Okey: elle dizilen perde okey sayılır ve o dizi açılır', () => {
   assert.equal(K.ciftler([t(1, 4), t(1, 4, 1), t(2, 9), o, _, t(3, 1), _, t(3, 1, 1)], ok).length, 2);
 });
 
+test('101: çifte giden göstergeyi kullanır, perle açan kullanamaz', () => {
+  const K = yukle(['js/ortak.js', 'js/okey-kural.js'], 'OkeyKural'), t = (c, n, x = 0) => (c * 13 + n - 1) * 2 + x, _ = null;
+  const ind = t(0, 4), G = t(0, 4, 1), ok = { c: 0, n: 5 }, O = t(0, 5), dort = [1, 2, 3, 6].flatMap(n => [t(1, n), t(1, n, 1)]);
+  const kur = (el, ek = {}) => ({ ok, ind, gos: { p: 0, id: G }, turn: 0, must: null, kat: false, opened: [null, null, null, null], hands: [el, [], [], []], melds: [], ...ek });
+  /* Dört hazır çift ve gösterge: beşinci çift olur */
+  const S = kur([...dort, G, t(2, 9), t(3, 12), t(2, 2)]);
+  assert.equal(K.offer(S, 0).kind, 'p'); assert.equal(K.offer(S, 0).sum, 5);
+  assert.equal(K.offer({ ...S, gos: null }, 0), null); assert.equal(K.offer({ ...S, gos: { p: 2, id: G } }, 0), null);
+  /* Istakada yan yana dizince de sayılır; hazır çifti bozmaz, okeyle de çift olur */
+  assert.equal(K.ciftler([G, t(2, 9)], ok, G).length, 1); assert.equal(K.ciftler([t(2, 9), G], ok, G).length, 1); assert.equal(K.ciftler([t(2, 9), G], ok).length, 0);
+  assert.deepEqual([...K.ciftler([G, t(1, 7), t(1, 7, 1)], ok, G)[0].ids], [t(1, 7), t(1, 7, 1)]); assert.equal(K.ciftler([G, O, _, t(1, 7)], ok, G).length, 1);
+  assert.equal(K.gos(kur([G], { opened: ['s', null, 'p', null] }), 0), null); assert.equal(K.gos(kur([G], { opened: ['p', null, null, null] }), 0), G); assert.equal(K.gos(kur([9]), 0), null);
+  /* Perde yalnız kendi sayısıdır; dağıtınca hak, eşi elinde olanındır */
+  assert.equal(K.per([t(1, 7), t(1, 8), G], ok), null);
+  for (let i = 0; i < 300; i++) { const D = K.match(false), p = D.hands.findIndex(h => h.includes(D.ind ^ 1)); assert.equal(D.gos?.p ?? -1, p); }
+});
